@@ -41,6 +41,7 @@ var _default_shape_scale: Vector2 = Vector2.ONE
 )
 
 func _ready() -> void:
+	add_to_group("player")
 	if _collision_shape:
 		_default_shape_scale = _collision_shape.scale
 
