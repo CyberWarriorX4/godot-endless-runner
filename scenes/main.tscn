@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/infinite_scrolling_background.tscn" id="1_k332b"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_j8h7y"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="5_rxmca"]
 [ext_resource type="PackedScene" path="res://ui/score_ui.tscn" id="6_6n2e6"]
 [ext_resource type="Texture2D" path="res://icon.svg" id="7_7ak2y"]
+[ext_resource type="Script" path="res://systems/monetization_manager.gd" id="8_e0a0w"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_b8spy"]
 size = Vector2(76, 128)
@@ -18,11 +19,15 @@ size = Vector2(2200, 120)
 
 [node name="InfiniteScrollingBackground" parent="." instance=ExtResource("1_k332b")]
 
+[node name="MonetizationManager" type="Node" parent="."]
+script = ExtResource("8_e0a0w")
+
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("3_l6h30")
 coin_spawner_path = NodePath("../CoinSpawner")
 player_path = NodePath("../Player")
 background_path = NodePath("../InfiniteScrollingBackground")
+monetization_manager_path = NodePath("../MonetizationManager")
 
 [node name="CoinSpawner" type="Node2D" parent="."]
 script = ExtResource("4_h84kg")
@@ -36,6 +41,7 @@ coin_parent_path = NodePath("..")
 position = Vector2(240, 580)
 script = ExtResource("2_j8h7y")
 collision_shape_path = NodePath("CollisionShape2D")
+sprite_path = NodePath("Sprite2D")
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
 scale = Vector2(0.16, 0.16)
