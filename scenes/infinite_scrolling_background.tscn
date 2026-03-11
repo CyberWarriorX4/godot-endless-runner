@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3 uid="uid://bk8vbuon6be0d"]
+
+[ext_resource type="Script" path="res://scripts/infinite_scrolling_background.gd" id="1_8nyx0"]
+[ext_resource type="Texture2D" path="res://assets/background/cyberpunk_sky.svg" id="2_n0r2j"]
+[ext_resource type="Texture2D" path="res://assets/background/cyberpunk_city_far.svg" id="3_j173d"]
+[ext_resource type="Texture2D" path="res://assets/background/cyberpunk_city_near.svg" id="4_umpyi"]
+
+[node name="InfiniteScrollingBackground" type="ParallaxBackground"]
+script = ExtResource("1_8nyx0")
+base_scroll_offset = Vector2(0, 0)
+base_scroll_scale = Vector2(1, 1)
+
+[node name="SkyLayer" type="ParallaxLayer" parent="."]
+motion_mirroring = Vector2(1920, 0)
+metadata/scroll_multiplier = 0.08
+
+[node name="Sky" type="Sprite2D" parent="SkyLayer"]
+centered = false
+texture = ExtResource("2_n0r2j")
+
+[node name="FarCityLayer" type="ParallaxLayer" parent="."]
+motion_mirroring = Vector2(1920, 0)
+metadata/scroll_multiplier = 0.35
+
+[node name="FarCity" type="Sprite2D" parent="FarCityLayer"]
+position = Vector2(0, 620)
+centered = false
+texture = ExtResource("3_j173d")
+
+[node name="NearCityLayer" type="ParallaxLayer" parent="."]
+motion_mirroring = Vector2(1920, 0)
+metadata/scroll_multiplier = 0.8
+
+[node name="NearCity" type="Sprite2D" parent="NearCityLayer"]
+position = Vector2(0, 660)
+centered = false
+texture = ExtResource("4_umpyi")
