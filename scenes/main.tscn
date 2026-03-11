@@ -21,6 +21,8 @@ size = Vector2(2200, 120)
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("3_l6h30")
 coin_spawner_path = NodePath("../CoinSpawner")
+player_path = NodePath("../Player")
+background_path = NodePath("../InfiniteScrollingBackground")
 
 [node name="CoinSpawner" type="Node2D" parent="."]
 script = ExtResource("4_h84kg")

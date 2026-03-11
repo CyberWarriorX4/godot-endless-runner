@@ -17,3 +17,9 @@ func _process(delta: float) -> void:
 			multiplier = float(layer.get_meta("scroll_multiplier"))
 
 		layer.motion_offset.x -= base_scroll_speed * multiplier * delta
+
+func set_scroll_speed(speed: float) -> void:
+	base_scroll_speed = speed
+
+func get_scroll_speed() -> float:
+	return base_scroll_speed

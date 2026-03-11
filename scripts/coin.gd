@@ -13,6 +13,7 @@ var _base_y: float = 0.0
 var _time: float = 0.0
 
 func _ready() -> void:
+	add_to_group("coins")
 	_base_y = global_position.y
 	body_entered.connect(_on_body_entered)
 
@@ -31,3 +32,6 @@ func _on_body_entered(body: Node) -> void:
 
 	emit_signal("collected", value)
 	queue_free()
+
+func set_scroll_speed(speed: float) -> void:
+	scroll_speed = speed
