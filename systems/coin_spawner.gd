@@ -9,6 +9,7 @@ signal coin_spawned(coin: Area2D)
 @export var spawn_y_min: float = 430.0
 @export var spawn_y_max: float = 620.0
 @export var coin_parent_path: NodePath = NodePath("..")
+@export_range(0.2, 8.0, 0.05) var spawn_rate_multiplier: float = 1.0
 
 var _rng := RandomNumberGenerator.new()
 var _next_spawn_in: float = 0.0
@@ -29,7 +30,13 @@ func _process(delta: float) -> void:
 	_schedule_next_spawn()
 
 func _schedule_next_spawn() -> void:
-	_next_spawn_in = _rng.randf_range(spawn_interval_min, spawn_interval_max)
+	var min_interval := spawn_interval_min
+	var max_interval := spawn_interval_max
+	var safe_multiplier := maxf(spawn_rate_multiplier, 0.01)
+	_next_spawn_in = _rng.randf_range(min_interval, max_interval) / safe_multiplier
+
+func set_spawn_rate_multiplier(multiplier: float) -> void:
+	spawn_rate_multiplier = maxf(multiplier, 0.01)
 
 func _spawn_coin() -> void:
 	var coin := coin_scene.instantiate() as Area2D
