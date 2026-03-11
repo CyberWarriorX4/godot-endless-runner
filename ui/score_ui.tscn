@@ -5,7 +5,19 @@
 [node name="ScoreUI" type="CanvasLayer"]
 script = ExtResource("1_5scui")
 game_manager_path = NodePath("../GameManager")
-score_label_path = NodePath("MarginContainer/ScoreLabel")
+monetization_manager_path = NodePath("../MonetizationManager")
+score_label_path = NodePath("MarginContainer/HUD/ScoreLabel")
+currency_label_path = NodePath("MarginContainer/HUD/CurrencyLabel")
+selected_skin_label_path = NodePath("MarginContainer/HUD/SelectedSkinLabel")
+game_over_panel_path = NodePath("GameOverPanel")
+final_score_label_path = NodePath("GameOverPanel/Panel/VBoxContainer/FinalScoreLabel")
+watch_ad_button_path = NodePath("GameOverPanel/Panel/VBoxContainer/ButtonRow/WatchAdButton")
+restart_button_path = NodePath("GameOverPanel/Panel/VBoxContainer/ButtonRow/RestartButton")
+skin_option_button_path = NodePath("MarginContainer/HUD/ShopPanel/ShopVBox/SkinOptionButton")
+skin_price_label_path = NodePath("MarginContainer/HUD/ShopPanel/ShopVBox/SkinPriceLabel")
+buy_skin_button_path = NodePath("MarginContainer/HUD/ShopPanel/ShopVBox/ShopButtons/BuySkinButton")
+equip_skin_button_path = NodePath("MarginContainer/HUD/ShopPanel/ShopVBox/ShopButtons/EquipSkinButton")
+leaderboard_label_path = NodePath("MarginContainer/HUD/LeaderboardPanel/LeaderboardLabel")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
 anchors_preset = 15
@@ -16,6 +28,81 @@ offset_top = 24.0
 offset_right = -24.0
 offset_bottom = -24.0
 
-[node name="ScoreLabel" type="Label" parent="MarginContainer"]
+[node name="HUD" type="VBoxContainer" parent="MarginContainer"]
+
+[node name="ScoreLabel" type="Label" parent="MarginContainer/HUD"]
 text = "Score: 0"
 theme_override_font_sizes/font_size = 42
+
+[node name="CurrencyLabel" type="Label" parent="MarginContainer/HUD"]
+text = "Coins: 0"
+theme_override_font_sizes/font_size = 28
+
+[node name="SelectedSkinLabel" type="Label" parent="MarginContainer/HUD"]
+text = "Skin: Default"
+theme_override_font_sizes/font_size = 24
+
+[node name="ShopPanel" type="PanelContainer" parent="MarginContainer/HUD"]
+
+[node name="ShopVBox" type="VBoxContainer" parent="MarginContainer/HUD/ShopPanel"]
+
+[node name="ShopTitle" type="Label" parent="MarginContainer/HUD/ShopPanel/ShopVBox"]
+text = "Skin Shop"
+theme_override_font_sizes/font_size = 24
+
+[node name="SkinOptionButton" type="OptionButton" parent="MarginContainer/HUD/ShopPanel/ShopVBox"]
+
+[node name="SkinPriceLabel" type="Label" parent="MarginContainer/HUD/ShopPanel/ShopVBox"]
+text = "Price: 0"
+
+[node name="ShopButtons" type="HBoxContainer" parent="MarginContainer/HUD/ShopPanel/ShopVBox"]
+
+[node name="BuySkinButton" type="Button" parent="MarginContainer/HUD/ShopPanel/ShopVBox/ShopButtons"]
+text = "Buy"
+
+[node name="EquipSkinButton" type="Button" parent="MarginContainer/HUD/ShopPanel/ShopVBox/ShopButtons"]
+text = "Equip"
+
+[node name="LeaderboardPanel" type="PanelContainer" parent="MarginContainer/HUD"]
+
+[node name="LeaderboardLabel" type="Label" parent="MarginContainer/HUD/LeaderboardPanel"]
+text = "No leaderboard scores yet."
+
+[node name="GameOverPanel" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="GameOverPanel"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -130.0
+offset_right = 240.0
+offset_bottom = 130.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameOverPanel/Panel"]
+
+[node name="GameOverTitle" type="Label" parent="GameOverPanel/Panel/VBoxContainer"]
+text = "Game Over"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 36
+
+[node name="FinalScoreLabel" type="Label" parent="GameOverPanel/Panel/VBoxContainer"]
+text = "Final Score: 0"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="ButtonRow" type="HBoxContainer" parent="GameOverPanel/Panel/VBoxContainer"]
+alignment = 1
+
+[node name="WatchAdButton" type="Button" parent="GameOverPanel/Panel/VBoxContainer/ButtonRow"]
+text = "Watch Ad to Revive"
+
+[node name="RestartButton" type="Button" parent="GameOverPanel/Panel/VBoxContainer/ButtonRow"]
+text = "Restart"

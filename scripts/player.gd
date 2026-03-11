@@ -24,11 +24,15 @@ signal dodge_ended
 @export var dodge_requires_floor: bool = true
 @export var collision_shape_path: NodePath
 
+@export_category("Appearance")
+@export var sprite_path: NodePath
+
 @export_category("Touch Input")
 @export var tap_max_movement: float = 32.0
 @export var swipe_min_distance: float = 90.0
 
 var _is_dodging: bool = false
+var _is_game_active: bool = true
 var _dodge_timer: float = 0.0
 var _touch_active: bool = false
 var _touch_start_position: Vector2 = Vector2.ZERO
@@ -39,6 +43,7 @@ var _default_shape_scale: Vector2 = Vector2.ONE
 @onready var _collision_shape: CollisionShape2D = (
 	get_node_or_null(collision_shape_path) as CollisionShape2D
 )
+@onready var _sprite: CanvasItem = get_node_or_null(sprite_path) as CanvasItem
 
 func _ready() -> void:
 	add_to_group("player")
@@ -46,6 +51,9 @@ func _ready() -> void:
 		_default_shape_scale = _collision_shape.scale
 
 func _physics_process(delta: float) -> void:
+	if not _is_game_active:
+		return
+
 	_apply_gravity(delta)
 	_handle_actions()
 	_update_dodge(delta)
@@ -54,10 +62,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _input(event: InputEvent) -> void:
+	if not _is_game_active:
+		return
+
 	if event is InputEventScreenTouch:
 		_handle_screen_touch(event)
 	elif event is InputEventScreenDrag:
 		_handle_screen_drag(event)
+
+func set_game_active(is_active: bool) -> void:
+	_is_game_active = is_active
+	if not _is_game_active:
+		velocity = Vector2.ZERO
+		_end_dodge()
+
+func apply_skin_color(skin_color: Color) -> void:
+	if _sprite:
+		_sprite.modulate = skin_color
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
