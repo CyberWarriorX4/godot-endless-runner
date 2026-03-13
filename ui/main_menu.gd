@@ -1,40 +1,47 @@
 extends Control
 
-@onready var panel_holder: Control = $PanelHolder
-@onready var home_panel: Control = $PanelHolder/Home
-@onready var shop_panel: Control = $PanelHolder/Shop
-@onready var leaderboard_panel: Control = $PanelHolder/Leaderboard
-@onready var settings_panel: Control = $PanelHolder/Settings
-@onready var transition_rect: ColorRect = $TransitionRect
-@onready var animator: AnimationPlayer = $AnimationPlayer
+@onready var menu_manager: MenuManager = $MenuManager
 
 func _ready() -> void:
-	$PanelHolder/Home/MarginContainer/VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
-	$PanelHolder/Home/MarginContainer/VBoxContainer/ShopButton.pressed.connect(func() -> void: _switch_to(shop_panel))
-	$PanelHolder/Home/MarginContainer/VBoxContainer/LeaderboardButton.pressed.connect(func() -> void: _switch_to(leaderboard_panel))
-	$PanelHolder/Home/MarginContainer/VBoxContainer/SettingsButton.pressed.connect(func() -> void: _switch_to(settings_panel))
-	$PanelHolder/Home/MarginContainer/VBoxContainer/ExitButton.pressed.connect(_on_exit_pressed)
+	menu_manager.menu_changed.connect(_on_menu_changed)
+	_connect_menu_signals(menu_manager.get_current_menu_instance())
 
-	$PanelHolder/Shop/MarginContainer/VBoxContainer/BackButton.pressed.connect(func() -> void: _switch_to(home_panel))
-	$PanelHolder/Leaderboard/MarginContainer/VBoxContainer/BackButton.pressed.connect(func() -> void: _switch_to(home_panel))
-	$PanelHolder/Settings/MarginContainer/VBoxContainer/BackButton.pressed.connect(func() -> void: _switch_to(home_panel))
+func _on_menu_changed(_previous_menu: StringName, _current_menu: StringName) -> void:
+	_connect_menu_signals(menu_manager.get_current_menu_instance())
 
-	_switch_to(home_panel, false)
+func _connect_menu_signals(menu_node: Node) -> void:
+	if menu_node == null:
+		return
 
-func _switch_to(target: Control, animated: bool = true) -> void:
-	for child in panel_holder.get_children():
-		if child is Control:
-			child.visible = false
-	target.visible = true
-	if animated:
-		animator.stop()
-		animator.play("menu_switch")
+	if menu_node is MenuHomeUI:
+		var home_ui: MenuHomeUI = menu_node
+		if not home_ui.play_requested.is_connected(_on_play_requested):
+			home_ui.play_requested.connect(_on_play_requested)
+		if not home_ui.shop_requested.is_connected(menu_manager.go_to_shop):
+			home_ui.shop_requested.connect(menu_manager.go_to_shop)
+		if not home_ui.leaderboard_requested.is_connected(menu_manager.go_to_leaderboard):
+			home_ui.leaderboard_requested.connect(menu_manager.go_to_leaderboard)
+		if not home_ui.settings_requested.is_connected(menu_manager.go_to_settings):
+			home_ui.settings_requested.connect(menu_manager.go_to_settings)
+		if not home_ui.exit_requested.is_connected(_on_exit_requested):
+			home_ui.exit_requested.connect(_on_exit_requested)
+		return
 
-func _on_play_pressed() -> void:
-	animator.stop()
-	animator.play("start_game")
-	await animator.animation_finished
+	if menu_node is ShopUI:
+		var shop_ui: ShopUI = menu_node
+		if not shop_ui.back_requested.is_connected(menu_manager.go_to_main_menu):
+			shop_ui.back_requested.connect(menu_manager.go_to_main_menu)
+	elif menu_node is LeaderboardUI:
+		var leaderboard_ui: LeaderboardUI = menu_node
+		if not leaderboard_ui.back_requested.is_connected(menu_manager.go_to_main_menu):
+			leaderboard_ui.back_requested.connect(menu_manager.go_to_main_menu)
+	elif menu_node is SettingsUI:
+		var settings_ui: SettingsUI = menu_node
+		if not settings_ui.back_requested.is_connected(menu_manager.go_to_main_menu):
+			settings_ui.back_requested.connect(menu_manager.go_to_main_menu)
+
+func _on_play_requested() -> void:
 	get_tree().change_scene_to_file("res://systems/game.tscn")
 
-func _on_exit_pressed() -> void:
+func _on_exit_requested() -> void:
 	get_tree().quit()

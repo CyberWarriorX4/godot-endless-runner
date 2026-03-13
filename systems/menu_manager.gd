@@ -56,6 +56,10 @@ func go_to_leaderboard() -> void:
 func go_to_settings() -> void:
 	request_menu(&"settings")
 
+
+func get_current_menu_instance() -> Node:
+	return _current_menu_instance
+
 func request_menu(menu_key: StringName) -> void:
 	if _is_transitioning:
 		return
