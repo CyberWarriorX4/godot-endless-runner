@@ -73,3 +73,6 @@ func _move_between_lanes(delta: float) -> void:
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if area.has_method("collect"):
 		area.collect(self)
+
+func collide_with_obstacle() -> void:
+	emit_signal("crashed")
