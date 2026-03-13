@@ -44,19 +44,21 @@ func _handle_input() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed:
-			_swipe_start = event.position
+		var touch_event: InputEventScreenTouch = event
+		if touch_event.pressed:
+			_swipe_start = touch_event.position
 			_swipe_tracking = true
 		else:
 			_swipe_tracking = false
 	elif event is InputEventScreenDrag and _swipe_tracking:
-		var delta := event.position - _swipe_start
-		if absf(delta.y) > 60.0 and delta.y < 0.0:
+		var drag_event: InputEventScreenDrag = event
+		var swipe_delta: Vector2 = drag_event.position - _swipe_start
+		if absf(swipe_delta.y) > 60.0 and swipe_delta.y < 0.0:
 			_jump()
 			_swipe_tracking = false
 			return
-		if absf(delta.x) > 60.0:
-			_shift_lane(-1 if delta.x < 0.0 else 1)
+		if absf(swipe_delta.x) > 60.0:
+			_shift_lane(-1 if swipe_delta.x < 0.0 else 1)
 			_swipe_tracking = false
 
 func _jump() -> void:
@@ -67,7 +69,7 @@ func _shift_lane(direction: int) -> void:
 	_target_lane = clampi(_target_lane + direction, -1, 1)
 
 func _move_between_lanes(delta: float) -> void:
-	var target_y := 520.0 + (_target_lane * lane_spacing)
+	var target_y: float = 520.0 + (_target_lane * lane_spacing)
 	position.y = lerpf(position.y, target_y, lane_change_speed * delta)
 
 func _on_hitbox_area_entered(area: Area2D) -> void:

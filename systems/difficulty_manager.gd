@@ -13,7 +13,7 @@ func reset() -> void:
 	emit_signal("difficulty_updated", multiplier)
 
 func tick(delta: float) -> void:
-	var previous := multiplier
+	var previous: float = multiplier
 	multiplier = minf(max_multiplier, multiplier + (ramp_per_second * delta))
 	if not is_equal_approx(previous, multiplier):
 		emit_signal("difficulty_updated", multiplier)

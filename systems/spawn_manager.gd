@@ -24,16 +24,16 @@ func update_spawning(player_x: float, difficulty_multiplier: float) -> void:
 		_next_spawn_x += randf_range(min_spawn_gap, max_spawn_gap) / difficulty_multiplier
 
 func _spawn_pattern(difficulty_multiplier: float) -> void:
-	var lane := randi_range(-1, 1)
+	var lane: int = randi_range(-1, 1)
 	if obstacle_scene:
-		var obstacle := obstacle_scene.instantiate() as Node2D
+		var obstacle: Node2D = obstacle_scene.instantiate() as Node2D
 		obstacle.position = Vector2(_next_spawn_x, 520.0 + lane * lane_spacing)
 		add_child(obstacle)
 		emit_signal("obstacle_spawned", obstacle)
 
 	if coin_scene and randf() < minf(0.8, 0.4 + (difficulty_multiplier * 0.1)):
-		var coin_lane := clampi(lane + (1 if randf() > 0.5 else -1), -1, 1)
-		var coin := coin_scene.instantiate() as Node2D
+		var coin_lane: int = clampi(lane + (1 if randf() > 0.5 else -1), -1, 1)
+		var coin: Node2D = coin_scene.instantiate() as Node2D
 		coin.position = Vector2(_next_spawn_x + 130.0, 520.0 + coin_lane * lane_spacing - 90.0)
 		add_child(coin)
 		emit_signal("coin_spawned", coin)
