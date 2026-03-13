@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/infinite_scrolling_background.tscn" id="1_k332b"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_j8h7y"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://ui/score_ui.tscn" id="6_6n2e6"]
 [ext_resource type="Texture2D" path="res://icon.svg" id="7_7ak2y"]
 [ext_resource type="Script" path="res://systems/monetization_manager.gd" id="8_e0a0w"]
+[ext_resource type="Script" path="res://systems/daily_reward.gd" id="9_1dlyr"]
+[ext_resource type="PackedScene" path="res://ui/daily_reward_popup.tscn" id="10_poprw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_b8spy"]
 size = Vector2(76, 128)
@@ -68,3 +70,10 @@ position = Vector2(420, -280)
 current = true
 
 [node name="ScoreUI" parent="." instance=ExtResource("6_6n2e6")]
+
+[node name="DailyRewardPopup" parent="." instance=ExtResource("10_poprw")]
+
+[node name="DailyReward" type="Node" parent="."]
+script = ExtResource("9_1dlyr")
+monetization_manager_path = NodePath("../MonetizationManager")
+popup_path = NodePath("../DailyRewardPopup")
