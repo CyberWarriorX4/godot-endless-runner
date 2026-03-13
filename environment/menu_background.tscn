@@ -1,0 +1,112 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="Animation" id="Animation_1"]
+resource_name = "loop"
+length = 12.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("ParallaxBackground/FarLayer:motion_offset")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 12),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-256, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("ParallaxBackground/MidLayer:motion_offset")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 12),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-512, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("ParallaxBackground/FrontLayer:motion_offset")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 12),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(-768, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("ParallaxBackground/MidLayer/MidBuildings:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 2.5, 5, 7.5, 10, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.8, 0.55, 1, 0.95), Color(1, 0.7, 1, 1), Color(0.75, 0.5, 1, 0.9), Color(0.95, 0.65, 1, 1), Color(0.82, 0.58, 1, 0.95), Color(0.8, 0.55, 1, 0.95)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("ParallaxBackground/FrontLayer/WindowGlow:modulate")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 1.25, 2.5, 3.75, 5, 6.25, 7.5, 8.75, 10, 11.25, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.2, 1, 0.95, 0.7), Color(0.25, 1, 0.98, 1), Color(0.15, 0.9, 0.85, 0.65), Color(0.3, 1, 1, 1), Color(0.18, 0.95, 0.9, 0.7), Color(0.28, 1, 0.95, 1), Color(0.2, 0.92, 0.88, 0.72), Color(0.3, 1, 1, 1), Color(0.18, 0.95, 0.9, 0.75), Color(0.27, 1, 0.97, 1), Color(0.2, 1, 0.95, 0.7)]
+}
+
+[node name="MenuBackground" type="Node2D"]
+
+[node name="Sky" type="Polygon2D" parent="."]
+color = Color(0.02, 0.015, 0.09, 1)
+polygon = PackedVector2Array(-50, -50, 1330, -50, 1330, 770, -50, 770)
+
+[node name="GlowHorizon" type="Polygon2D" parent="."]
+color = Color(0.75, 0.05, 0.85, 0.28)
+polygon = PackedVector2Array(-50, 480, 1330, 480, 1330, 770, -50, 770)
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="FarLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.2, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="FarBuildings" type="Polygon2D" parent="ParallaxBackground/FarLayer"]
+color = Color(0.11, 0.1, 0.2, 0.95)
+polygon = PackedVector2Array(-30, 620, 70, 460, 140, 600, 210, 390, 280, 610, 360, 430, 430, 580, 510, 350, 590, 600, 660, 440, 730, 590, 810, 370, 900, 620, 1024, 620, 1024, 720, -30, 720)
+
+[node name="MidLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.45, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="MidBuildings" type="Polygon2D" parent="ParallaxBackground/MidLayer"]
+color = Color(0.8, 0.55, 1, 0.95)
+polygon = PackedVector2Array(-40, 650, 30, 420, 100, 650, 180, 360, 250, 650, 330, 410, 390, 650, 470, 330, 540, 650, 620, 380, 700, 650, 780, 350, 860, 650, 940, 420, 1024, 650, 1024, 720, -40, 720)
+
+[node name="FrontLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.75, 1)
+motion_mirroring = Vector2(1024, 0)
+
+[node name="FrontSilhouette" type="Polygon2D" parent="ParallaxBackground/FrontLayer"]
+color = Color(0.03, 0.02, 0.08, 1)
+polygon = PackedVector2Array(-50, 700, 20, 510, 90, 700, 170, 470, 250, 700, 340, 520, 420, 700, 500, 450, 590, 700, 670, 500, 760, 700, 850, 480, 930, 700, 1024, 700, 1024, 720, -50, 720)
+
+[node name="WindowGlow" type="Polygon2D" parent="ParallaxBackground/FrontLayer"]
+color = Color(0.2, 1, 0.95, 0.7)
+polygon = PackedVector2Array(40, 600, 70, 540, 92, 600, 210, 620, 242, 560, 266, 620, 370, 590, 400, 530, 424, 590, 540, 610, 570, 540, 596, 610, 720, 605, 748, 545, 772, 605, 885, 620, 910, 560, 936, 620)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+autoplay = "loop"
+libraries = {
+"": SubResource("Animation_1")
+}
