@@ -4,7 +4,7 @@ class_name RunnerObstacle
 @export var despawn_distance: float = 320.0
 
 func _process(_delta: float) -> void:
-	var camera := get_viewport().get_camera_2d()
+	var camera: Camera2D = get_viewport().get_camera_2d()
 	if camera and global_position.x < camera.global_position.x - despawn_distance:
 		queue_free()
 

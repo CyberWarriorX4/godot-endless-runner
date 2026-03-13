@@ -11,7 +11,7 @@ signal run_started
 @onready var difficulty_manager: DifficultyManager = $"../DifficultyManager"
 @onready var spawn_manager: SpawnManager = $"../SpawnManager"
 @onready var monetization_manager: MonetizationManager = $"../MonetizationManager"
-@onready var hud: CanvasLayer = $"../HUD"
+@onready var hud: RunnerHUD = $"../HUD"
 
 var _score: int = 0
 var _active: bool = false
