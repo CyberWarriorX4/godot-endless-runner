@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3 uid="uid://mainscene"]
+
+[ext_resource type="Script" path="res://systems/ui_manager.gd" id="1_ui_manager"]
+[ext_resource type="PackedScene" path="res://ui/main_menu.tscn" id="2_main_menu"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ui_manager")
+
+[node name="MainMenu" parent="." instance=ExtResource("2_main_menu")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="UILayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
