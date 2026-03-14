@@ -1,54 +1,5 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://ui/leaderboard_ui.gd" id="1_3j3qs"]
+[ext_resource type="PackedScene" path="res://ui/leaderboard.tscn" id="1_lbwuu"]
 
-[node name="LeaderboardUI" type="Control"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("1_3j3qs")
-
-[node name="CenterPanel" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -180.0
-offset_right = 220.0
-offset_bottom = 180.0
-
-[node name="MarginContainer" type="MarginContainer" parent="CenterPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterPanel/MarginContainer"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 10
-
-[node name="Title" type="Label" parent="CenterPanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-text = "Leaderboard"
-horizontal_alignment = 1
-
-[node name="EntriesLabel" type="RichTextLabel" parent="CenterPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = false
-fit_content = true
-
-[node name="ReturnButton" type="Button" parent="CenterPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Back"
+[node name="LeaderboardUI" instance=ExtResource("1_lbwuu")]
