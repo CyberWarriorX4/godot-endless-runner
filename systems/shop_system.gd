@@ -12,6 +12,8 @@ var _skins: Dictionary = {
 	"sunset": {"display_name": "Sunset", "cost": 120, "color": Color(1.0, 0.45, 0.3), "unlocked_by_default": false},
 	"neon": {"display_name": "Neon", "cost": 220, "color": Color(0.1, 1.0, 0.85), "unlocked_by_default": false},
 	"royal": {"display_name": "Royal", "cost": 360, "color": Color(0.55, 0.4, 1.0), "unlocked_by_default": false},
+	"midnight": {"display_name": "Midnight", "cost": 480, "color": Color(0.2, 0.24, 0.4), "unlocked_by_default": false},
+	"gold": {"display_name": "Gold", "cost": 640, "color": Color(1.0, 0.84, 0.2), "unlocked_by_default": false},
 }
 
 var _unlocked_skins: Dictionary = {}
@@ -23,11 +25,19 @@ func _ready() -> void:
 func get_skins() -> Dictionary:
 	return _skins.duplicate(true)
 
+func get_skin_ids() -> PackedStringArray:
+	var ids: PackedStringArray = PackedStringArray(_skins.keys())
+	ids.sort()
+	if ids.has("default"):
+		ids.remove_at(ids.find("default"))
+		ids.insert(0, "default")
+	return ids
+
 func get_selected_skin() -> String:
 	return _selected_skin
 
-func get_selected_skin_data() -> Dictionary:
-	return _skins.get(_selected_skin, _skins["default"])
+func get_skin_data(skin_id: String) -> Dictionary:
+	return _skins.get(skin_id, {}).duplicate(true)
 
 func is_skin_unlocked(skin_id: String) -> bool:
 	return _unlocked_skins.has(skin_id)
@@ -42,11 +52,14 @@ func purchase_skin(skin_id: String) -> bool:
 		return select_skin(skin_id)
 
 	var cost: int = int(skin_data.get("cost", 0))
-	if MonetizationManager.lifetime_coins < cost:
+	if not MonetizationManager.can_afford(cost):
 		purchase_failed.emit(skin_id, "Not enough coins")
 		return false
 
-	MonetizationManager.spend_lifetime_coins(cost)
+	if not MonetizationManager.spend_lifetime_coins(cost):
+		purchase_failed.emit(skin_id, "Purchase failed")
+		return false
+
 	_unlocked_skins[skin_id] = true
 	skin_purchased.emit(skin_id, cost)
 	_save_state()
