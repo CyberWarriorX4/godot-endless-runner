@@ -65,6 +65,8 @@ func request_menu(menu_key: StringName) -> void:
 		return
 	if menu_key == _current_menu_key:
 		return
+	if AudioManager != null and _current_menu_key != &"":
+		AudioManager.play_menu_transition()
 
 	var target_scene: PackedScene = _menu_scenes.get(menu_key)
 	if target_scene == null:

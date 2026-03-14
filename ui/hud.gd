@@ -18,7 +18,11 @@ func _ready() -> void:
 	if retry_button != null:
 		retry_button.pressed.connect(_on_retry_pressed)
 	if rewarded_ad_button != null:
-		rewarded_ad_button.pressed.connect(func() -> void: rewarded_ad_requested.emit())
+		rewarded_ad_button.pressed.connect(func() -> void:
+			if AudioManager != null:
+				AudioManager.play_button_click()
+			rewarded_ad_requested.emit()
+		)
 	show_gameplay()
 	update_score(0)
 	update_coins(0)
@@ -54,4 +58,6 @@ func show_ad_status(message: String) -> void:
 		ad_status_label.text = message
 
 func _on_retry_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_button_click()
 	retry_requested.emit()

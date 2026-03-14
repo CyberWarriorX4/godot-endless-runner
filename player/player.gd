@@ -2,7 +2,9 @@ extends CharacterBody2D
 class_name RunnerPlayer
 
 signal crashed
+signal jumped
 signal coin_collected(value: int)
+signal obstacle_hit
 
 @export var forward_speed: float = 260.0
 @export var jump_velocity: float = -520.0
@@ -64,6 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _jump() -> void:
 	if is_on_floor():
 		velocity.y = jump_velocity
+		jumped.emit()
 
 func _shift_lane(direction: int) -> void:
 	_target_lane = clampi(_target_lane + direction, -1, 1)
@@ -77,6 +80,7 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 		area.collect(self)
 
 func collide_with_obstacle() -> void:
+	obstacle_hit.emit()
 	emit_signal("crashed")
 
 

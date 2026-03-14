@@ -5,6 +5,8 @@ extends Control
 func _ready() -> void:
 	menu_manager.menu_changed.connect(_on_menu_changed)
 	_connect_menu_signals(menu_manager.get_current_menu_instance())
+	if AudioManager != null:
+		AudioManager.play_menu_music()
 
 func _on_menu_changed(_previous_menu: StringName, _current_menu: StringName) -> void:
 	_connect_menu_signals(menu_manager.get_current_menu_instance())
@@ -41,6 +43,8 @@ func _connect_menu_signals(menu_node: Node) -> void:
 			settings_ui.back_requested.connect(menu_manager.go_to_main_menu)
 
 func _on_play_requested() -> void:
+	if AudioManager != null:
+		AudioManager.stop_menu_music()
 	get_tree().change_scene_to_file("res://systems/game.tscn")
 
 func _on_exit_requested() -> void:

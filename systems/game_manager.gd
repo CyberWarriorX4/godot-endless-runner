@@ -22,6 +22,10 @@ func _ready() -> void:
 		_base_player_speed = player.forward_speed
 		player.crashed.connect(_on_player_crashed)
 		player.coin_collected.connect(_on_coin_collected)
+		player.jumped.connect(_on_player_jumped)
+		player.obstacle_hit.connect(_on_player_obstacle_hit)
+	if AudioManager != null:
+		AudioManager.stop_menu_music()
 	if difficulty_manager != null:
 		difficulty_manager.difficulty_updated.connect(_on_difficulty_updated)
 	if hud != null:
@@ -67,6 +71,8 @@ func start_run() -> void:
 	run_started.emit()
 
 func _on_coin_collected(value: int) -> void:
+	if AudioManager != null:
+		AudioManager.play_coin_collect()
 	MonetizationManager.add_coin(value)
 	if hud != null:
 		hud.update_coins(MonetizationManager.run_coins)
@@ -75,6 +81,8 @@ func _on_coin_collected(value: int) -> void:
 func _on_player_crashed() -> void:
 	if not _active:
 		return
+	if AudioManager != null:
+		AudioManager.play_game_over()
 	_active = false
 	if hud != null:
 		hud.show_game_over(_score, MonetizationManager.run_coins)
@@ -115,3 +123,11 @@ func _apply_run_speed(multiplier: float) -> void:
 		return
 	player.forward_speed = _base_player_speed * multiplier
 	run_speed_changed.emit(player.forward_speed)
+
+func _on_player_jumped() -> void:
+	if AudioManager != null:
+		AudioManager.play_jump()
+
+func _on_player_obstacle_hit() -> void:
+	if AudioManager != null:
+		AudioManager.play_hit_obstacle()
