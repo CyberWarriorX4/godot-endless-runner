@@ -156,3 +156,8 @@ layout_mode = 2
 text = "Settings\nAudio and language options"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
+
+[node name="ButtonSFX" type="AudioStreamPlayer" parent="."]
