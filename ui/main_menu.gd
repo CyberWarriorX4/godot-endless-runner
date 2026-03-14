@@ -33,8 +33,8 @@ func _connect_menu_signals(menu_node: Node) -> void:
 		var shop_ui: ShopUI = menu_node
 		if not shop_ui.back_requested.is_connected(menu_manager.go_to_main_menu):
 			shop_ui.back_requested.connect(menu_manager.go_to_main_menu)
-	elif menu_node is LeaderboardUI:
-		var leaderboard_ui: LeaderboardUI = menu_node
+	elif menu_node is LeaderboardMenu:
+		var leaderboard_ui: LeaderboardMenu = menu_node
 		if not leaderboard_ui.back_requested.is_connected(menu_manager.go_to_main_menu):
 			leaderboard_ui.back_requested.connect(menu_manager.go_to_main_menu)
 	elif menu_node is SettingsMenu:
