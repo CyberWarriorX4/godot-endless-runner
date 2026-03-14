@@ -1,5 +1,4 @@
 extends Node
-class_name AdSystem
 
 signal rewarded_ad_started(context: StringName)
 signal rewarded_ad_finished(context: StringName, rewarded: bool)

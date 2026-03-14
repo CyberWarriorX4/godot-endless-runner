@@ -1,5 +1,4 @@
 extends Node
-class_name AudioManager
 
 const BUS_MUSIC: StringName = &"Music"
 const BUS_SFX: StringName = &"SFX"
