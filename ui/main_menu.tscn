@@ -43,38 +43,38 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 48
-text = "Endless Runner"
+text = "menu_title"
 horizontal_alignment = 1
 
 [node name="PlayButton" type="Button" parent="CanvasLayer/VBoxContainer"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Play"
+text = "play"
 
 [node name="ShopButton" type="Button" parent="CanvasLayer/VBoxContainer"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Shop"
+text = "shop"
 
 [node name="LeaderboardButton" type="Button" parent="CanvasLayer/VBoxContainer"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Leaderboard"
+text = "leaderboard"
 
 [node name="SettingsButton" type="Button" parent="CanvasLayer/VBoxContainer"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Settings"
+text = "settings"
 
 [node name="ExitButton" type="Button" parent="CanvasLayer/VBoxContainer"]
 custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Exit"
+text = "exit"
 
 [node name="ShopPanel" type="PanelContainer" parent="CanvasLayer"]
 visible = false
@@ -99,7 +99,7 @@ theme_override_constants/margin_bottom = 20
 
 [node name="ShopLabel" type="Label" parent="CanvasLayer/ShopPanel/ShopContent"]
 layout_mode = 2
-text = "Shop\nSkins and power-ups coming soon"
+text = "shop_description"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -126,7 +126,7 @@ theme_override_constants/margin_bottom = 20
 
 [node name="LeaderboardLabel" type="Label" parent="CanvasLayer/LeaderboardPanel/LeaderboardContent"]
 layout_mode = 2
-text = "Leaderboard\nNo records yet"
+text = "leaderboard_description"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -153,7 +153,7 @@ theme_override_constants/margin_bottom = 20
 
 [node name="SettingsLabel" type="Label" parent="CanvasLayer/SettingsPanel/SettingsContent"]
 layout_mode = 2
-text = "Settings\nAudio and language options"
+text = "settings_description"
 horizontal_alignment = 1
 vertical_alignment = 1
 

@@ -1,0 +1,27 @@
+[gd_resource type="Translation" format=3]
+
+[resource]
+locale = "hi"
+messages = {
+"back": "वापस",
+"control": "कंट्रोल",
+"control_keyboard": "कीबोर्ड",
+"control_swipe": "स्वाइप",
+"control_tap": "टैप",
+"exit": "बाहर निकलें",
+"game_over": "गेम ओवर",
+"gameplay_title": "गेमप्ले UI",
+"language": "भाषा",
+"leaderboard": "लीडरबोर्ड",
+"leaderboard_description": "लीडरबोर्ड\nअभी कोई रिकॉर्ड नहीं",
+"menu_title": "एंडलेस रनर",
+"music_volume": "संगीत वॉल्यूम",
+"play": "खेलें",
+"retry": "फिर से खेलें",
+"score": "स्कोर",
+"settings_description": "सेटिंग्स\nऑडियो और भाषा विकल्प",
+"settings": "सेटिंग्स",
+"sfx_volume": "इफेक्ट वॉल्यूम",
+"shop": "शॉप",
+"shop_description": "शॉप\nस्किन और पावर-अप जल्द आ रहे हैं"
+}

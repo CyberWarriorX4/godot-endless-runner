@@ -19,3 +19,7 @@ config/icon="res://icon.svg"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/en.translation", "res://localization/id.translation", "res://localization/hi.translation", "res://localization/zh.translation", "res://localization/fil.translation", "res://localization/th.translation", "res://localization/ja.translation", "res://localization/ko.translation", "res://localization/pt_BR.translation")
