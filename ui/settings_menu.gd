@@ -186,7 +186,7 @@ func _on_sfx_slider_value_changed(value: float) -> void:
 
 
 func _on_language_selector_item_selected(index: int) -> void:
-	var locale := LOCALES[index]
+	var locale: String = LOCALES[index]
 	TranslationServer.set_locale(locale)
 	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, locale)
 	_save_settings()

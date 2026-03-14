@@ -5,6 +5,18 @@ const SECTION_AUDIO := "audio"
 const SECTION_SETTINGS := "settings"
 const LANGUAGE_KEY := "language"
 
+const TRANSLATION_FILES: PackedStringArray = [
+	"res://localization/en.tres",
+	"res://localization/id.tres",
+	"res://localization/hi.tres",
+	"res://localization/zh.tres",
+	"res://localization/fil.tres",
+	"res://localization/th.tres",
+	"res://localization/ja.tres",
+	"res://localization/ko.tres",
+	"res://localization/pt_BR.tres"
+]
+
 @onready var title_label: Label = $CanvasLayer/VBoxContainer/TitleLabel
 @onready var play_button: Button = $CanvasLayer/VBoxContainer/PlayButton
 @onready var shop_button: Button = $CanvasLayer/VBoxContainer/ShopButton
@@ -25,6 +37,7 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
+	_register_translations()
 	load_language()
 	_apply_translations()
 
@@ -50,6 +63,17 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
 		_apply_translations()
+
+
+
+func _register_translations() -> void:
+	for translation_path in TRANSLATION_FILES:
+		var translation_resource := load(translation_path) as Translation
+		if translation_resource == null:
+			continue
+
+		if TranslationServer.get_translation_object(translation_resource.locale) == null:
+			TranslationServer.add_translation(translation_resource)
 
 
 func load_language() -> void:

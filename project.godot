@@ -22,4 +22,4 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://localization/en.translation", "res://localization/id.translation", "res://localization/hi.translation", "res://localization/zh.translation", "res://localization/fil.translation", "res://localization/th.translation", "res://localization/ja.translation", "res://localization/ko.translation", "res://localization/pt_BR.translation")
+locale/translations=PackedStringArray("res://localization/en.tres", "res://localization/id.tres", "res://localization/hi.tres", "res://localization/zh.tres", "res://localization/fil.tres", "res://localization/th.tres", "res://localization/ja.tres", "res://localization/ko.tres", "res://localization/pt_BR.tres")
