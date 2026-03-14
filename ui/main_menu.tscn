@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/menu_home.tscn" id="4_gxg82"]
 [ext_resource type="PackedScene" path="res://ui/shop.tscn" id="5_m4for"]
 [ext_resource type="PackedScene" path="res://ui/leaderboard_ui.tscn" id="6_6q2ur"]
-[ext_resource type="PackedScene" path="res://ui/settings_ui.tscn" id="7_2kmrd"]
+[ext_resource type="PackedScene" path="res://ui/settings.tscn" id="7_2kmrd"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 1

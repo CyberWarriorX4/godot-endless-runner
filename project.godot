@@ -21,6 +21,7 @@ MonetizationManager="*res://systems/monetization_manager.gd"
 AdSystem="*res://systems/ad_system.gd"
 ShopSystem="*res://systems/shop_system.gd"
 LeaderboardSystem="*res://systems/leaderboard_system.gd"
+SettingsManager="*res://systems/settings_manager.gd"
 
 [rendering]
 
