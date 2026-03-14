@@ -1,27 +1,27 @@
-[gd_resource type="Translation" format=3]
+[gd_resource type="Translation" load_steps=2 format=3]
 
 [resource]
-locale = "th"
-messages = {
-"back": "ย้อนกลับ",
-"control": "การควบคุม",
-"control_keyboard": "คีย์บอร์ด",
-"control_swipe": "ปัด",
-"control_tap": "แตะ",
-"exit": "ออก",
-"game_over": "จบเกม",
-"gameplay_title": "หน้าจอเกม",
-"language": "ภาษา",
-"leaderboard": "กระดานคะแนน",
-"leaderboard_description": "กระดานคะแนน\nยังไม่มีสถิติ",
-"menu_title": "เอนด์เลสรันเนอร์",
-"music_volume": "ระดับเสียงเพลง",
-"play": "เล่น",
-"retry": "เล่นอีกครั้ง",
-"score": "คะแนน",
-"settings_description": "การตั้งค่า\nตัวเลือกเสียงและภาษา",
-"settings": "การตั้งค่า",
-"sfx_volume": "ระดับเสียงเอฟเฟกต์",
-"shop": "ร้านค้า",
-"shop_description": "ร้านค้า\nสกินและพาวเวอร์อัปกำลังมา"
+locale="th"
+messages={
+"menu_title":"เอนด์เลสรันเนอร์",
+"play":"เล่น",
+"shop":"ร้านค้า",
+"leaderboard":"กระดานคะแนน",
+"settings":"การตั้งค่า",
+"exit":"ออก",
+"music_volume":"ระดับเสียงเพลง",
+"sfx_volume":"ระดับเสียงเอฟเฟกต์",
+"language":"ภาษา",
+"control":"การควบคุม",
+"back":"ย้อนกลับ",
+"shop_description":"ร้านค้า\nสกินและพาวเวอร์อัปกำลังมา",
+"leaderboard_description":"กระดานคะแนน\nยังไม่มีสถิติ",
+"settings_description":"การตั้งค่า\nตัวเลือกเสียงและภาษา",
+"control_tap":"แตะ",
+"control_swipe":"ปัด",
+"control_keyboard":"คีย์บอร์ด",
+"game_over":"จบเกม",
+"gameplay_title":"หน้าจอเกม",
+"retry":"เล่นอีกครั้ง",
+"score":"คะแนน"
 }

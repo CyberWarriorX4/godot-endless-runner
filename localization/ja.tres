@@ -1,27 +1,27 @@
-[gd_resource type="Translation" format=3]
+[gd_resource type="Translation" load_steps=2 format=3]
 
 [resource]
-locale = "ja"
-messages = {
-"back": "戻る",
-"control": "操作",
-"control_keyboard": "キーボード",
-"control_swipe": "スワイプ",
-"control_tap": "タップ",
-"exit": "終了",
-"game_over": "ゲームオーバー",
-"gameplay_title": "ゲームプレイUI",
-"language": "言語",
-"leaderboard": "ランキング",
-"leaderboard_description": "ランキング\n記録はまだありません",
-"menu_title": "エンドレスランナー",
-"music_volume": "音楽の音量",
-"play": "プレイ",
-"retry": "リトライ",
-"score": "スコア",
-"settings_description": "設定\nオーディオと言語オプション",
-"settings": "設定",
-"sfx_volume": "効果音",
-"shop": "ショップ",
-"shop_description": "ショップ\nスキンとパワーアップは近日追加"
+locale="ja"
+messages={
+"menu_title":"エンドレスランナー",
+"play":"プレイ",
+"shop":"ショップ",
+"leaderboard":"ランキング",
+"settings":"設定",
+"exit":"終了",
+"music_volume":"音楽の音量",
+"sfx_volume":"効果音",
+"language":"言語",
+"control":"操作",
+"back":"戻る",
+"shop_description":"ショップ\nスキンとパワーアップは近日追加",
+"leaderboard_description":"ランキング\n記録はまだありません",
+"settings_description":"設定\nオーディオと言語オプション",
+"control_tap":"タップ",
+"control_swipe":"スワイプ",
+"control_keyboard":"キーボード",
+"game_over":"ゲームオーバー",
+"gameplay_title":"ゲームプレイUI",
+"retry":"リトライ",
+"score":"スコア"
 }

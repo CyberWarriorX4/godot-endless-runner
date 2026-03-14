@@ -30,20 +30,20 @@ const LANGUAGE_NAMES := [
 	"Português (Brasil)"
 ]
 
-@onready var settings_title: Label = $Panel/VBoxContainer/SettingsTitle
-@onready var music_label: Label = $Panel/VBoxContainer/MusicLabel
-@onready var sfx_label: Label = $Panel/VBoxContainer/SFXLabel
-@onready var language_label: Label = $Panel/VBoxContainer/LanguageLabel
-@onready var control_label: Label = $Panel/VBoxContainer/ControlLabel
+@onready var settings_title: Label = get_node_or_null("Panel/VBoxContainer/SettingsTitle")
+@onready var music_label: Label = get_node_or_null("Panel/VBoxContainer/MusicLabel")
+@onready var sfx_label: Label = get_node_or_null("Panel/VBoxContainer/SFXLabel")
+@onready var language_label: Label = get_node_or_null("Panel/VBoxContainer/LanguageLabel")
+@onready var control_label: Label = get_node_or_null("Panel/VBoxContainer/ControlLabel")
 
-@onready var music_slider: HSlider = $Panel/VBoxContainer/MusicSlider
-@onready var sfx_slider: HSlider = $Panel/VBoxContainer/SFXSlider
-@onready var language_selector: OptionButton = $Panel/VBoxContainer/LanguageSelector
-@onready var control_selector: OptionButton = $Panel/VBoxContainer/ControlSelector
-@onready var back_button: Button = $Panel/VBoxContainer/BackButton
+@onready var music_slider: HSlider = get_node_or_null("Panel/VBoxContainer/MusicSlider")
+@onready var sfx_slider: HSlider = get_node_or_null("Panel/VBoxContainer/SFXSlider")
+@onready var language_selector: OptionButton = get_node_or_null("Panel/VBoxContainer/LanguageSelector")
+@onready var control_selector: OptionButton = get_node_or_null("Panel/VBoxContainer/ControlSelector")
+@onready var back_button: Button = get_node_or_null("Panel/VBoxContainer/BackButton")
 
-@onready var background_music: AudioStreamPlayer = $BackgroundMusic
-@onready var button_sfx: AudioStreamPlayer = $ButtonSFX
+@onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
+@onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
 
 var _config := ConfigFile.new()
 
@@ -64,32 +64,41 @@ func _notification(what: int) -> void:
 
 
 func _setup_sliders() -> void:
-	music_slider.min_value = 0.0
-	music_slider.max_value = 1.0
-	music_slider.step = 0.01
+	if music_slider:
+		music_slider.min_value = 0.0
+		music_slider.max_value = 1.0
+		music_slider.step = 0.01
 
-	sfx_slider.min_value = 0.0
-	sfx_slider.max_value = 1.0
-	sfx_slider.step = 0.01
+	if sfx_slider:
+		sfx_slider.min_value = 0.0
+		sfx_slider.max_value = 1.0
+		sfx_slider.step = 0.01
 
 
 func _setup_selectors() -> void:
-	language_selector.clear()
-	for name in LANGUAGE_NAMES:
-		language_selector.add_item(name)
+	if language_selector:
+		language_selector.clear()
+		for name in LANGUAGE_NAMES:
+			language_selector.add_item(name)
 
-	control_selector.clear()
-	control_selector.add_item(tr("control_tap"))
-	control_selector.add_item(tr("control_swipe"))
-	control_selector.add_item(tr("control_keyboard"))
+	if control_selector:
+		control_selector.clear()
+		control_selector.add_item(tr("control_tap"))
+		control_selector.add_item(tr("control_swipe"))
+		control_selector.add_item(tr("control_keyboard"))
 
 
 func _connect_signals() -> void:
-	music_slider.value_changed.connect(_on_music_slider_value_changed)
-	sfx_slider.value_changed.connect(_on_sfx_slider_value_changed)
-	language_selector.item_selected.connect(_on_language_selector_item_selected)
-	control_selector.item_selected.connect(_on_control_selector_item_selected)
-	back_button.pressed.connect(_on_back_button_pressed)
+	if music_slider and not music_slider.value_changed.is_connected(_on_music_slider_value_changed):
+		music_slider.value_changed.connect(_on_music_slider_value_changed)
+	if sfx_slider and not sfx_slider.value_changed.is_connected(_on_sfx_slider_value_changed):
+		sfx_slider.value_changed.connect(_on_sfx_slider_value_changed)
+	if language_selector and not language_selector.item_selected.is_connected(_on_language_selected):
+		language_selector.item_selected.connect(_on_language_selected)
+	if control_selector and not control_selector.item_selected.is_connected(_on_control_selector_item_selected):
+		control_selector.item_selected.connect(_on_control_selector_item_selected)
+	if back_button and not back_button.pressed.is_connected(_on_back_button_pressed):
+		back_button.pressed.connect(_on_back_button_pressed)
 
 
 func load_language() -> void:
@@ -108,13 +117,15 @@ func _load_settings() -> void:
 	var language: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, "en"))
 	var control: String = str(_config.get_value(SECTION_GAMEPLAY, "control_method", "tap"))
 
-	music_slider.value = clampf(music_value, 0.0, 1.0)
-	sfx_slider.value = clampf(sfx_value, 0.0, 1.0)
+	if music_slider:
+		music_slider.value = clampf(music_value, 0.0, 1.0)
+	if sfx_slider:
+		sfx_slider.value = clampf(sfx_value, 0.0, 1.0)
 	_set_language_by_locale(language)
 	_set_control_by_id(control)
 
-	_apply_music_volume(music_slider.value)
-	_apply_sfx_volume(sfx_slider.value)
+	_apply_music_volume(clampf(music_value, 0.0, 1.0))
+	_apply_sfx_volume(clampf(sfx_value, 0.0, 1.0))
 
 
 func _set_default_settings() -> void:
@@ -126,6 +137,9 @@ func _set_default_settings() -> void:
 
 
 func _set_control_by_id(control_id: String) -> void:
+	if not control_selector:
+		return
+
 	var control_ids := ["tap", "swipe", "keyboard"]
 	var index := control_ids.find(control_id)
 	if index == -1:
@@ -134,6 +148,9 @@ func _set_control_by_id(control_id: String) -> void:
 
 
 func _set_language_by_locale(locale: String) -> void:
+	if not language_selector:
+		return
+
 	var index := LOCALES.find(locale)
 	if index == -1:
 		index = 0
@@ -141,31 +158,40 @@ func _set_language_by_locale(locale: String) -> void:
 
 
 func _apply_translations() -> void:
-	settings_title.text = tr("settings")
-	music_label.text = tr("music_volume")
-	sfx_label.text = tr("sfx_volume")
-	language_label.text = tr("language")
-	control_label.text = tr("control")
-	back_button.text = tr("back")
+	if settings_title:
+		settings_title.text = tr("settings")
+	if music_label:
+		music_label.text = tr("music_volume")
+	if sfx_label:
+		sfx_label.text = tr("sfx_volume")
+	if language_label:
+		language_label.text = tr("language")
+	if control_label:
+		control_label.text = tr("control")
+	if back_button:
+		back_button.text = tr("back")
 
-	var selected_control := control_selector.selected
-	control_selector.set_item_text(0, tr("control_tap"))
-	control_selector.set_item_text(1, tr("control_swipe"))
-	control_selector.set_item_text(2, tr("control_keyboard"))
-	if selected_control >= 0:
-		control_selector.select(selected_control)
+	if control_selector:
+		var selected_control := control_selector.selected
+		control_selector.set_item_text(0, tr("control_tap"))
+		control_selector.set_item_text(1, tr("control_swipe"))
+		control_selector.set_item_text(2, tr("control_keyboard"))
+		if selected_control >= 0:
+			control_selector.select(selected_control)
 
 
 func _apply_music_volume(value: float) -> void:
-	background_music.volume_db = linear_to_db(max(value, 0.001))
+	if background_music:
+		background_music.volume_db = linear_to_db(max(value, 0.001))
 
 
 func _apply_sfx_volume(value: float) -> void:
-	button_sfx.volume_db = linear_to_db(max(value, 0.001))
+	if button_sfx:
+		button_sfx.volume_db = linear_to_db(max(value, 0.001))
 
 
 func _play_background_music() -> void:
-	if not background_music.playing:
+	if background_music and not background_music.playing and background_music.stream != null:
 		background_music.play()
 
 
@@ -185,7 +211,10 @@ func _on_sfx_slider_value_changed(value: float) -> void:
 	_save_settings()
 
 
-func _on_language_selector_item_selected(index: int) -> void:
+func _on_language_selected(index: int) -> void:
+	if index < 0 or index >= LOCALES.size():
+		return
+
 	var locale: String = LOCALES[index]
 	TranslationServer.set_locale(locale)
 	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, locale)
@@ -195,6 +224,9 @@ func _on_language_selector_item_selected(index: int) -> void:
 
 func _on_control_selector_item_selected(index: int) -> void:
 	var control_ids := ["tap", "swipe", "keyboard"]
+	if index < 0 or index >= control_ids.size():
+		return
+
 	_config.set_value(SECTION_GAMEPLAY, "control_method", control_ids[index])
 	_save_settings()
 	_play_button_sfx()
@@ -206,5 +238,5 @@ func _on_back_button_pressed() -> void:
 
 
 func _play_button_sfx() -> void:
-	if button_sfx.stream != null:
+	if button_sfx and button_sfx.stream != null:
 		button_sfx.play()
