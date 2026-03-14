@@ -1,5 +1,4 @@
 extends Node
-class_name SettingsManager
 
 const SAVE_PATH: String = "user://settings.cfg"
 

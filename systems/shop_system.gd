@@ -1,5 +1,4 @@
 extends Node
-class_name ShopSystem
 
 signal skin_selected(skin_id: String)
 signal skin_purchased(skin_id: String, cost: int)

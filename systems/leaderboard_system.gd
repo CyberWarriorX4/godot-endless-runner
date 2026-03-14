@@ -1,5 +1,4 @@
 extends Node
-class_name LeaderboardSystem
 
 signal leaderboard_updated(entries: Array, player_rank: int, player_score: int, player_name: String)
 signal online_sync_failed(message: String)
