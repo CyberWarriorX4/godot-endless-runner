@@ -10,7 +10,6 @@ signal run_started
 @onready var player: RunnerPlayer = $"../Player"
 @onready var difficulty_manager: DifficultyManager = $"../DifficultyManager"
 @onready var spawn_manager: SpawnManager = $"../SpawnManager"
-@onready var monetization_manager: MonetizationManager = $"../MonetizationManager"
 @onready var hud: RunnerHUD = $"../HUD"
 
 var _score: int = 0
@@ -22,6 +21,12 @@ func _ready() -> void:
 		player.coin_collected.connect(_on_coin_collected)
 	if hud != null:
 		hud.retry_requested.connect(start_run)
+		hud.rewarded_ad_requested.connect(_on_rewarded_ad_requested)
+	if AdSystem != null and not AdSystem.rewarded_ad_finished.is_connected(_on_rewarded_ad_finished):
+		AdSystem.rewarded_ad_finished.connect(_on_rewarded_ad_finished)
+	if ShopSystem != null and player != null:
+		ShopSystem.skin_selected.connect(_on_skin_selected)
+	_apply_selected_skin()
 	start_run()
 
 func _process(delta: float) -> void:
@@ -33,37 +38,65 @@ func _process(delta: float) -> void:
 	difficulty_manager.tick(delta)
 	spawn_manager.update_spawning(player.global_position.x, difficulty_manager.multiplier)
 	_score += int(score_rate * difficulty_manager.multiplier * delta * 10.0)
-	emit_signal("score_changed", _score)
+	score_changed.emit(_score)
 	if hud != null:
 		hud.update_score(_score)
 
 func start_run() -> void:
-	if player == null or difficulty_manager == null or spawn_manager == null or monetization_manager == null:
+	if player == null or difficulty_manager == null or spawn_manager == null:
 		_active = false
 		return
 
 	_score = 0
 	_active = true
 	difficulty_manager.reset()
-	monetization_manager.reset_run()
+	MonetizationManager.reset_run()
 	spawn_manager.reset(player.global_position.x)
 	if hud != null:
 		hud.show_gameplay()
 		hud.update_score(_score)
-		hud.update_coins(monetization_manager.run_coins)
-	emit_signal("run_started")
+		hud.update_coins(MonetizationManager.run_coins)
+		hud.update_lifetime_coins(MonetizationManager.lifetime_coins)
+	_apply_selected_skin()
+	run_started.emit()
 
 func _on_coin_collected(value: int) -> void:
-	if monetization_manager == null:
-		return
-	monetization_manager.add_coin(value)
+	MonetizationManager.add_coin(value)
 	if hud != null:
-		hud.update_coins(monetization_manager.run_coins)
+		hud.update_coins(MonetizationManager.run_coins)
+		hud.update_lifetime_coins(MonetizationManager.lifetime_coins)
 
 func _on_player_crashed() -> void:
 	if not _active:
 		return
 	_active = false
-	if hud != null and monetization_manager != null:
-		hud.show_game_over(_score, monetization_manager.run_coins)
-	emit_signal("game_over", _score, monetization_manager.run_coins if monetization_manager != null else 0)
+	if hud != null:
+		hud.show_game_over(_score, MonetizationManager.run_coins)
+	LeaderboardSystem.submit_score("Runner", _score)
+	game_over.emit(_score, MonetizationManager.run_coins)
+
+func _on_rewarded_ad_requested() -> void:
+	if not AdSystem.request_rewarded_ad(&"game_over") and hud != null:
+		hud.show_ad_status("Ad is already running")
+
+func _on_rewarded_ad_finished(context: StringName, rewarded: bool) -> void:
+	if context != &"game_over":
+		return
+	if rewarded:
+		MonetizationManager.add_coin(AdSystem.reward_amount)
+		if hud != null:
+			hud.update_coins(MonetizationManager.run_coins)
+			hud.update_lifetime_coins(MonetizationManager.lifetime_coins)
+			hud.show_ad_status("Reward received: +%d coins" % AdSystem.reward_amount)
+		return
+	if hud != null:
+		hud.show_ad_status("No reward granted")
+
+func _on_skin_selected(_skin_id: String) -> void:
+	_apply_selected_skin()
+
+func _apply_selected_skin() -> void:
+	if player == null:
+		return
+	var selected_skin: String = ShopSystem.get_selected_skin()
+	player.apply_skin_color(ShopSystem.get_skin_color(selected_skin))

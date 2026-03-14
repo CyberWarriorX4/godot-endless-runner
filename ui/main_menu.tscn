@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://systems/menu_manager.gd" id="2_xn0q8"]
 [ext_resource type="PackedScene" path="res://environment/menu_background.tscn" id="3_3kib3"]
 [ext_resource type="PackedScene" path="res://ui/menu_home.tscn" id="4_gxg82"]
-[ext_resource type="PackedScene" path="res://ui/shop_ui.tscn" id="5_m4for"]
+[ext_resource type="PackedScene" path="res://ui/shop.tscn" id="5_m4for"]
 [ext_resource type="PackedScene" path="res://ui/leaderboard_ui.tscn" id="6_6q2ur"]
 [ext_resource type="PackedScene" path="res://ui/settings_ui.tscn" id="7_2kmrd"]
 

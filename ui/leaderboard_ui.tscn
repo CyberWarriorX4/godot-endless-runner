@@ -16,10 +16,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -190.0
-offset_top = -140.0
-offset_right = 190.0
-offset_bottom = 140.0
+offset_left = -220.0
+offset_top = -180.0
+offset_right = 220.0
+offset_bottom = 180.0
 
 [node name="MarginContainer" type="MarginContainer" parent="CenterPanel"]
 layout_mode = 1
@@ -41,10 +41,12 @@ layout_mode = 2
 text = "Leaderboard"
 horizontal_alignment = 1
 
-[node name="Description" type="Label" parent="CenterPanel/MarginContainer/VBoxContainer"]
+[node name="EntriesLabel" type="RichTextLabel" parent="CenterPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Top scores will appear here."
-horizontal_alignment = 1
+size_flags_vertical = 3
+bbcode_enabled = false
+fit_content = true
 
 [node name="ReturnButton" type="Button" parent="CenterPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
