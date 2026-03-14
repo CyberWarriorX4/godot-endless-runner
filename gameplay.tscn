@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://b2vinf18w2q5o"]
+
+[node name="Gameplay" type="Node2D"]
+
+[node name="Label" type="Label" parent="."]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 263.0
+offset_bottom = 51.0
+text = "Gameplay scene placeholder"
