@@ -21,7 +21,7 @@ messages={
 "control_swipe":"스와이프",
 "control_keyboard":"키보드",
 "game_over":"게임 오버",
-"gameplay_title":"게임 UI",
+"gameplay_title":"게임플레이 UI",
 "retry":"다시하기",
 "score":"점수"
 }
