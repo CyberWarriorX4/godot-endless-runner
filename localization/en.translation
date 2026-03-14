@@ -1,0 +1,27 @@
+[gd_resource type="Translation" format=3]
+
+[resource]
+locale = "en"
+messages = {
+"back": "Back",
+"control": "Control",
+"control_keyboard": "Keyboard",
+"control_swipe": "Swipe",
+"control_tap": "Tap",
+"exit": "Exit",
+"game_over": "Game Over",
+"gameplay_title": "Gameplay UI",
+"language": "Language",
+"leaderboard": "Leaderboard",
+"leaderboard_description": "Leaderboard\nNo records yet",
+"menu_title": "Endless Runner",
+"music_volume": "Music Volume",
+"play": "Play",
+"retry": "Retry",
+"score": "Score",
+"settings_description": "Settings\nAudio and language options",
+"settings": "Settings",
+"sfx_volume": "SFX Volume",
+"shop": "Shop",
+"shop_description": "Shop\nSkins and power-ups coming soon"
+}

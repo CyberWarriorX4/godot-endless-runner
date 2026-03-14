@@ -33,12 +33,12 @@ theme_override_constants/separation = 10
 [node name="SettingsTitle" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 36
-text = "Settings"
+text = "settings"
 horizontal_alignment = 1
 
 [node name="MusicLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Music Volume"
+text = "music_volume"
 
 [node name="MusicSlider" type="HSlider" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 30)
@@ -46,7 +46,7 @@ layout_mode = 2
 
 [node name="SFXLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "SFX Volume"
+text = "sfx_volume"
 
 [node name="SFXSlider" type="HSlider" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 30)
@@ -54,7 +54,7 @@ layout_mode = 2
 
 [node name="LanguageLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Language"
+text = "language"
 
 [node name="LanguageSelector" type="OptionButton" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 40)
@@ -62,7 +62,7 @@ layout_mode = 2
 
 [node name="ControlLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Control"
+text = "control"
 
 [node name="ControlSelector" type="OptionButton" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 40)
@@ -71,7 +71,7 @@ layout_mode = 2
 [node name="BackButton" type="Button" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "Back"
+text = "back"
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
 

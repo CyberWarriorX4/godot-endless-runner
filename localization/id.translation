@@ -1,0 +1,27 @@
+[gd_resource type="Translation" format=3]
+
+[resource]
+locale = "id"
+messages = {
+"back": "Kembali",
+"control": "Kontrol",
+"control_keyboard": "Keyboard",
+"control_swipe": "Geser",
+"control_tap": "Ketuk",
+"exit": "Keluar",
+"game_over": "Permainan Selesai",
+"gameplay_title": "UI Gameplay",
+"language": "Bahasa",
+"leaderboard": "Papan Skor",
+"leaderboard_description": "Papan Skor\nBelum ada rekor",
+"menu_title": "Endless Runner",
+"music_volume": "Volume Musik",
+"play": "Main",
+"retry": "Main Lagi",
+"score": "Skor",
+"settings_description": "Pengaturan\nOpsi audio dan bahasa",
+"settings": "Pengaturan",
+"sfx_volume": "Volume Efek",
+"shop": "Toko",
+"shop_description": "Toko\nSkin dan power-up segera hadir"
+}
