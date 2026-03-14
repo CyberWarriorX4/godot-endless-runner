@@ -13,24 +13,35 @@ signal back_requested
 @onready var equip_button: Button = %EquipButton
 @onready var equip_feedback: Label = %EquipFeedback
 @onready var return_button: Button = %ReturnButton
+@onready var legacy_shop_ui: ShopLegacyPanel = $LegacyShopUI as ShopLegacyPanel
 
 var _selected_skin_id: String = "default"
 
 func _ready() -> void:
 	_selected_skin_id = ShopSystem.get_selected_skin()
-	return_button.pressed.connect(func() -> void:
-		if AudioManager != null:
-			AudioManager.play_button_click()
-		back_requested.emit()
-	)
-	buy_button.pressed.connect(_on_buy_pressed)
-	equip_button.pressed.connect(_on_equip_pressed)
-	MonetizationManager.lifetime_coins_changed.connect(_refresh)
-	ShopSystem.skin_purchased.connect(_on_skin_purchased)
-	ShopSystem.skin_selected.connect(_on_skin_equipped)
-	ShopSystem.purchase_failed.connect(_on_purchase_failed)
+	if not return_button.pressed.is_connected(_on_return_pressed):
+		return_button.pressed.connect(_on_return_pressed)
+	if legacy_shop_ui != null and not legacy_shop_ui.back_requested.is_connected(_on_return_pressed):
+		legacy_shop_ui.back_requested.connect(_on_return_pressed)
+	if not buy_button.pressed.is_connected(_on_buy_pressed):
+		buy_button.pressed.connect(_on_buy_pressed)
+	if not equip_button.pressed.is_connected(_on_equip_pressed):
+		equip_button.pressed.connect(_on_equip_pressed)
+	if not MonetizationManager.lifetime_coins_changed.is_connected(_refresh):
+		MonetizationManager.lifetime_coins_changed.connect(_refresh)
+	if not ShopSystem.skin_purchased.is_connected(_on_skin_purchased):
+		ShopSystem.skin_purchased.connect(_on_skin_purchased)
+	if not ShopSystem.skin_selected.is_connected(_on_skin_equipped):
+		ShopSystem.skin_selected.connect(_on_skin_equipped)
+	if not ShopSystem.purchase_failed.is_connected(_on_purchase_failed):
+		ShopSystem.purchase_failed.connect(_on_purchase_failed)
 	_build_skin_grid()
 	_refresh()
+
+func _on_return_pressed() -> void:
+	if AudioManager != null:
+		AudioManager.play_button_click()
+	back_requested.emit()
 
 func _build_skin_grid() -> void:
 	for child: Node in skin_grid.get_children():
