@@ -1,5 +1,8 @@
 extends Control
 
+const SETTINGS_PATH := "user://settings.cfg"
+const SECTION_AUDIO := "audio"
+
 @onready var play_button: Button = $CanvasLayer/VBoxContainer/PlayButton
 @onready var shop_button: Button = $CanvasLayer/VBoxContainer/ShopButton
 @onready var leaderboard_button: Button = $CanvasLayer/VBoxContainer/LeaderboardButton
@@ -8,9 +11,13 @@ extends Control
 
 @onready var shop_panel: PanelContainer = $CanvasLayer/ShopPanel
 @onready var leaderboard_panel: PanelContainer = $CanvasLayer/LeaderboardPanel
-@onready var settings_panel: PanelContainer = $CanvasLayer/SettingsPanel
+
+@onready var background_music: AudioStreamPlayer = $BackgroundMusic
+@onready var button_sfx: AudioStreamPlayer = $ButtonSFX
 
 var _button_tweens: Dictionary = {}
+var _config := ConfigFile.new()
+
 
 func _ready() -> void:
 	play_button.pressed.connect(_on_play_pressed)
@@ -27,7 +34,26 @@ func _ready() -> void:
 
 	shop_panel.visible = false
 	leaderboard_panel.visible = false
-	settings_panel.visible = false
+
+	_load_audio_settings()
+	_play_background_music()
+
+
+func _load_audio_settings() -> void:
+	var result := _config.load(SETTINGS_PATH)
+	if result != OK:
+		return
+
+	var music_volume: float = float(_config.get_value(SECTION_AUDIO, "music_volume", 0.7))
+	var sfx_volume: float = float(_config.get_value(SECTION_AUDIO, "sfx_volume", 0.8))
+
+	background_music.volume_db = linear_to_db(max(clampf(music_volume, 0.0, 1.0), 0.001))
+	button_sfx.volume_db = linear_to_db(max(clampf(sfx_volume, 0.0, 1.0), 0.001))
+
+
+func _play_background_music() -> void:
+	if not background_music.playing and background_music.stream != null:
+		background_music.play()
 
 
 func _setup_button_feedback(button: Button) -> void:
@@ -45,6 +71,11 @@ func _animate_button(button: Button, target_scale: Vector2, target_color: Color,
 	tween.tween_property(button, "scale", target_scale, duration)
 	tween.parallel().tween_property(button, "modulate", target_color, duration)
 	_button_tweens[button] = tween
+
+
+func _play_button_sfx() -> void:
+	if button_sfx.stream != null:
+		button_sfx.play()
 
 
 func _on_button_hovered(button: Button) -> void:
@@ -67,26 +98,27 @@ func _on_button_released_visual(button: Button) -> void:
 
 
 func _on_play_pressed() -> void:
+	_play_button_sfx()
 	get_tree().change_scene_to_file("res://gameplay.tscn")
 
 
 func _on_shop_pressed() -> void:
+	_play_button_sfx()
 	shop_panel.visible = true
 	leaderboard_panel.visible = false
-	settings_panel.visible = false
 
 
 func _on_leaderboard_pressed() -> void:
+	_play_button_sfx()
 	leaderboard_panel.visible = true
 	shop_panel.visible = false
-	settings_panel.visible = false
 
 
 func _on_settings_pressed() -> void:
-	settings_panel.visible = true
-	shop_panel.visible = false
-	leaderboard_panel.visible = false
+	_play_button_sfx()
+	get_tree().change_scene_to_file("res://ui/settings_menu.tscn")
 
 
 func _on_exit_pressed() -> void:
+	_play_button_sfx()
 	get_tree().quit()
