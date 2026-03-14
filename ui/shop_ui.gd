@@ -8,7 +8,11 @@ signal back_requested
 @onready var return_button: Button = %ReturnButton
 
 func _ready() -> void:
-	return_button.pressed.connect(func() -> void: back_requested.emit())
+	return_button.pressed.connect(func() -> void:
+		if AudioManager != null:
+			AudioManager.play_button_click()
+		back_requested.emit()
+	)
 	ShopSystem.skin_selected.connect(_refresh)
 	ShopSystem.skin_purchased.connect(func(_skin_id: String, _cost: int) -> void: _refresh())
 	ShopSystem.purchase_failed.connect(func(_skin_id: String, _reason: String) -> void: _refresh())

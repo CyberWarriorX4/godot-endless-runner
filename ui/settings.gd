@@ -10,7 +10,11 @@ signal back_requested
 
 func _ready() -> void:
 	_initialize_sliders()
-	return_button.pressed.connect(func() -> void: back_requested.emit())
+	return_button.pressed.connect(func() -> void:
+		if AudioManager != null:
+			AudioManager.play_button_click()
+		back_requested.emit()
+	)
 	master_slider.value_changed.connect(_on_master_slider_changed)
 	music_slider.value_changed.connect(_on_music_slider_changed)
 	sfx_slider.value_changed.connect(_on_sfx_slider_changed)

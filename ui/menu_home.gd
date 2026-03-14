@@ -14,8 +14,13 @@ signal exit_requested
 @onready var exit_button: Button = %ExitButton
 
 func _ready() -> void:
-	play_button.pressed.connect(func() -> void: play_requested.emit())
-	shop_button.pressed.connect(func() -> void: shop_requested.emit())
-	leaderboard_button.pressed.connect(func() -> void: leaderboard_requested.emit())
-	settings_button.pressed.connect(func() -> void: settings_requested.emit())
-	exit_button.pressed.connect(func() -> void: exit_requested.emit())
+	play_button.pressed.connect(func() -> void: _emit_with_click(play_requested))
+	shop_button.pressed.connect(func() -> void: _emit_with_click(shop_requested))
+	leaderboard_button.pressed.connect(func() -> void: _emit_with_click(leaderboard_requested))
+	settings_button.pressed.connect(func() -> void: _emit_with_click(settings_requested))
+	exit_button.pressed.connect(func() -> void: _emit_with_click(exit_requested))
+
+func _emit_with_click(target_signal: Signal) -> void:
+	if AudioManager != null:
+		AudioManager.play_button_click()
+	target_signal.emit()
