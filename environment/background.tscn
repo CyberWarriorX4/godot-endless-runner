@@ -1,0 +1,106 @@
+[gd_scene load_steps=14 format=3 uid="uid://bwk7ud6x5qgpy"]
+
+[ext_resource type="Script" path="res://environment/background_controller.gd" id="1_h1k5s"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.0196078, 0.0117647, 0.0784314, 1, 0.0705882, 0.0156863, 0.14902, 1, 0.176471, 0.0470588, 0.247059, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 2048
+height = 720
+fill = 1
+
+[sub_resource type="Gradient" id="Gradient_far_city"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.188235, 0.133333, 0.329412, 1, 0.0862745, 0.0745098, 0.2, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_far_city"]
+gradient = SubResource("Gradient_far_city")
+width = 2048
+height = 230
+fill = 1
+
+[sub_resource type="Gradient" id="Gradient_mid_buildings"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.294118, 0.113725, 0.34902, 1, 0.145098, 0.0784314, 0.239216, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_mid_buildings"]
+gradient = SubResource("Gradient_mid_buildings")
+width = 2048
+height = 300
+fill = 1
+
+[sub_resource type="Gradient" id="Gradient_street_lights"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.109804, 0.219608, 0.356863, 1, 0.160784, 0.447059, 0.619608, 1, 0.054902, 0.203922, 0.298039, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_street_lights"]
+gradient = SubResource("Gradient_street_lights")
+width = 2048
+height = 180
+fill = 1
+
+[sub_resource type="Gradient" id="Gradient_foreground_fx"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.34902, 0.188235, 0.396078, 0.7, 0.0509804, 0.14902, 0.243137, 0.85)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_foreground_fx"]
+gradient = SubResource("Gradient_foreground_fx")
+width = 2048
+height = 120
+fill = 1
+
+[node name="Background" type="ParallaxBackground"]
+script = ExtResource("1_h1k5s")
+
+[node name="FarSky" type="ParallaxLayer" parent="."]
+motion_scale = Vector2(0.08, 1)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="TextureRect" type="TextureRect" parent="FarSky"]
+texture = SubResource("GradientTexture2D_sky")
+offset_right = 2048.0
+offset_bottom = 720.0
+
+[node name="FarCitySkyline" type="ParallaxLayer" parent="."]
+motion_scale = Vector2(0.2, 1)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="TextureRect" type="TextureRect" parent="FarCitySkyline"]
+texture = SubResource("GradientTexture2D_far_city")
+offset_top = 250.0
+offset_right = 2048.0
+offset_bottom = 480.0
+
+[node name="MidBuildings" type="ParallaxLayer" parent="."]
+motion_scale = Vector2(0.42, 1)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="TextureRect" type="TextureRect" parent="MidBuildings"]
+texture = SubResource("GradientTexture2D_mid_buildings")
+offset_top = 300.0
+offset_right = 2048.0
+offset_bottom = 600.0
+
+[node name="StreetLights" type="ParallaxLayer" parent="."]
+motion_scale = Vector2(0.68, 1)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="TextureRect" type="TextureRect" parent="StreetLights"]
+texture = SubResource("GradientTexture2D_street_lights")
+offset_top = 470.0
+offset_right = 2048.0
+offset_bottom = 650.0
+
+[node name="ForegroundFX" type="ParallaxLayer" parent="."]
+motion_scale = Vector2(0.92, 1)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="TextureRect" type="TextureRect" parent="ForegroundFX"]
+texture = SubResource("GradientTexture2D_foreground_fx")
+offset_top = 530.0
+offset_right = 2048.0
+offset_bottom = 650.0
+modulate = Color(1, 1, 1, 0.85)

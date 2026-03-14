@@ -4,6 +4,7 @@ class_name GameManager
 signal score_changed(score: int)
 signal game_over(final_score: int, coins: int)
 signal run_started
+signal run_speed_changed(speed: float)
 
 @export var score_rate: float = 10.0
 
@@ -14,11 +15,15 @@ signal run_started
 
 var _score: int = 0
 var _active: bool = false
+var _base_player_speed: float = 0.0
 
 func _ready() -> void:
 	if player != null:
+		_base_player_speed = player.forward_speed
 		player.crashed.connect(_on_player_crashed)
 		player.coin_collected.connect(_on_coin_collected)
+	if difficulty_manager != null:
+		difficulty_manager.difficulty_updated.connect(_on_difficulty_updated)
 	if hud != null:
 		hud.retry_requested.connect(start_run)
 		hud.rewarded_ad_requested.connect(_on_rewarded_ad_requested)
@@ -50,6 +55,7 @@ func start_run() -> void:
 	_score = 0
 	_active = true
 	difficulty_manager.reset()
+	_apply_run_speed(difficulty_manager.multiplier)
 	MonetizationManager.reset_run()
 	spawn_manager.reset(player.global_position.x)
 	if hud != null:
@@ -100,3 +106,12 @@ func _apply_selected_skin() -> void:
 		return
 	var selected_skin: String = ShopSystem.get_selected_skin()
 	player.apply_skin_color(ShopSystem.get_skin_color(selected_skin))
+
+func _on_difficulty_updated(multiplier: float) -> void:
+	_apply_run_speed(multiplier)
+
+func _apply_run_speed(multiplier: float) -> void:
+	if player == null:
+		return
+	player.forward_speed = _base_player_speed * multiplier
+	run_speed_changed.emit(player.forward_speed)
