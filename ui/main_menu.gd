@@ -2,7 +2,10 @@ extends Control
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
+const SECTION_SETTINGS := "settings"
+const LANGUAGE_KEY := "language"
 
+@onready var title_label: Label = $CanvasLayer/VBoxContainer/TitleLabel
 @onready var play_button: Button = $CanvasLayer/VBoxContainer/PlayButton
 @onready var shop_button: Button = $CanvasLayer/VBoxContainer/ShopButton
 @onready var leaderboard_button: Button = $CanvasLayer/VBoxContainer/LeaderboardButton
@@ -11,6 +14,8 @@ const SECTION_AUDIO := "audio"
 
 @onready var shop_panel: PanelContainer = $CanvasLayer/ShopPanel
 @onready var leaderboard_panel: PanelContainer = $CanvasLayer/LeaderboardPanel
+@onready var shop_label: Label = $CanvasLayer/ShopPanel/ShopContent/ShopLabel
+@onready var leaderboard_label: Label = $CanvasLayer/LeaderboardPanel/LeaderboardContent/LeaderboardLabel
 
 @onready var background_music: AudioStreamPlayer = $BackgroundMusic
 @onready var button_sfx: AudioStreamPlayer = $ButtonSFX
@@ -20,6 +25,9 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
+	load_language()
+	_apply_translations()
+
 	play_button.pressed.connect(_on_play_pressed)
 	shop_button.pressed.connect(_on_shop_pressed)
 	leaderboard_button.pressed.connect(_on_leaderboard_pressed)
@@ -37,6 +45,28 @@ func _ready() -> void:
 
 	_load_audio_settings()
 	_play_background_music()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_apply_translations()
+
+
+func load_language() -> void:
+	if _config.load(SETTINGS_PATH) == OK:
+		var lang: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, "en"))
+		TranslationServer.set_locale(lang)
+
+
+func _apply_translations() -> void:
+	title_label.text = tr("menu_title")
+	play_button.text = tr("play")
+	shop_button.text = tr("shop")
+	leaderboard_button.text = tr("leaderboard")
+	settings_button.text = tr("settings")
+	exit_button.text = tr("exit")
+	shop_label.text = tr("shop_description")
+	leaderboard_label.text = tr("leaderboard_description")
 
 
 func _load_audio_settings() -> void:

@@ -1,0 +1,27 @@
+[gd_resource type="Translation" format=3]
+
+[resource]
+locale = "pt_BR"
+messages = {
+"back": "Voltar",
+"control": "Controle",
+"control_keyboard": "Teclado",
+"control_swipe": "Deslizar",
+"control_tap": "Toque",
+"exit": "Sair",
+"game_over": "Fim de Jogo",
+"gameplay_title": "UI de Gameplay",
+"language": "Idioma",
+"leaderboard": "Placar",
+"leaderboard_description": "Placar\nNenhum recorde ainda",
+"menu_title": "Corredor Infinito",
+"music_volume": "Volume da Música",
+"play": "Jogar",
+"retry": "Jogar Novamente",
+"score": "Pontuação",
+"settings_description": "Configurações\nOpções de áudio e idioma",
+"settings": "Configurações",
+"sfx_volume": "Volume de Efeitos",
+"shop": "Loja",
+"shop_description": "Loja\nSkins e power-ups em breve"
+}
