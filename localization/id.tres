@@ -1,27 +1,27 @@
-[gd_resource type="Translation" format=3]
+[gd_resource type="Translation" load_steps=2 format=3]
 
 [resource]
-locale = "id"
-messages = {
-"back": "Kembali",
-"control": "Kontrol",
-"control_keyboard": "Keyboard",
-"control_swipe": "Geser",
-"control_tap": "Ketuk",
-"exit": "Keluar",
-"game_over": "Permainan Selesai",
-"gameplay_title": "UI Gameplay",
-"language": "Bahasa",
-"leaderboard": "Papan Skor",
-"leaderboard_description": "Papan Skor\nBelum ada rekor",
-"menu_title": "Endless Runner",
-"music_volume": "Volume Musik",
-"play": "Main",
-"retry": "Main Lagi",
-"score": "Skor",
-"settings_description": "Pengaturan\nOpsi audio dan bahasa",
-"settings": "Pengaturan",
-"sfx_volume": "Volume Efek",
-"shop": "Toko",
-"shop_description": "Toko\nSkin dan power-up segera hadir"
+locale="id"
+messages={
+"menu_title":"Endless Runner",
+"play":"Main",
+"shop":"Toko",
+"leaderboard":"Papan Skor",
+"settings":"Pengaturan",
+"exit":"Keluar",
+"music_volume":"Volume Musik",
+"sfx_volume":"Volume Efek",
+"language":"Bahasa",
+"control":"Kontrol",
+"back":"Kembali",
+"shop_description":"Toko\nSkin dan power-up segera hadir",
+"leaderboard_description":"Papan Skor\nBelum ada rekor",
+"settings_description":"Pengaturan\nOpsi audio dan bahasa",
+"control_tap":"Ketuk",
+"control_swipe":"Geser",
+"control_keyboard":"Keyboard",
+"game_over":"Permainan Selesai",
+"gameplay_title":"UI Gameplay",
+"retry":"Main Lagi",
+"score":"Skor"
 }

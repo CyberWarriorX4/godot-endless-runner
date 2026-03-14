@@ -1,27 +1,27 @@
-[gd_resource type="Translation" format=3]
+[gd_resource type="Translation" load_steps=2 format=3]
 
 [resource]
-locale = "fil"
-messages = {
-"back": "Bumalik",
-"control": "Kontrol",
-"control_keyboard": "Keyboard",
-"control_swipe": "Swipe",
-"control_tap": "Tap",
-"exit": "Lumabas",
-"game_over": "Tapos na ang Laro",
-"gameplay_title": "Gameplay UI",
-"language": "Wika",
-"leaderboard": "Leaderboard",
-"leaderboard_description": "Leaderboard\nWala pang tala",
-"menu_title": "Endless Runner",
-"music_volume": "Lakas ng Musika",
-"play": "Maglaro",
-"retry": "Ulitin",
-"score": "Iskor",
-"settings_description": "Settings\nMga opsyon sa audio at wika",
-"settings": "Settings",
-"sfx_volume": "Lakas ng Effects",
-"shop": "Shop",
-"shop_description": "Shop\nPaparating na ang skins at power-ups"
+locale="fil"
+messages={
+"menu_title":"Endless Runner",
+"play":"Maglaro",
+"shop":"Shop",
+"leaderboard":"Leaderboard",
+"settings":"Settings",
+"exit":"Lumabas",
+"music_volume":"Lakas ng Musika",
+"sfx_volume":"Lakas ng Effects",
+"language":"Wika",
+"control":"Kontrol",
+"back":"Bumalik",
+"shop_description":"Shop\nPaparating na ang skins at power-ups",
+"leaderboard_description":"Leaderboard\nWala pang tala",
+"settings_description":"Settings\nMga opsyon sa audio at wika",
+"control_tap":"Tap",
+"control_swipe":"Swipe",
+"control_keyboard":"Keyboard",
+"game_over":"Tapos na ang Laro",
+"gameplay_title":"Gameplay UI",
+"retry":"Ulitin",
+"score":"Iskor"
 }
