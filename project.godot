@@ -15,6 +15,13 @@ config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://icon.svg"
 run/main_scene="res://ui/main_menu.tscn"
 
+[autoload]
+
+MonetizationManager="*res://systems/monetization_manager.gd"
+AdSystem="*res://systems/ad_system.gd"
+ShopSystem="*res://systems/shop_system.gd"
+LeaderboardSystem="*res://systems/leaderboard_system.gd"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

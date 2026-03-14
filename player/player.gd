@@ -78,3 +78,9 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 
 func collide_with_obstacle() -> void:
 	emit_signal("crashed")
+
+
+func apply_skin_color(color: Color) -> void:
+	var body_visual: CanvasItem = get_node_or_null("BodyVisual") as CanvasItem
+	if body_visual != null:
+		body_visual.modulate = color

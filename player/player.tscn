@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://ci6snv6ls7j6c"]
+[gd_scene load_steps=4 format=3 uid="uid://ci6snv6ls7j6c"]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_hklyv"]
 
@@ -13,6 +13,10 @@ script = ExtResource("1_hklyv")
 position = Vector2(180, 520)
 collision_layer = 1
 collision_mask = 1
+
+[node name="BodyVisual" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-24, -36, 24, -36, 24, 36, -24, 36)
+color = Color(0.95, 0.95, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_body")
