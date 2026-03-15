@@ -207,7 +207,12 @@ func _build_guard_bot(root: Node2D) -> void:
 
 	var visual := Polygon2D.new()
 	visual.color = Color(0.07, 0.07, 0.09, 1.0)
-	visual.polygon = PackedVector2Array(-40, -60, 40, -60, 30, 10, -30, 10)
+	visual.polygon = PackedVector2Array([
+		Vector2(-40, -60),
+		Vector2(40, -60),
+		Vector2(30, 10),
+		Vector2(-30, 10)
+	])
 	root.add_child(visual)
 
 	var eye := ColorRect.new()
