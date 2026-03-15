@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://davln5k6ndvo3" path="res://assets/background/Sky_Layer.png" id="2_xuee5"]
 [ext_resource type="Texture2D" uid="uid://tai6x0cjt1h6" path="res://assets/background/far_buildings.png" id="3_t6h50"]
 [ext_resource type="Texture2D" uid="uid://cem5yfbqif0ix" path="res://assets/background/near_buildings.png" id="4_4ow55"]
+[ext_resource type="Script" path="res://scripts/procedural_city.gd" id="2_city"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(2400, 120)
@@ -50,8 +51,44 @@ scale_min = 0.6
 scale_max = 1.4
 color = Color(1, 0.309804, 0.309804, 0.8)
 
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
+emission_shape = 1
+emission_sphere_radius = 780.0
+spread = 12.0
+initial_velocity_min = 1200.0
+initial_velocity_max = 1650.0
+direction = Vector3(-0.12, 1, 0)
+gravity = Vector3(0, 1480, 0)
+scale_min = 0.3
+scale_max = 0.7
+color = Color(0.51, 0.83, 1, 0.34)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fog"]
+emission_shape = 1
+emission_sphere_radius = 540.0
+spread = 8.0
+initial_velocity_min = 8.0
+initial_velocity_max = 28.0
+direction = Vector3(1, -0.06, 0)
+gravity = Vector3(0, -2, 0)
+scale_min = 0.8
+scale_max = 1.8
+color = Color(0.53, 0.58, 0.66, 0.15)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_splash"]
+emission_shape = 1
+emission_sphere_radius = 620.0
+spread = 40.0
+initial_velocity_min = 60.0
+initial_velocity_max = 180.0
+direction = Vector3(0, -1, 0)
+gravity = Vector3(0, 820, 0)
+scale_min = 0.25
+scale_max = 0.75
+color = Color(0.6, 0.86, 1, 0.3)
+
 [node name="Gameplay" type="Node2D"]
-script = ExtResource("1_u4f6n")
+script = ExtResource("1_game")
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
@@ -127,7 +164,47 @@ shape = SubResource("RectangleShape2D_platform")
 color = Color(0.0901961, 0.0901961, 0.121569, 1)
 polygon = PackedVector2Array(-140, -15, 140, -15, 140, 15, -140, 15)
 
-[node name="Obstacles" type="Node2D" parent="Environment"]
+[node name="ProceduralCity" type="Node2D" parent="."]
+script = ExtResource("2_city")
+
+[node name="Buildings" type="Node2D" parent="ProceduralCity"]
+
+[node name="FarBuildings" type="Node2D" parent="ProceduralCity/Buildings"]
+
+[node name="NearBuildings" type="Node2D" parent="ProceduralCity/Buildings"]
+
+[node name="NeonSigns" type="Node2D" parent="ProceduralCity"]
+
+[node name="Weather" type="Node2D" parent="."]
+
+[node name="RainParticles" type="GPUParticles2D" parent="Weather"]
+position = Vector2(480, 80)
+emitting = true
+amount = 1200
+lifetime = 1.2
+process_material = SubResource("ParticleProcessMaterial_rain")
+
+[node name="FogParticles" type="GPUParticles2D" parent="Weather"]
+position = Vector2(520, 460)
+emitting = true
+amount = 220
+lifetime = 6.5
+process_material = SubResource("ParticleProcessMaterial_fog")
+
+[node name="RainSplashes" type="GPUParticles2D" parent="Weather"]
+position = Vector2(540, 646)
+emitting = true
+amount = 520
+lifetime = 0.35
+process_material = SubResource("ParticleProcessMaterial_splash")
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="ConstructionLadders" type="Node2D" parent="Obstacles"]
+
+[node name="SteelBeams" type="Node2D" parent="Obstacles"]
+
+[node name="CraneStructures" type="Node2D" parent="Obstacles"]
 
 [node name="Player" type="CharacterBody2D" parent="."]
 position = Vector2(240, 560)
