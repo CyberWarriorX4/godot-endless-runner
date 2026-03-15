@@ -108,7 +108,7 @@ motion_scale = Vector2(0.3, 0)
 offset_left = -480.0
 offset_top = -360.0
 offset_right = 2400.0
-texture = ExtResource("3_t6h50")
+texture = ExtResource( 3 )
 expand_mode = 1
 stretch_mode = 6
 
@@ -121,7 +121,7 @@ offset_left = -480.0
 offset_top = -360.0
 offset_right = 2400.0
 offset_bottom = 1080.0
-texture = ExtResource("4_4ow55")
+texture = ExtResource( 4 )
 expand_mode = 1
 stretch_mode = 6
 
@@ -160,7 +160,7 @@ color = Color(0.0901961, 0.0901961, 0.121569, 1)
 polygon = PackedVector2Array(-140, -15, 140, -15, 140, 15, -140, 15)
 
 [node name="ProceduralCity" type="Node2D" parent="."]
-script = ExtResource("2_city")
+script = ExtResource( 5 )
 
 [node name="Buildings" type="Node2D" parent="ProceduralCity"]
 
