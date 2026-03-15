@@ -1,12 +1,12 @@
 extends CanvasLayer
 
-const SETTINGS_PATH := "user://settings.cfg"
-const SECTION_AUDIO := "audio"
-const SECTION_GAMEPLAY := "gameplay"
-const SECTION_SETTINGS := "settings"
-const LANGUAGE_KEY := "language"
+const SETTINGS_PATH: String = "user://settings.cfg"
+const SECTION_AUDIO: String = "audio"
+const SECTION_GAMEPLAY: String = "gameplay"
+const SECTION_SETTINGS: String = "settings"
+const LANGUAGE_KEY: String = "language"
 
-const LANGUAGE_NAMES := [
+const LANGUAGE_NAMES: PackedStringArray = [
 	"English",
 	"Bahasa Indonesia",
 	"हिन्दी",
@@ -17,6 +17,8 @@ const LANGUAGE_NAMES := [
 	"한국어",
 	"Português (Brasil)"
 ]
+
+@onready var translation_manager: TranslationManager = preload("res://systems/TranslationManager.gd").new()
 
 @onready var settings_title: Label = get_node_or_null("Panel/VBoxContainer/SettingsTitle")
 @onready var music_label: Label = get_node_or_null("Panel/VBoxContainer/MusicLabel")
@@ -33,10 +35,13 @@ const LANGUAGE_NAMES := [
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
 @onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
 
-var _config := ConfigFile.new()
+var _config: ConfigFile = ConfigFile.new()
 
 
 func _ready() -> void:
+	translation_manager.load_translations()
+	translation_manager.apply_saved_language()
+
 	_setup_sliders()
 	_setup_selectors()
 	_load_settings()
@@ -65,14 +70,14 @@ func _setup_sliders() -> void:
 func _setup_selectors() -> void:
 	if language_selector:
 		language_selector.clear()
-		for name in LANGUAGE_NAMES:
-			language_selector.add_item(name)
+		for language_name: String in LANGUAGE_NAMES:
+			language_selector.add_item(language_name)
 
 	if control_selector:
 		control_selector.clear()
-		control_selector.add_item(tr("control_tap"))
-		control_selector.add_item(tr("control_swipe"))
-		control_selector.add_item(tr("control_keyboard"))
+		control_selector.add_item(translation_manager.get_translation("control_tap"))
+		control_selector.add_item(translation_manager.get_translation("control_swipe"))
+		control_selector.add_item(translation_manager.get_translation("control_keyboard"))
 
 
 func _connect_signals() -> void:
@@ -89,13 +94,13 @@ func _connect_signals() -> void:
 
 
 func _load_settings() -> void:
-	var load_result := _config.load(SETTINGS_PATH)
+	var load_result: int = _config.load(SETTINGS_PATH)
 	if load_result != OK:
 		_set_default_settings()
 
 	var music_value: float = float(_config.get_value(SECTION_AUDIO, "music_volume", 0.7))
 	var sfx_value: float = float(_config.get_value(SECTION_AUDIO, "sfx_volume", 0.8))
-	var language: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, "en"))
+	var language: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, TranslationManager.DEFAULT_LOCALE))
 	var control: String = str(_config.get_value(SECTION_GAMEPLAY, "control_method", "tap"))
 
 	if music_slider:
@@ -112,7 +117,7 @@ func _load_settings() -> void:
 func _set_default_settings() -> void:
 	_config.set_value(SECTION_AUDIO, "music_volume", 0.7)
 	_config.set_value(SECTION_AUDIO, "sfx_volume", 0.8)
-	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, "en")
+	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, TranslationManager.DEFAULT_LOCALE)
 	_config.set_value(SECTION_GAMEPLAY, "control_method", "tap")
 	_config.save(SETTINGS_PATH)
 
@@ -121,8 +126,8 @@ func _set_control_by_id(control_id: String) -> void:
 	if not control_selector:
 		return
 
-	var control_ids := ["tap", "swipe", "keyboard"]
-	var index := control_ids.find(control_id)
+	var control_ids: PackedStringArray = ["tap", "swipe", "keyboard"]
+	var index: int = control_ids.find(control_id)
 	if index == -1:
 		index = 0
 	control_selector.select(index)
@@ -132,7 +137,7 @@ func _set_language_by_locale(locale: String) -> void:
 	if not language_selector:
 		return
 
-	var index := TranslationManager.SUPPORTED_LOCALES.find(locale)
+	var index: int = TranslationManager.SUPPORTED_LOCALES.find(locale)
 	if index == -1:
 		index = 0
 	language_selector.select(index)
@@ -140,23 +145,23 @@ func _set_language_by_locale(locale: String) -> void:
 
 func _apply_translations() -> void:
 	if settings_title:
-		settings_title.text = tr("settings")
+		settings_title.text = translation_manager.get_translation("settings")
 	if music_label:
-		music_label.text = tr("music_volume")
+		music_label.text = translation_manager.get_translation("music_volume")
 	if sfx_label:
-		sfx_label.text = tr("sfx_volume")
+		sfx_label.text = translation_manager.get_translation("sfx_volume")
 	if language_label:
-		language_label.text = tr("language")
+		language_label.text = translation_manager.get_translation("language")
 	if control_label:
-		control_label.text = tr("control")
+		control_label.text = translation_manager.get_translation("control")
 	if back_button:
-		back_button.text = tr("back")
+		back_button.text = translation_manager.get_translation("back")
 
 	if control_selector:
-		var selected_control := control_selector.selected
-		control_selector.set_item_text(0, tr("control_tap"))
-		control_selector.set_item_text(1, tr("control_swipe"))
-		control_selector.set_item_text(2, tr("control_keyboard"))
+		var selected_control: int = control_selector.selected
+		control_selector.set_item_text(0, translation_manager.get_translation("control_tap"))
+		control_selector.set_item_text(1, translation_manager.get_translation("control_swipe"))
+		control_selector.set_item_text(2, translation_manager.get_translation("control_keyboard"))
 		if selected_control >= 0:
 			control_selector.select(selected_control)
 
@@ -197,13 +202,12 @@ func _on_language_selected(index: int) -> void:
 		return
 
 	var locale: String = TranslationManager.SUPPORTED_LOCALES[index]
-	TranslationServer.set_locale(locale)
-	TranslationManager.save_language(locale)
+	translation_manager.set_locale(locale)
 	_play_button_sfx()
 
 
 func _on_control_selector_item_selected(index: int) -> void:
-	var control_ids := ["tap", "swipe", "keyboard"]
+	var control_ids: PackedStringArray = ["tap", "swipe", "keyboard"]
 	if index < 0 or index >= control_ids.size():
 		return
 
