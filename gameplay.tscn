@@ -1,8 +1,6 @@
 [gd_scene load_steps=9 format=3 uid="uid://b2vinf18w2q5o"]
 
-<<<<<<< HEAD
 [ext_resource type="Script" uid="uid://cscnli837hybx" path="res://scripts/gameplay.gd" id="1_u4f6n"]
-=======
 [ext_resource type="Script" path="res://scripts/gameplay.gd" id="1_u4f6n"]
 [ext_resource type="Texture2D" path="res://assets/background/far_buildings.svg" id="2_t6h50"]
 [ext_resource type="Texture2D" path="res://assets/background/near_buildings.svg" id="3_4ow55"]
@@ -16,7 +14,6 @@ gradient = SubResource("Gradient_sky")
 fill = 1
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
->>>>>>> 49a1f1c464fabdb783a14725632f5992e6ac9314
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(2400, 120)
@@ -76,8 +73,6 @@ offset_left = -1000.0
 offset_top = -600.0
 offset_right = 3000.0
 offset_bottom = 1200.0
-<<<<<<< HEAD
-=======
 texture = SubResource("GradientTexture2D_sky")
 expand_mode = 1
 stretch_mode = 6
