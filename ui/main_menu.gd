@@ -23,8 +23,6 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
-	LocalizationManager.load_translations()
-	LocalizationManager.apply_saved_language()
 	_apply_translations()
 
 	_connect_if_present(play_button, _on_play_pressed)

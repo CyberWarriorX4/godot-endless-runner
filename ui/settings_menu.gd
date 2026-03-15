@@ -37,8 +37,6 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
-	LocalizationManager.load_translations()
-	LocalizationManager.apply_saved_language()
 	_setup_sliders()
 	_setup_selectors()
 	_load_settings()
@@ -134,7 +132,7 @@ func _set_language_by_locale(locale: String) -> void:
 	if not language_selector:
 		return
 
-	var index := LocalizationManager.SUPPORTED_LOCALES.find(locale)
+	var index := TranslationManager.SUPPORTED_LOCALES.find(locale)
 	if index == -1:
 		index = 0
 	language_selector.select(index)
@@ -195,12 +193,12 @@ func _on_sfx_slider_value_changed(value: float) -> void:
 
 
 func _on_language_selected(index: int) -> void:
-	if index < 0 or index >= LocalizationManager.SUPPORTED_LOCALES.size():
+	if index < 0 or index >= TranslationManager.SUPPORTED_LOCALES.size():
 		return
 
-	var locale: String = LocalizationManager.SUPPORTED_LOCALES[index]
+	var locale: String = TranslationManager.SUPPORTED_LOCALES[index]
 	TranslationServer.set_locale(locale)
-	LocalizationManager.save_language(locale)
+	TranslationManager.save_language(locale)
 	_play_button_sfx()
 
 

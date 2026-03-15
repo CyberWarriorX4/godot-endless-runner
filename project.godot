@@ -15,6 +15,10 @@ run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+TranslationManager="*res://systems/translation_manager.gd"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
@@ -22,4 +26,3 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://localization/en.tres", "res://localization/id.tres", "res://localization/hi.tres", "res://localization/zh.tres", "res://localization/fil.tres", "res://localization/th.tres", "res://localization/ja.tres", "res://localization/ko.tres", "res://localization/pt_BR.tres")
