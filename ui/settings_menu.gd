@@ -18,8 +18,6 @@ const LANGUAGE_NAMES: PackedStringArray = [
 	"Português (Brasil)"
 ]
 
-@onready var translation_manager: TranslationManager = preload("res://systems/TranslationManager.gd").new()
-
 @onready var settings_title: Label = get_node_or_null("Panel/VBoxContainer/SettingsTitle")
 @onready var music_label: Label = get_node_or_null("Panel/VBoxContainer/MusicLabel")
 @onready var sfx_label: Label = get_node_or_null("Panel/VBoxContainer/SFXLabel")
@@ -39,8 +37,8 @@ var _config: ConfigFile = ConfigFile.new()
 
 
 func _ready() -> void:
-	translation_manager.load_translations()
-	translation_manager.apply_saved_language()
+	TranslationManager.load_translations()
+	TranslationManager.apply_saved_language()
 
 	_setup_sliders()
 	_setup_selectors()
@@ -49,6 +47,10 @@ func _ready() -> void:
 	_apply_translations()
 	_play_background_music()
 
+
+
+func _tr(key: String) -> String:
+	return TranslationManager.get_translation(TranslationServer.get_locale(), key)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
@@ -75,9 +77,9 @@ func _setup_selectors() -> void:
 
 	if control_selector:
 		control_selector.clear()
-		control_selector.add_item(translation_manager.get_translation("control_tap"))
-		control_selector.add_item(translation_manager.get_translation("control_swipe"))
-		control_selector.add_item(translation_manager.get_translation("control_keyboard"))
+		control_selector.add_item(_tr("control_tap"))
+		control_selector.add_item(_tr("control_swipe"))
+		control_selector.add_item(_tr("control_keyboard"))
 
 
 func _connect_signals() -> void:
@@ -145,23 +147,23 @@ func _set_language_by_locale(locale: String) -> void:
 
 func _apply_translations() -> void:
 	if settings_title:
-		settings_title.text = translation_manager.get_translation("settings")
+		settings_title.text = _tr("settings")
 	if music_label:
-		music_label.text = translation_manager.get_translation("music_volume")
+		music_label.text = _tr("music_volume")
 	if sfx_label:
-		sfx_label.text = translation_manager.get_translation("sfx_volume")
+		sfx_label.text = _tr("sfx_volume")
 	if language_label:
-		language_label.text = translation_manager.get_translation("language")
+		language_label.text = _tr("language")
 	if control_label:
-		control_label.text = translation_manager.get_translation("control")
+		control_label.text = _tr("control")
 	if back_button:
-		back_button.text = translation_manager.get_translation("back")
+		back_button.text = _tr("back")
 
 	if control_selector:
 		var selected_control: int = control_selector.selected
-		control_selector.set_item_text(0, translation_manager.get_translation("control_tap"))
-		control_selector.set_item_text(1, translation_manager.get_translation("control_swipe"))
-		control_selector.set_item_text(2, translation_manager.get_translation("control_keyboard"))
+		control_selector.set_item_text(0, _tr("control_tap"))
+		control_selector.set_item_text(1, _tr("control_swipe"))
+		control_selector.set_item_text(2, _tr("control_keyboard"))
 		if selected_control >= 0:
 			control_selector.select(selected_control)
 
@@ -202,7 +204,7 @@ func _on_language_selected(index: int) -> void:
 		return
 
 	var locale: String = TranslationManager.SUPPORTED_LOCALES[index]
-	translation_manager.set_locale(locale)
+	TranslationManager.set_locale(locale)
 	_play_button_sfx()
 
 
