@@ -2,20 +2,6 @@ extends Control
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
-const SECTION_SETTINGS := "settings"
-const LANGUAGE_KEY := "language"
-
-const TRANSLATION_FILES: PackedStringArray = [
-	"res://localization/en.tres",
-	"res://localization/id.tres",
-	"res://localization/hi.tres",
-	"res://localization/zh.tres",
-	"res://localization/fil.tres",
-	"res://localization/th.tres",
-	"res://localization/ja.tres",
-	"res://localization/ko.tres",
-	"res://localization/pt_BR.tres"
-]
 
 @onready var title_label: Label = get_node_or_null("CanvasLayer/VBoxContainer/TitleLabel")
 @onready var play_button: Button = get_node_or_null("CanvasLayer/VBoxContainer/PlayButton")
@@ -37,8 +23,8 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
-	load_translations()
-	load_language()
+	LocalizationManager.load_translations()
+	LocalizationManager.apply_saved_language()
 	_apply_translations()
 
 	_connect_if_present(play_button, _on_play_pressed)
@@ -67,13 +53,6 @@ func _notification(what: int) -> void:
 		_apply_translations()
 
 
-func load_translations() -> void:
-	for translation_path in TRANSLATION_FILES:
-		var translation_resource := load(translation_path) as Translation
-		if translation_resource != null:
-			TranslationServer.add_translation(translation_resource)
-
-
 func _connect_if_present(button: Button, callback: Callable) -> void:
 	if button and not button.pressed.is_connected(callback):
 		button.pressed.connect(callback)
@@ -82,12 +61,6 @@ func _connect_if_present(button: Button, callback: Callable) -> void:
 func _setup_button_feedback_if_present(button: Button) -> void:
 	if button:
 		_setup_button_feedback(button)
-
-
-func load_language() -> void:
-	if _config.load(SETTINGS_PATH) == OK:
-		var lang: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, "en"))
-		TranslationServer.set_locale(lang)
 
 
 func _apply_translations() -> void:

@@ -6,18 +6,6 @@ const SECTION_GAMEPLAY := "gameplay"
 const SECTION_SETTINGS := "settings"
 const LANGUAGE_KEY := "language"
 
-const LOCALES := [
-	"en",
-	"id",
-	"hi",
-	"zh",
-	"fil",
-	"th",
-	"ja",
-	"ko",
-	"pt_BR"
-]
-
 const LANGUAGE_NAMES := [
 	"English",
 	"Bahasa Indonesia",
@@ -49,7 +37,8 @@ var _config := ConfigFile.new()
 
 
 func _ready() -> void:
-	load_language()
+	LocalizationManager.load_translations()
+	LocalizationManager.apply_saved_language()
 	_setup_sliders()
 	_setup_selectors()
 	_load_settings()
@@ -101,12 +90,6 @@ func _connect_signals() -> void:
 		back_button.pressed.connect(_on_back_button_pressed)
 
 
-func load_language() -> void:
-	if _config.load(SETTINGS_PATH) == OK:
-		var lang: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, "en"))
-		TranslationServer.set_locale(lang)
-
-
 func _load_settings() -> void:
 	var load_result := _config.load(SETTINGS_PATH)
 	if load_result != OK:
@@ -151,7 +134,7 @@ func _set_language_by_locale(locale: String) -> void:
 	if not language_selector:
 		return
 
-	var index := LOCALES.find(locale)
+	var index := LocalizationManager.SUPPORTED_LOCALES.find(locale)
 	if index == -1:
 		index = 0
 	language_selector.select(index)
@@ -212,13 +195,12 @@ func _on_sfx_slider_value_changed(value: float) -> void:
 
 
 func _on_language_selected(index: int) -> void:
-	if index < 0 or index >= LOCALES.size():
+	if index < 0 or index >= LocalizationManager.SUPPORTED_LOCALES.size():
 		return
 
-	var locale: String = LOCALES[index]
+	var locale: String = LocalizationManager.SUPPORTED_LOCALES[index]
 	TranslationServer.set_locale(locale)
-	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, locale)
-	_save_settings()
+	LocalizationManager.save_language(locale)
 	_play_button_sfx()
 
 
