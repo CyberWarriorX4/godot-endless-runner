@@ -1,19 +1,9 @@
-[gd_scene load_steps=9 format=3 uid="uid://b2vinf18w2q5o"]
+[gd_scene load_steps=12 format=3 uid="uid://b2vinf18w2q5o"]
 
 [ext_resource type="Script" uid="uid://cscnli837hybx" path="res://scripts/gameplay.gd" id="1_u4f6n"]
-[ext_resource type="Script" path="res://scripts/gameplay.gd" id="1_u4f6n"]
-[ext_resource type="Texture2D" path="res://assets/background/far_buildings.png" id="2_t6h50"]
-[ext_resource type="Texture2D" path="res://assets/background/near_buildings.png" id="3_4ow55"]
-
-[sub_resource type="Gradient" id="Gradient_sky"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(0.0352941, 0.0666667, 0.141176, 1, 0.129412, 0.180392, 0.286275, 1, 0.34902, 0.301961, 0.482353, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
-gradient = SubResource("Gradient_sky")
-fill = 1
-fill_from = Vector2(0, 0)
-fill_to = Vector2(0, 1)
+[ext_resource type="Texture2D" path="res://assets/background/sky.png" id="2_a1b2c"]
+[ext_resource type="Texture2D" path="res://assets/background/far_buildings.png" id="3_t6h50"]
+[ext_resource type="Texture2D" path="res://assets/background/near_buildings.png" id="4_4ow55"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(2400, 120)
@@ -66,46 +56,41 @@ script = ExtResource("1_u4f6n")
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
 [node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.06, 1)
+motion_scale = Vector2(0.1, 0.0)
+z_index = -1
 
 [node name="TextureRect" type="TextureRect" parent="ParallaxBackground/SkyLayer"]
 offset_left = -1000.0
 offset_top = -600.0
 offset_right = 3000.0
 offset_bottom = 1200.0
-texture = SubResource("GradientTexture2D_sky")
+texture = ExtResource("2_a1b2c")
 expand_mode = 1
 stretch_mode = 6
->>>>>>> 49a1f1c464fabdb783a14725632f5992e6ac9314
 
 [node name="FarBuildings" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.3, 1)
+motion_scale = Vector2(0.3, 0.0)
+z_index = 0
 
 [node name="TextureRect" type="TextureRect" parent="ParallaxBackground/FarBuildings"]
 offset_left = -480.0
 offset_top = -360.0
 offset_right = 2400.0
 offset_bottom = 1080.0
-texture = ExtResource("2_t6h50")
+texture = ExtResource("3_t6h50")
 expand_mode = 1
 stretch_mode = 6
 
 [node name="NearBuildings" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.6, 1)
-
-
-[node name="WindowsGlow" type="MultiMeshInstance2D" parent="ParallaxBackground/NearBuildings"]
-visible = false
-
-[node name="Foreground" type="ParallaxLayer" parent="ParallaxBackground"]
-motion_scale = Vector2(0.75, 1)
+motion_scale = Vector2(0.6, 0.0)
+z_index = 1
 
 [node name="TextureRect" type="TextureRect" parent="ParallaxBackground/NearBuildings"]
 offset_left = -480.0
 offset_top = -360.0
 offset_right = 2400.0
 offset_bottom = 1080.0
-texture = ExtResource("3_4ow55")
+texture = ExtResource("4_4ow55")
 expand_mode = 1
 stretch_mode = 6
 
