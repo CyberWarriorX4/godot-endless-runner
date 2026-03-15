@@ -17,7 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-TranslationManager="*res://systems/translation_manager.gd"
+TranslationManager="*res://systems/TranslationManager.gd"
 
 [rendering]
 
