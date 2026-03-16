@@ -6,8 +6,6 @@ extends Node2D
 @export var building_max_width: float = 300.0
 @export var building_min_height: float = 200.0
 @export var building_max_height: float = 700.0
-@export var obstacle_spawn_min_time: float = 6.0
-@export var obstacle_spawn_max_time: float = 10.0
 
 const SKYLINE_FAR_Y := 620.0
 const SKYLINE_NEAR_Y := 650.0
@@ -32,23 +30,18 @@ const NEON_COLORS := [
 @onready var far_buildings: Node2D = $Buildings/FarBuildings
 @onready var near_buildings: Node2D = $Buildings/NearBuildings
 @onready var neon_signs: Node2D = $NeonSigns
-@onready var construction_ladders: Node2D = get_node("../Obstacles/ConstructionLadders")
-@onready var steel_beams: Node2D = get_node("../Obstacles/SteelBeams")
-@onready var crane_structures: Node2D = get_node("../Obstacles/CraneStructures")
 @onready var rain_particles: GPUParticles2D = get_node("../Weather/RainParticles")
 @onready var fog_particles: GPUParticles2D = get_node("../Weather/FogParticles")
 @onready var rain_splashes: GPUParticles2D = get_node("../Weather/RainSplashes")
 
 var _next_far_spawn_x: float = -300.0
 var _next_near_spawn_x: float = -100.0
-var _obstacle_spawn_timer: float = 0.0
 var _building_counter: int = 0
 
 
 func _ready() -> void:
 	randomize()
 	_seed_initial_city()
-	_reset_obstacle_timer()
 
 
 func update_city(delta: float, current_world_speed: float) -> void:
@@ -56,7 +49,6 @@ func update_city(delta: float, current_world_speed: float) -> void:
 	parallax_background.scroll_offset.x += world_speed * delta
 	_scroll_dynamic_nodes(delta)
 	_spawn_buildings_if_needed()
-	_spawn_obstacles_if_needed(delta)
 	_update_weather_position()
 	_cleanup_offscreen_nodes()
 
@@ -65,9 +57,6 @@ func _scroll_dynamic_nodes(delta: float) -> void:
 	_scroll_container(far_buildings, world_speed * 0.28 * delta)
 	_scroll_container(near_buildings, world_speed * 0.56 * delta)
 	_scroll_container(neon_signs, world_speed * 0.56 * delta)
-	_scroll_container(construction_ladders, world_speed * delta)
-	_scroll_container(steel_beams, world_speed * delta)
-	_scroll_container(crane_structures, world_speed * delta)
 
 
 func _scroll_container(container: Node, distance: float) -> void:
@@ -171,129 +160,6 @@ func _maybe_add_neon(building: Node2D, width: float, height: float) -> void:
 	neon.global_position = building.global_position + neon.position
 
 
-func _spawn_obstacles_if_needed(delta: float) -> void:
-	_obstacle_spawn_timer -= delta
-	if _obstacle_spawn_timer > 0.0:
-		return
-
-	var obstacle_type := randi() % 3
-	var spawn_x := camera.global_position.x + randf_range(950.0, 1350.0)
-	match obstacle_type:
-		0:
-			_spawn_construction_ladder(spawn_x)
-		1:
-			_spawn_steel_beam(spawn_x)
-		_:
-			_spawn_crane(spawn_x)
-	_reset_obstacle_timer()
-
-
-func _spawn_construction_ladder(spawn_x: float) -> void:
-	var root := Node2D.new()
-	root.position = Vector2(spawn_x, 650)
-	construction_ladders.add_child(root)
-
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(180, 30)
-	shape.shape = rect
-	shape.rotation = deg_to_rad(-20)
-	body.add_child(shape)
-	root.add_child(body)
-
-	var visual := Polygon2D.new()
-	visual.color = Color(0.06, 0.06, 0.08, 1.0)
-	visual.polygon = PackedVector2Array([
-		Vector2(-90, -18),
-		Vector2(90, -42),
-		Vector2(90, -12),
-		Vector2(-90, 12)
-	])
-	root.add_child(visual)
-
-	_add_obstacle_hit_area(root, Vector2(180, 34), Vector2.ZERO)
-
-
-func _spawn_steel_beam(spawn_x: float) -> void:
-	var root := Node2D.new()
-	root.position = Vector2(spawn_x, 620)
-	steel_beams.add_child(root)
-
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(120, 50)
-	shape.shape = rect
-	shape.position = Vector2(0, -26)
-	body.add_child(shape)
-	root.add_child(body)
-
-	var visual := ColorRect.new()
-	visual.color = Color(0.09, 0.09, 0.12, 1.0)
-	visual.size = Vector2(120, 50)
-	visual.position = Vector2(-60, -52)
-	root.add_child(visual)
-
-	var stripe := ColorRect.new()
-	stripe.color = Color(0.2, 0.2, 0.24, 0.8)
-	stripe.size = Vector2(120, 8)
-	stripe.position = Vector2(-60, -34)
-	root.add_child(stripe)
-
-	_add_obstacle_hit_area(root, Vector2(120, 50), Vector2(0, -26))
-
-
-func _spawn_crane(spawn_x: float) -> void:
-	var root := Node2D.new()
-	root.position = Vector2(spawn_x, 650)
-	crane_structures.add_child(root)
-
-	var body := StaticBody2D.new()
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(150, 160)
-	shape.shape = rect
-	shape.position = Vector2(0, -80)
-	body.add_child(shape)
-	root.add_child(body)
-
-	var tower := Polygon2D.new()
-	tower.color = Color(0.05, 0.05, 0.07, 1.0)
-	tower.polygon = PackedVector2Array([
-		Vector2(-16, -165),
-		Vector2(16, -165),
-		Vector2(22, 0),
-		Vector2(-22, 0)
-	])
-	root.add_child(tower)
-
-	var arm := Polygon2D.new()
-	arm.color = Color(0.08, 0.08, 0.1, 1.0)
-	arm.polygon = PackedVector2Array([
-		Vector2(0, -160),
-		Vector2(150, -175),
-		Vector2(152, -160),
-		Vector2(0, -146)
-	])
-	root.add_child(arm)
-
-	_add_obstacle_hit_area(root, Vector2(150, 160), Vector2(0, -80))
-
-
-func _add_obstacle_hit_area(root: Node2D, area_size: Vector2, area_position: Vector2) -> void:
-	var area := Area2D.new()
-	area.collision_layer = 4
-	area.collision_mask = 0
-	var collision := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = area_size
-	collision.shape = rect
-	collision.position = area_position
-	area.add_child(collision)
-	root.add_child(area)
-
-
 func _update_weather_position() -> void:
 	rain_particles.global_position = Vector2(camera.global_position.x + 480, 80)
 	fog_particles.global_position = Vector2(camera.global_position.x + 520, 460)
@@ -304,16 +170,9 @@ func _cleanup_offscreen_nodes() -> void:
 	_cleanup_container(far_buildings)
 	_cleanup_container(near_buildings)
 	_cleanup_container(neon_signs)
-	_cleanup_container(construction_ladders)
-	_cleanup_container(steel_beams)
-	_cleanup_container(crane_structures)
 
 
 func _cleanup_container(container: Node) -> void:
 	for child in container.get_children():
 		if child is Node2D and (child as Node2D).global_position.x < camera.global_position.x - OFFSCREEN_CLEANUP_DISTANCE:
 			child.queue_free()
-
-
-func _reset_obstacle_timer() -> void:
-	_obstacle_spawn_timer = randf_range(obstacle_spawn_min_time, obstacle_spawn_max_time)
