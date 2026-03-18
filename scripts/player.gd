@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const SWIPE_THRESHOLD := 90.0
+const SETTINGS_PATH := "user://settings.cfg"
 
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
@@ -13,6 +14,7 @@ const SWIPE_THRESHOLD := 90.0
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
 @onready var hit_particles: GPUParticles2D = $Effects/HitParticles
 
+var control_mode: String = "tap"
 var _is_sliding := false
 var _slide_time_left := 0.0
 var _base_shape_size: Vector2
@@ -25,6 +27,7 @@ signal player_hit
 
 func _ready() -> void:
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
+	_load_settings()
 
 	if not sensor.area_entered.is_connected(_on_hit):
 		sensor.area_entered.connect(_on_hit)
@@ -41,7 +44,22 @@ func _physics_process(delta: float) -> void:
 # INPUT SYSTEM
 # =========================
 
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		control_mode = str(config.get_value("gameplay", "control_method", "tap"))
+	else:
+		control_mode = "tap"
+
+
+func reload_control_settings() -> void:
+	_load_settings()
+
+
 func _input(event: InputEvent) -> void:
+	if control_mode != "swipe":
+		return
+
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
 		if touch_event.pressed:
@@ -65,11 +83,15 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_input() -> void:
-	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
-		_jump()
+	if control_mode == "keyboard":
+		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
+			_jump()
+		if Input.is_action_just_pressed("ui_down"):
+			_slide()
 
-	if Input.is_action_just_pressed("ui_down"):
-		_slide()
+	elif control_mode == "tap":
+		if Input.is_action_just_pressed("ui_accept"):
+			_jump()
 
 
 # =========================
