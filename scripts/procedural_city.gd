@@ -1,7 +1,7 @@
 extends Node2D
 
 const OBSTACLE_COLOR := Color(0.05, 0.05, 0.06)
-const BEAM_COLOR := Color(0.09, 0.09, 0.11)
+const BARREL_SIZE := Vector2(30.0, 40.0)
 
 @export var world_speed: float = 300.0
 @export var obstacle_spawn_distance := 420.0
@@ -39,7 +39,7 @@ func _update_weather_position() -> void:
 
 func _spawn_obstacles_if_needed() -> void:
 	while _next_obstacle_spawn_x < camera.global_position.x + 1600:
-		var type: int = randi() % 4
+		var type: int = randi() % 10
 		match type:
 			0:
 				_spawn_construction_ladder()
@@ -47,8 +47,20 @@ func _spawn_obstacles_if_needed() -> void:
 				_spawn_steel_beam()
 			2:
 				_spawn_crane()
-			_:
+			3:
 				_spawn_platform()
+			4:
+				_spawn_stacked_boxes()
+			5:
+				_spawn_pipe()
+			6:
+				_spawn_barrel()
+			7:
+				_spawn_water_tank()
+			8:
+				_spawn_low_barrier()
+			9:
+				_spawn_wall()
 		_next_obstacle_spawn_x += obstacle_spawn_distance + randf_range(40.0, 140.0)
 
 
@@ -100,8 +112,6 @@ func _spawn_steel_beam() -> void:
 	var beam_y: float = randf_range(obstacle_min_height, obstacle_max_height)
 	var body := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, beam_y), Vector2(beam_length, beam_thickness))
 	body.name = "SteelBeam"
-	var visual := body.get_node("Visual") as Polygon2D
-	visual.color = BEAM_COLOR
 
 
 func _spawn_crane() -> void:
@@ -125,6 +135,54 @@ func _spawn_platform() -> void:
 	var platform_y: float = randf_range(obstacle_min_height, obstacle_max_height)
 	var body := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, platform_y), Vector2(platform_width, platform_height))
 	body.name = "ConstructionPlatform"
+
+
+func _spawn_stacked_boxes() -> void:
+	var count := randi_range(2, 3)
+	var base_y: float = randf_range(obstacle_min_height, obstacle_max_height)
+	for index in range(count):
+		var size := Vector2(randf_range(40.0, 80.0), randf_range(40.0, 80.0))
+		var box_y: float = base_y - float(index) * size.y
+		var box := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, box_y - size.y * 0.5), size)
+		box.name = "StackedBox%d" % index
+
+
+func _spawn_pipe() -> void:
+	var pipe_size := Vector2(randf_range(120.0, 220.0), randf_range(30.0, 50.0))
+	var pipe_y: float = randf_range(obstacle_min_height - 12.0, obstacle_max_height - 18.0)
+	var pipe := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, pipe_y), pipe_size)
+	pipe.name = "Pipe"
+
+
+func _spawn_barrel() -> void:
+	var count := randi_range(1, 2)
+	var base_y: float = randf_range(obstacle_min_height, obstacle_max_height)
+	var spacing: float = BARREL_SIZE.x + randf_range(12.0, 20.0)
+	for index in range(count):
+		var barrel_x := _next_obstacle_spawn_x + float(index) * spacing
+		var barrel := _create_obstacle_body(Vector2(barrel_x, base_y - BARREL_SIZE.y * 0.5), BARREL_SIZE)
+		barrel.name = "Barrel%d" % index
+
+
+func _spawn_water_tank() -> void:
+	var tank_size := Vector2(randf_range(90.0, 150.0), randf_range(80.0, 140.0))
+	var tank_y: float = randf_range(obstacle_min_height, obstacle_max_height)
+	var tank := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, tank_y - tank_size.y * 0.5), tank_size)
+	tank.name = "WaterTank"
+
+
+func _spawn_low_barrier() -> void:
+	var barrier_size := Vector2(randf_range(140.0, 240.0), randf_range(22.0, 34.0))
+	var barrier_y: float = randf_range(obstacle_max_height - 10.0, obstacle_max_height + 6.0)
+	var barrier := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, barrier_y - barrier_size.y * 0.5), barrier_size)
+	barrier.name = "LowBarrier"
+
+
+func _spawn_wall() -> void:
+	var wall_size := Vector2(randf_range(40.0, 70.0), randf_range(130.0, 220.0))
+	var wall_y: float = randf_range(obstacle_min_height, obstacle_max_height)
+	var wall := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, wall_y - wall_size.y * 0.5), wall_size)
+	wall.name = "Wall"
 
 
 func _create_obstacle_body(spawn_position: Vector2, size: Vector2) -> StaticBody2D:
