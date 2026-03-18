@@ -37,7 +37,7 @@ var zone_obstacles := {
 var _next_obstacle_spawn_x: float = 800.0
 var _current_zone := -1
 var _zone_length := 3000.0
-var _current_zone_obstacles: Array = []
+var _current_zone_obstacles: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -107,14 +107,14 @@ func _spawn_obstacles_if_needed() -> void:
 
 	while _next_obstacle_spawn_x < camera.global_position.x + 1600:
 		var index := randi() % _current_zone_obstacles.size()
-		var spawn_method := _current_zone_obstacles[index]
+		var spawn_method: StringName = _current_zone_obstacles[index]
 		if has_method(spawn_method):
 			call(spawn_method)
 		_next_obstacle_spawn_x += obstacle_spawn_distance + randf_range(40.0, 140.0)
 
 
 func _assign_zone_obstacles(obstacles: Array) -> void:
-	_current_zone_obstacles.clear()
+	_current_zone_obstacles = []
 	for obstacle in obstacles:
 		_current_zone_obstacles.append(StringName(obstacle))
 
