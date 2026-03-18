@@ -24,20 +24,20 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 
 var zone_obstacles := {
 	ZoneType.ROOFTOP: [
-		"_spawn_pipe", "_spawn_low_barrier", "_spawn_wall"
+		&"_spawn_pipe", &"_spawn_low_barrier", &"_spawn_wall"
 	],
 	ZoneType.INDUSTRIAL: [
-		"_spawn_construction_ladder", "_spawn_steel_beam", "_spawn_crane", "_spawn_platform"
+		&"_spawn_construction_ladder", &"_spawn_steel_beam", &"_spawn_crane", &"_spawn_platform"
 	],
 	ZoneType.CYBERPUNK: [
-		"_spawn_stacked_boxes", "_spawn_barrel", "_spawn_water_tank"
+		&"_spawn_stacked_boxes", &"_spawn_barrel", &"_spawn_water_tank"
 	]
 }
 
 var _next_obstacle_spawn_x: float = 800.0
 var _current_zone := -1
 var _zone_length := 3000.0
-var _current_zone_obstacles: Array[String] = []
+var _current_zone_obstacles: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -98,12 +98,12 @@ func _set_current_zone_obstacles(zone_index: int) -> void:
 			zone_type = ZoneType.INDUSTRIAL
 		2:
 			zone_type = ZoneType.CYBERPUNK
-	_current_zone_obstacles = zone_obstacles.get(zone_type, zone_obstacles[ZoneType.ROOFTOP]).duplicate()
+	_assign_zone_obstacles(zone_obstacles.get(zone_type, zone_obstacles[ZoneType.ROOFTOP]))
 
 
 func _spawn_obstacles_if_needed() -> void:
 	if _current_zone_obstacles.is_empty():
-		_current_zone_obstacles = zone_obstacles[ZoneType.ROOFTOP].duplicate()
+		_assign_zone_obstacles(zone_obstacles[ZoneType.ROOFTOP])
 
 	while _next_obstacle_spawn_x < camera.global_position.x + 1600:
 		var index := randi() % _current_zone_obstacles.size()
@@ -111,6 +111,12 @@ func _spawn_obstacles_if_needed() -> void:
 		if has_method(spawn_method):
 			call(spawn_method)
 		_next_obstacle_spawn_x += obstacle_spawn_distance + randf_range(40.0, 140.0)
+
+
+func _assign_zone_obstacles(obstacles: Array) -> void:
+	_current_zone_obstacles.clear()
+	for obstacle in obstacles:
+		_current_zone_obstacles.append(StringName(obstacle))
 
 
 func _spawn_construction_ladder() -> void:
