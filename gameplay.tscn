@@ -90,37 +90,39 @@ script = ExtResource( 1 )
 z_index = -1
 motion_scale = Vector2(0.1, 0)
 
-[node name="SkyTexture" type="TextureRect" parent="ParallaxBackground/SkyLayer"]
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/SkyLayer"]
+position = Vector2(960, 360)
+scale = Vector2(3.0, 2.4)
 texture = ExtResource( 2 )
-offset_left = -1000.0
-offset_top = -600.0
-offset_right = 3000.0
-offset_bottom = 1200.0
-expand_mode = 1
-stretch_mode = 6
-[node name="FarBuildings" type="ParallaxLayer" parent="ParallaxBackground"]
+centered = true
+
+[node name="FarLayer" type="ParallaxLayer" parent="ParallaxBackground"]
 motion_scale = Vector2(0.3, 0)
 
-[node name="TextureRect" type="TextureRect" parent="ParallaxBackground/FarBuildings"]
-offset_left = -480.0
-offset_top = -360.0
-offset_right = 2400.0
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/FarLayer"]
+position = Vector2(960, 360)
+scale = Vector2(3.0, 2.0)
 texture = ExtResource( 3 )
-expand_mode = 1
-stretch_mode = 6
+centered = true
 
-[node name="NearBuildings" type="ParallaxLayer" parent="ParallaxBackground"]
-z_index = 1
+[node name="MidLayer" type="ParallaxLayer" parent="ParallaxBackground"]
 motion_scale = Vector2(0.6, 0)
 
-[node name="TextureRect" type="TextureRect" parent="ParallaxBackground/NearBuildings"]
-offset_left = -480.0
-offset_top = -360.0
-offset_right = 2400.0
-offset_bottom = 1080.0
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/MidLayer"]
+position = Vector2(960, 360)
+scale = Vector2(3.0, 2.0)
+texture = ExtResource( 3 )
+centered = true
+
+[node name="NearLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+z_index = 1
+motion_scale = Vector2(1, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="ParallaxBackground/NearLayer"]
+position = Vector2(960, 360)
+scale = Vector2(3.0, 2.0)
 texture = ExtResource( 4 )
-expand_mode = 1
-stretch_mode = 6
+centered = true
 
 [node name="Environment" type="Node2D" parent="."]
 
@@ -136,6 +138,10 @@ polygon = PackedVector2Array(-1200, -60, 1200, -60, 1200, 60, -1200, 60)
 
 [node name="ProceduralCity" type="Node2D" parent="."]
 script = ExtResource( 5 )
+sky_textures = [ExtResource( 2 )]
+far_textures = [ExtResource( 3 )]
+mid_textures = [ExtResource( 3 )]
+near_textures = [ExtResource( 4 )]
 
 [node name="Buildings" type="Node2D" parent="ProceduralCity"]
 

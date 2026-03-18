@@ -7,6 +7,10 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 @export var obstacle_spawn_distance := 420.0
 @export var obstacle_min_height := 420.0
 @export var obstacle_max_height := 650.0
+@export var sky_textures: Array[Texture2D] = []
+@export var far_textures: Array[Texture2D] = []
+@export var mid_textures: Array[Texture2D] = []
+@export var near_textures: Array[Texture2D] = []
 
 @onready var camera: Camera2D = get_node("../Camera2D")
 @onready var parallax_background: ParallaxBackground = get_node("../ParallaxBackground")
@@ -16,19 +20,51 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 @onready var construction_objects: Node2D = $ConstructionObjects
 
 var _next_obstacle_spawn_x: float = 800.0
+var _current_zone := -1
+var _zone_length := 3000.0
 
 
 func _ready() -> void:
 	randomize()
+	_current_zone = int(camera.global_position.x / _zone_length)
+	_change_background(_current_zone)
 
 
 func update_city(delta: float, current_world_speed: float) -> void:
 	world_speed = current_world_speed
-	parallax_background.scroll_offset.x += world_speed * delta
+	parallax_background.scroll_base_offset.x += world_speed * delta
+
+	var zone_index = int(camera.global_position.x / _zone_length)
+	if zone_index != _current_zone:
+		_current_zone = zone_index
+		_change_background(zone_index)
+
 	_update_weather_position()
 	_spawn_obstacles_if_needed()
 	_scroll_dynamic_nodes(delta)
 	_cleanup_offscreen_nodes()
+
+
+func _change_background(index: int) -> void:
+	var target_size := sky_textures.size()
+	if target_size == 0 or far_textures.is_empty() or mid_textures.is_empty() or near_textures.is_empty():
+		return
+
+	if far_textures.size() != target_size or mid_textures.size() != target_size or near_textures.size() != target_size:
+		push_warning("Background texture arrays must have matching sizes.")
+		return
+
+	var i := posmod(index, target_size)
+
+	var sky := parallax_background.get_node("SkyLayer/Sprite2D") as Sprite2D
+	var far := parallax_background.get_node("FarLayer/Sprite2D") as Sprite2D
+	var mid := parallax_background.get_node("MidLayer/Sprite2D") as Sprite2D
+	var near := parallax_background.get_node("NearLayer/Sprite2D") as Sprite2D
+
+	sky.texture = sky_textures[i]
+	far.texture = far_textures[i]
+	mid.texture = mid_textures[i]
+	near.texture = near_textures[i]
 
 
 func _update_weather_position() -> void:
