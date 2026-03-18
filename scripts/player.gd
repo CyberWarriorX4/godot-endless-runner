@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const SWIPE_THRESHOLD := 90.0
+const SETTINGS_PATH := "user://settings.cfg"
 
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
@@ -17,6 +18,8 @@ var _is_sliding := false
 var _slide_time_left := 0.0
 var _base_shape_size: Vector2
 
+var control_mode: String = "touch"
+
 var _touch_active := false
 var _last_touch_position := Vector2.ZERO
 
@@ -24,6 +27,7 @@ signal player_hit
 
 
 func _ready() -> void:
+	_load_settings()
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
 
 	if not sensor.area_entered.is_connected(_on_hit):
@@ -42,6 +46,9 @@ func _physics_process(delta: float) -> void:
 # =========================
 
 func _input(event: InputEvent) -> void:
+	if control_mode != "touch":
+		return
+
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
 		if touch_event.pressed:
@@ -65,11 +72,34 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_input() -> void:
-	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
-		_jump()
+	if control_mode == "keyboard":
+		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
+			_jump()
 
-	if Input.is_action_just_pressed("ui_down"):
-		_slide()
+		if Input.is_action_just_pressed("ui_down"):
+			_slide()
+	elif control_mode == "mouse":
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_jump()
+
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			_slide()
+
+
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		control_mode = _normalize_control_mode(str(config.get_value("gameplay", "control_method", "touch")))
+
+
+func _normalize_control_mode(mode: String) -> String:
+	match mode:
+		"tap", "swipe":
+			return "touch"
+		"touch", "keyboard", "mouse":
+			return mode
+		_:
+			return "touch"
 
 
 # =========================

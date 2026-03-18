@@ -5,6 +5,7 @@ const SECTION_AUDIO: String = "audio"
 const SECTION_GAMEPLAY: String = "gameplay"
 const SECTION_SETTINGS: String = "settings"
 const LANGUAGE_KEY: String = "language"
+const CONTROL_IDS: PackedStringArray = ["touch", "keyboard", "mouse"]
 
 const LANGUAGE_NAMES: PackedStringArray = [
 	"English",
@@ -48,9 +49,9 @@ func _ready() -> void:
 	_play_background_music()
 
 
-
 func _tr(key: String) -> String:
 	return TranslationManager.get_translation(TranslationServer.get_locale(), key)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
@@ -77,9 +78,9 @@ func _setup_selectors() -> void:
 
 	if control_selector:
 		control_selector.clear()
-		control_selector.add_item(_tr("control_tap"))
-		control_selector.add_item(_tr("control_swipe"))
+		control_selector.add_item(_tr("control_touch"))
 		control_selector.add_item(_tr("control_keyboard"))
+		control_selector.add_item(_tr("control_mouse"))
 
 
 func _connect_signals() -> void:
@@ -103,7 +104,7 @@ func _load_settings() -> void:
 	var music_value: float = float(_config.get_value(SECTION_AUDIO, "music_volume", 0.7))
 	var sfx_value: float = float(_config.get_value(SECTION_AUDIO, "sfx_volume", 0.8))
 	var language: String = str(_config.get_value(SECTION_SETTINGS, LANGUAGE_KEY, TranslationManager.DEFAULT_LOCALE))
-	var control: String = str(_config.get_value(SECTION_GAMEPLAY, "control_method", "tap"))
+	var control: String = _normalize_control_id(str(_config.get_value(SECTION_GAMEPLAY, "control_method", "touch")))
 
 	if music_slider:
 		music_slider.value = clampf(music_value, 0.0, 1.0)
@@ -120,7 +121,7 @@ func _set_default_settings() -> void:
 	_config.set_value(SECTION_AUDIO, "music_volume", 0.7)
 	_config.set_value(SECTION_AUDIO, "sfx_volume", 0.8)
 	_config.set_value(SECTION_SETTINGS, LANGUAGE_KEY, TranslationManager.DEFAULT_LOCALE)
-	_config.set_value(SECTION_GAMEPLAY, "control_method", "tap")
+	_config.set_value(SECTION_GAMEPLAY, "control_method", "touch")
 	_config.save(SETTINGS_PATH)
 
 
@@ -128,8 +129,7 @@ func _set_control_by_id(control_id: String) -> void:
 	if not control_selector:
 		return
 
-	var control_ids: PackedStringArray = ["tap", "swipe", "keyboard"]
-	var index: int = control_ids.find(control_id)
+	var index: int = CONTROL_IDS.find(_normalize_control_id(control_id))
 	if index == -1:
 		index = 0
 	control_selector.select(index)
@@ -161,9 +161,9 @@ func _apply_translations() -> void:
 
 	if control_selector:
 		var selected_control: int = control_selector.selected
-		control_selector.set_item_text(0, _tr("control_tap"))
-		control_selector.set_item_text(1, _tr("control_swipe"))
-		control_selector.set_item_text(2, _tr("control_keyboard"))
+		control_selector.set_item_text(0, _tr("control_touch"))
+		control_selector.set_item_text(1, _tr("control_keyboard"))
+		control_selector.set_item_text(2, _tr("control_mouse"))
 		if selected_control >= 0:
 			control_selector.select(selected_control)
 
@@ -185,6 +185,16 @@ func _play_background_music() -> void:
 
 func _save_settings() -> void:
 	_config.save(SETTINGS_PATH)
+
+
+func _normalize_control_id(control_id: String) -> String:
+	match control_id:
+		"tap", "swipe":
+			return "touch"
+		"keyboard", "mouse", "touch":
+			return control_id
+		_:
+			return "touch"
 
 
 func _on_music_slider_value_changed(value: float) -> void:
@@ -209,11 +219,10 @@ func _on_language_selected(index: int) -> void:
 
 
 func _on_control_selector_item_selected(index: int) -> void:
-	var control_ids: PackedStringArray = ["tap", "swipe", "keyboard"]
-	if index < 0 or index >= control_ids.size():
+	if index < 0 or index >= CONTROL_IDS.size():
 		return
 
-	_config.set_value(SECTION_GAMEPLAY, "control_method", control_ids[index])
+	_config.set_value(SECTION_GAMEPLAY, "control_method", CONTROL_IDS[index])
 	_save_settings()
 	_play_button_sfx()
 
