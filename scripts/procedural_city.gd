@@ -22,22 +22,22 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 @onready var rain_splashes: GPUParticles2D = get_node("../Weather/RainSplashes")
 @onready var construction_objects: Node2D = $ConstructionObjects
 
-var zone_obstacles := {
+var zone_obstacles: Dictionary = {
 	ZoneType.ROOFTOP: [
-		&"_spawn_pipe", &"_spawn_low_barrier", &"_spawn_wall"
+		StringName("_spawn_pipe"), StringName("_spawn_low_barrier"), StringName("_spawn_wall")
 	],
 	ZoneType.INDUSTRIAL: [
-		&"_spawn_construction_ladder", &"_spawn_steel_beam", &"_spawn_crane", &"_spawn_platform"
+		StringName("_spawn_construction_ladder"), StringName("_spawn_steel_beam"), StringName("_spawn_crane"), StringName("_spawn_platform")
 	],
 	ZoneType.CYBERPUNK: [
-		&"_spawn_stacked_boxes", &"_spawn_barrel", &"_spawn_water_tank"
+		StringName("_spawn_stacked_boxes"), StringName("_spawn_barrel"), StringName("_spawn_water_tank")
 	]
 }
 
 var _next_obstacle_spawn_x: float = 800.0
 var _current_zone := -1
 var _zone_length := 3000.0
-var _current_zone_obstacles: Array = []
+var _current_zone_obstacles: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -98,22 +98,25 @@ func _set_current_zone_obstacles(zone_index: int) -> void:
 			zone_type = ZoneType.INDUSTRIAL
 		2:
 			zone_type = ZoneType.CYBERPUNK
-	_assign_zone_obstacles(zone_obstacles.get(zone_type, zone_obstacles[ZoneType.ROOFTOP]))
+
+	var zone_methods: Array[StringName] = zone_obstacles[zone_type]
+	_assign_zone_obstacles(zone_methods)
 
 
 func _spawn_obstacles_if_needed() -> void:
 	if _current_zone_obstacles.is_empty():
-		_assign_zone_obstacles(zone_obstacles[ZoneType.ROOFTOP])
+		var default_zone_methods: Array[StringName] = zone_obstacles[ZoneType.ROOFTOP]
+		_assign_zone_obstacles(default_zone_methods)
 
 	while _next_obstacle_spawn_x < camera.global_position.x + 1600:
 		var index := randi() % _current_zone_obstacles.size()
-		var spawn_method := _current_zone_obstacles[index]
+		var spawn_method: StringName = _current_zone_obstacles[index]
 		if has_method(spawn_method):
 			call(spawn_method)
 		_next_obstacle_spawn_x += obstacle_spawn_distance + randf_range(40.0, 140.0)
 
 
-func _assign_zone_obstacles(obstacles: Array) -> void:
+func _assign_zone_obstacles(obstacles: Array[StringName]) -> void:
 	_current_zone_obstacles.clear()
 	for obstacle in obstacles:
 		_current_zone_obstacles.append(StringName(obstacle))
@@ -147,7 +150,7 @@ func _spawn_construction_ladder() -> void:
 	body.add_child(right_rail)
 
 	var step_count: int = int(clamp(floor(ladder_height / 24.0), 4, 8))
-	for i in step_count:
+	for i in range(step_count):
 		var step := Polygon2D.new()
 		step.color = OBSTACLE_COLOR
 		var t: float = float(i + 1) / float(step_count + 1)
