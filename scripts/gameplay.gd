@@ -1,9 +1,11 @@
 extends Node2D
 
+const PlayerScript := preload("res://scripts/player.gd")
+
 @export var world_speed: float = 300.0
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
-@onready var player: Player = $Player
+@onready var player: PlayerScript = $Player
 @onready var camera: Camera2D = $Camera2D
 
 
