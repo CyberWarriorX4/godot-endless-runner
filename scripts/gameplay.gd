@@ -6,7 +6,7 @@ const SWIPE_THRESHOLD := 90.0
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
 
-@onready var procedural_city: Node = $ProceduralCity
+@onready var procedural_city: ProceduralCity = $ProceduralCity
 @onready var player: CharacterBody2D = $Player
 @onready var player_shape: CollisionShape2D = $Player/CollisionShape2D
 @onready var player_sensor: Area2D = $Player/Sensor
