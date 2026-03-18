@@ -3,7 +3,7 @@ extends Node2D
 @export var world_speed: float = 300.0
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
-@onready var player = $Player
+@onready var player: Player = $Player
 @onready var camera: Camera2D = $Camera2D
 
 
