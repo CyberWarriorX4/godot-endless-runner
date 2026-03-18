@@ -37,7 +37,7 @@ var zone_obstacles := {
 var _next_obstacle_spawn_x: float = 800.0
 var _current_zone := -1
 var _zone_length := 3000.0
-var _current_zone_obstacles: Array[StringName] = []
+var _current_zone_obstacles: Array = []
 
 
 func _ready() -> void:
