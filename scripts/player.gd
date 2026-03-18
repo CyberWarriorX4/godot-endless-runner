@@ -1,4 +1,5 @@
 extends CharacterBody2D
+class_name Player
 
 const SWIPE_THRESHOLD := 90.0
 const SETTINGS_PATH := "user://settings.cfg"
@@ -196,7 +197,7 @@ func _start_climb(target_y: float) -> void:
 
 
 func _process_climb(delta: float) -> void:
-	var direction := sign(_climb_target_y - global_position.y)
+	var direction: float = signf(_climb_target_y - global_position.y)
 	velocity = Vector2.ZERO
 	velocity.y = direction * climb_speed
 
