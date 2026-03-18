@@ -1,5 +1,7 @@
 extends Node2D
 
+enum ZoneType { ROOFTOP, INDUSTRIAL, CYBERPUNK }
+
 const OBSTACLE_COLOR := Color(0.05, 0.05, 0.06)
 const BARREL_SIZE := Vector2(30.0, 40.0)
 
@@ -19,15 +21,29 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 @onready var rain_splashes: GPUParticles2D = get_node("../Weather/RainSplashes")
 @onready var construction_objects: Node2D = $ConstructionObjects
 
+var zone_obstacles := {
+	ZoneType.ROOFTOP: [
+		"_spawn_pipe", "_spawn_low_barrier", "_spawn_wall"
+	],
+	ZoneType.INDUSTRIAL: [
+		"_spawn_construction_ladder", "_spawn_steel_beam", "_spawn_crane", "_spawn_platform"
+	],
+	ZoneType.CYBERPUNK: [
+		"_spawn_stacked_boxes", "_spawn_barrel", "_spawn_water_tank"
+	]
+}
+
 var _next_obstacle_spawn_x: float = 800.0
 var _current_zone := -1
 var _zone_length := 3000.0
+var _current_zone_obstacles: Array[String] = []
 
 
 func _ready() -> void:
 	randomize()
 	_current_zone = int(camera.global_position.x / _zone_length)
 	_change_background(_current_zone)
+	_set_current_zone_obstacles(_current_zone)
 
 
 func update_city(delta: float, current_world_speed: float) -> void:
@@ -38,6 +54,7 @@ func update_city(delta: float, current_world_speed: float) -> void:
 	if zone_index != _current_zone:
 		_current_zone = zone_index
 		_change_background(zone_index)
+		_set_current_zone_obstacles(zone_index)
 
 	_update_weather_position()
 	_spawn_obstacles_if_needed()
@@ -73,30 +90,20 @@ func _update_weather_position() -> void:
 	rain_splashes.global_position = Vector2(camera.global_position.x + 540, 646)
 
 
+func _set_current_zone_obstacles(zone_index: int) -> void:
+	var zone_type := ZoneType(posmod(zone_index, 3))
+	_current_zone_obstacles = zone_obstacles.get(zone_type, zone_obstacles[ZoneType.ROOFTOP]).duplicate()
+
+
 func _spawn_obstacles_if_needed() -> void:
+	if _current_zone_obstacles.is_empty():
+		_current_zone_obstacles = zone_obstacles[ZoneType.ROOFTOP].duplicate()
+
 	while _next_obstacle_spawn_x < camera.global_position.x + 1600:
-		var type: int = randi() % 10
-		match type:
-			0:
-				_spawn_construction_ladder()
-			1:
-				_spawn_steel_beam()
-			2:
-				_spawn_crane()
-			3:
-				_spawn_platform()
-			4:
-				_spawn_stacked_boxes()
-			5:
-				_spawn_pipe()
-			6:
-				_spawn_barrel()
-			7:
-				_spawn_water_tank()
-			8:
-				_spawn_low_barrier()
-			9:
-				_spawn_wall()
+		var index := randi() % _current_zone_obstacles.size()
+		var spawn_method := _current_zone_obstacles[index]
+		if has_method(spawn_method):
+			call(spawn_method)
 		_next_obstacle_spawn_x += obstacle_spawn_distance + randf_range(40.0, 140.0)
 
 
