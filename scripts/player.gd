@@ -1,0 +1,147 @@
+extends CharacterBody2D
+
+const SWIPE_THRESHOLD := 90.0
+
+@export var gravity: float = 2100.0
+@export var jump_velocity: float = -760.0
+@export var slide_duration: float = 0.48
+
+@onready var player_shape: CollisionShape2D = $CollisionShape2D
+@onready var sensor: Area2D = $Sensor
+
+@onready var jump_dust: GPUParticles2D = $Effects/JumpDust
+@onready var slide_dust: GPUParticles2D = $Effects/SlideDust
+@onready var hit_particles: GPUParticles2D = $Effects/HitParticles
+
+var _is_sliding := false
+var _slide_time_left := 0.0
+var _base_shape_size: Vector2
+
+var _touch_active := false
+var _last_touch_position := Vector2.ZERO
+
+signal player_hit
+
+
+func _ready() -> void:
+	_base_shape_size = (player_shape.shape as RectangleShape2D).size
+
+	if not sensor.area_entered.is_connected(_on_hit):
+		sensor.area_entered.connect(_on_hit)
+
+
+func _physics_process(delta: float) -> void:
+	_handle_input()
+	_apply_gravity(delta)
+	_update_slide(delta)
+	move_and_slide()
+
+
+# =========================
+# INPUT SYSTEM
+# =========================
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		if touch_event.pressed:
+			_touch_active = true
+			_last_touch_position = touch_event.position
+		else:
+			if _touch_active:
+				_jump()
+			_touch_active = false
+
+	elif event is InputEventScreenDrag and _touch_active:
+		var drag_event := event as InputEventScreenDrag
+		var swipe := drag_event.position - _last_touch_position
+
+		if swipe.y > SWIPE_THRESHOLD:
+			_touch_active = false
+			_slide()
+		elif swipe.y < -SWIPE_THRESHOLD:
+			_touch_active = false
+			_jump()
+
+
+func _handle_input() -> void:
+	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
+		_jump()
+
+	if Input.is_action_just_pressed("ui_down"):
+		_slide()
+
+
+# =========================
+# MOVEMENT
+# =========================
+
+func _jump() -> void:
+	if is_on_floor():
+		velocity.y = jump_velocity
+		_play_jump_fx()
+
+
+func _slide() -> void:
+	if not is_on_floor() or _is_sliding:
+		return
+
+	_is_sliding = true
+	_slide_time_left = slide_duration
+
+	var shape := player_shape.shape as RectangleShape2D
+	shape.size = Vector2(_base_shape_size.x, _base_shape_size.y * 0.58)
+	player_shape.position.y = _base_shape_size.y * 0.18
+
+	_play_slide_fx()
+
+
+func _apply_gravity(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y += gravity * delta
+
+
+func _update_slide(delta: float) -> void:
+	if not _is_sliding:
+		return
+
+	_slide_time_left -= delta
+
+	if _slide_time_left <= 0.0:
+		_reset_slide()
+
+
+func _reset_slide() -> void:
+	_is_sliding = false
+
+	var shape := player_shape.shape as RectangleShape2D
+	shape.size = _base_shape_size
+	player_shape.position = Vector2.ZERO
+
+
+# =========================
+# EFFECTS
+# =========================
+
+func _play_jump_fx() -> void:
+	jump_dust.global_position = global_position + Vector2(0, 40)
+	jump_dust.restart()
+
+
+func _play_slide_fx() -> void:
+	slide_dust.global_position = global_position + Vector2(0, 42)
+	slide_dust.restart()
+
+
+func _play_hit_fx() -> void:
+	hit_particles.global_position = global_position + Vector2(10, -18)
+	hit_particles.restart()
+
+
+# =========================
+# HIT / COLLISION
+# =========================
+
+func _on_hit(_area: Area2D) -> void:
+	_play_hit_fx()
+	emit_signal("player_hit")
