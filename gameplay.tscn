@@ -138,10 +138,10 @@ polygon = PackedVector2Array(-1200, -60, 1200, -60, 1200, 60, -1200, 60)
 
 [node name="ProceduralCity" type="Node2D" parent="."]
 script = ExtResource( 5 )
-sky_textures = [ExtResource( 2 )]
-far_textures = [ExtResource( 3 )]
-mid_textures = [ExtResource( 3 )]
-near_textures = [ExtResource( 4 )]
+sky_textures = [ExtResource( 2 ), ExtResource( 2 ), ExtResource( 2 )]
+far_textures = [ExtResource( 3 ), ExtResource( 3 ), ExtResource( 3 )]
+mid_textures = [ExtResource( 3 ), ExtResource( 3 ), ExtResource( 3 )]
+near_textures = [ExtResource( 4 ), ExtResource( 4 ), ExtResource( 4 )]
 
 [node name="Buildings" type="Node2D" parent="ProceduralCity"]
 
