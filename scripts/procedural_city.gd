@@ -1,4 +1,5 @@
 extends Node2D
+class_name ProceduralCity
 
 enum ZoneType { ROOFTOP, INDUSTRIAL, CYBERPUNK }
 
@@ -91,7 +92,12 @@ func _update_weather_position() -> void:
 
 
 func _set_current_zone_obstacles(zone_index: int) -> void:
-	var zone_type := ZoneType(posmod(zone_index, 3))
+	var zone_type: int = ZoneType.ROOFTOP
+	match posmod(zone_index, 3):
+		1:
+			zone_type = ZoneType.INDUSTRIAL
+		2:
+			zone_type = ZoneType.CYBERPUNK
 	_current_zone_obstacles = zone_obstacles.get(zone_type, zone_obstacles[ZoneType.ROOFTOP]).duplicate()
 
 
