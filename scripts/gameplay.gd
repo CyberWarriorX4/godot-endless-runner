@@ -6,7 +6,7 @@ const SWIPE_THRESHOLD := 90.0
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
 
-@onready var procedural_city = $ProceduralCity
+@onready var procedural_city: ProceduralCity = get_node_or_null("ProceduralCity") as ProceduralCity
 @onready var player: CharacterBody2D = $Player
 @onready var player_shape: CollisionShape2D = $Player/CollisionShape2D
 @onready var player_sensor: Area2D = $Player/Sensor
@@ -25,12 +25,15 @@ var _touch_active: bool = false
 
 func _ready() -> void:
 	_base_player_shape_size = (player_shape.shape as RectangleShape2D).size
+	if procedural_city == null:
+		push_error("ProceduralCity node is missing its script or could not be loaded.")
 	if not player_sensor.area_entered.is_connected(_on_player_sensor_area_entered):
 		player_sensor.area_entered.connect(_on_player_sensor_area_entered)
 
 
 func _physics_process(delta: float) -> void:
-	procedural_city.update_city(delta, world_speed)
+	if procedural_city != null:
+		procedural_city.update_city(delta, world_speed)
 	_handle_player_input()
 	_apply_player_physics(delta)
 	_update_slide_state(delta)
