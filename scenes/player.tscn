@@ -55,6 +55,10 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Sensor"]
 shape = SubResource("RectangleShape2D_sensor")
 
+[node name="FrontRay" type="RayCast2D" parent="."]
+target_position = Vector2(40, 0)
+enabled = true
+
 [node name="Visual" type="Polygon2D" parent="."]
 color = Color(0.0156863, 0.0156863, 0.0235294, 1)
 polygon = PackedVector2Array(-19, -44, 19, -44, 19, 44, -19, 44)
