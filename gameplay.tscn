@@ -145,6 +145,8 @@ script = ExtResource( 5 )
 
 [node name="NeonSigns" type="Node2D" parent="ProceduralCity"]
 
+[node name="ConstructionObjects" type="Node2D" parent="ProceduralCity"]
+
 [node name="Weather" type="Node2D" parent="."]
 
 [node name="RainParticles" type="GPUParticles2D" parent="Weather"]
