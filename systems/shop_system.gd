@@ -91,7 +91,7 @@ func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 		item["level"] = get_level(item_id)
 		item["max_level"] = get_max_level(item_id)
 		items.append(item)
-	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["name"]) < str(b["name"]))
 	return items
 
 

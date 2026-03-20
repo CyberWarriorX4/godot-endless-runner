@@ -37,20 +37,20 @@ func _build_top_up_buttons() -> void:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size = Vector2(0, 54)
 		button.text = _build_package_text(package_data)
-		button.pressed.connect(_on_top_up_pressed.bind(String(package_data["id"])))
+		button.pressed.connect(_on_top_up_pressed.bind(str(package_data["id"])))
 		top_up_list.add_child(button)
 
 
 func _build_package_text(package_data: Dictionary) -> String:
 	var text := "%s — %s coin — %s" % [
-		String(package_data.get("title", "PACK")),
-		String(package_data.get("final_amount", package_data.get("coin_amount", 0))),
-		String(package_data.get("price_label", "")),
+		str(package_data.get("title", "PACK")),
+		str(package_data.get("final_amount", package_data.get("coin_amount", 0))),
+		str(package_data.get("price_label", "")),
 	]
 	if bool(package_data.get("first_purchase_bonus", false)):
 		text += " (+100% first top-up)"
-	elif String(package_data.get("tag", "")) != "":
-		text += " — %s" % String(package_data.get("tag", ""))
+	elif str(package_data.get("tag", "")) != "":
+		text += " — %s" % str(package_data.get("tag", ""))
 	return text
 
 
@@ -99,8 +99,8 @@ func _rebuild_items() -> void:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.text = "%s\n%s\nPrice: %d coin | Level/Stock: %d" % [
-			String(item["name"]),
-			String(item["description"]),
+			str(item["name"]),
+			str(item["description"]),
 			int(item["price"]),
 			int(item["level"]),
 		]
@@ -111,8 +111,8 @@ func _rebuild_items() -> void:
 		var buy_button := Button.new()
 		buy_button.text = "Buy"
 		buy_button.custom_minimum_size = Vector2(96, 42)
-		buy_button.disabled = int(item["level"]) >= ShopSystem.get_max_level(String(item["id"])) and current_tab != ShopSystem.INSTANT_USE_TAB
-		buy_button.pressed.connect(_on_buy_pressed.bind(String(item["id"])))
+		buy_button.disabled = int(item["level"]) >= ShopSystem.get_max_level(str(item["id"])) and current_tab != ShopSystem.INSTANT_USE_TAB
+		buy_button.pressed.connect(_on_buy_pressed.bind(str(item["id"])))
 		row.add_child(buy_button)
 
 		item_list.add_child(card)
@@ -135,7 +135,7 @@ func _on_buy_pressed(item_id: String) -> void:
 func _on_top_up_pressed(package_id: String) -> void:
 	var result: Dictionary = CurrencyManager.purchase_coin_package(package_id)
 	if not bool(result.get("success", false)):
-		message_label.text = String(result.get("message", "Top-up failed"))
+		message_label.text = str(result.get("message", "Top-up failed"))
 
 
 func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: int) -> void:
