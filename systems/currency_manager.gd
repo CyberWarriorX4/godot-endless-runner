@@ -78,7 +78,7 @@ func get_coin_packages() -> Array[Dictionary]:
 		var entry: Dictionary = package_data.duplicate(true)
 		entry["first_purchase_bonus"] = not has_claimed_first_top_up_bonus
 		entry["final_amount"] = int(entry["coin_amount"]) * (2 if not has_claimed_first_top_up_bonus else 1)
-		entry["owned"] = purchased_pack_ids.has(String(entry["id"]))
+		entry["owned"] = purchased_pack_ids.has(str(entry["id"]))
 		packages.append(entry)
 	packages.append(get_daily_deal())
 	return packages
@@ -114,8 +114,8 @@ func purchase_coin_package(package_id: String) -> Dictionary:
 		"base_amount": base_amount,
 		"bonus_amount": bonus_amount,
 		"total_amount": total_amount,
-		"price_label": String(package_data.get("price_label", "")),
-		"title": String(package_data.get("title", package_id))
+		"price_label": str(package_data.get("price_label", "")),
+		"title": str(package_data.get("title", package_id))
 	}
 
 
@@ -125,7 +125,7 @@ func add_top_up(package_amount: int) -> void:
 
 func _find_package_by_id(package_id: String) -> Dictionary:
 	for package_data in COIN_PACKAGES:
-		if String(package_data.get("id", "")) == package_id:
+		if str(package_data.get("id", "")) == package_id:
 			return package_data.duplicate(true)
 	if package_id == DAILY_DEAL_ID:
 		return DAILY_DEAL.duplicate(true)
@@ -145,7 +145,7 @@ func _load_state() -> void:
 		has_claimed_first_top_up_bonus = bool(saved.get("has_claimed_first_top_up_bonus", false))
 		purchased_pack_ids.clear()
 		for package_id_variant in saved.get("purchased_pack_ids", []):
-			purchased_pack_ids.append(String(package_id_variant))
+			purchased_pack_ids.append(str(package_id_variant))
 
 
 func _save_state() -> void:
