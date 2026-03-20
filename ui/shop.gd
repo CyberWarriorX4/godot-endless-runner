@@ -18,7 +18,7 @@ const TAG_NEW := Color(0.3, 0.7, 1.0, 1.0)
 @onready var top_up_list: VBoxContainer = %TopUpList
 @onready var tabs: TabBar = %Tabs
 @onready var item_list: GridContainer = %ItemGrid
-@onready var content_container: StackContainer = %ContentContainer
+@onready var content_container: TabContainer = %ContentContainer
 @onready var items_page: ScrollContainer = %ItemsPage
 @onready var top_up_page: ScrollContainer = %TopUpPage
 @onready var close_button: Button = %CloseButton
@@ -419,10 +419,4 @@ func _on_DailyButton_pressed() -> void:
 
 
 func _on_close_pressed() -> void:
-	var node: Node = self
-	while node:
-		if node is PanelContainer and node != self:
-			(node as CanvasItem).visible = false
-			return
-		node = node.get_parent()
-	hide()
+	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
