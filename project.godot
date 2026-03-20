@@ -18,6 +18,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 TranslationManager="*res://systems/TranslationManager.gd"
+CurrencyManager="*res://systems/currency_manager.gd"
+ShopSystem="*res://systems/shop_system.gd"
 
 [input]
 
