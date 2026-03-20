@@ -53,7 +53,7 @@ offset_right = 320.0
 offset_bottom = 270.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_override_styles/panel = SubResource( 1 )
 
 [node name="MainMargin" type="MarginContainer" parent="CenterPanel"]
 layout_mode = 2
@@ -90,9 +90,9 @@ text = "Tune audio, controls, and system preferences"
 custom_minimum_size = Vector2(52, 46)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
-theme_override_styles/normal = SubResource("StyleBoxFlat_close")
-theme_override_styles/hover = SubResource("StyleBoxFlat_close_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_close_pressed")
+theme_override_styles/normal = SubResource( 13 )
+theme_override_styles/hover = SubResource( 14 )
+theme_override_styles/pressed = SubResource( 15 )
 text = "✕"
 
 [node name="Tabs" type="TabBar" parent="CenterPanel/MainMargin/RootVBox"]
@@ -102,9 +102,9 @@ current_tab = 0
 theme_override_colors/font_selected_color = Color(0.376471, 0.941176, 1, 1)
 theme_override_colors/font_unselected_color = Color(0.698039, 0.72549, 0.909804, 0.65)
 theme_override_colors/font_hovered_color = Color(0.811765, 0.529412, 1, 1)
-theme_override_styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
-theme_override_styles/tab_unselected = SubResource("StyleBoxFlat_tab")
-theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_hover")
+theme_override_styles/tab_selected = SubResource( 5 )
+theme_override_styles/tab_unselected = SubResource( 4 )
+theme_override_styles/tab_hovered = SubResource( 6 )
 
 [node name="ContentContainer" type="Control" parent="CenterPanel/MainMargin/RootVBox"]
 custom_minimum_size = Vector2(0, 320)
@@ -125,7 +125,7 @@ theme_override_constants/separation = 16
 
 [node name="MusicCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = SubResource( 2 )
 mouse_filter = 1
 
 [node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard"]
@@ -171,7 +171,7 @@ vertical_alignment = 1
 
 [node name="SFXCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card_alt")
+theme_override_styles/panel = SubResource( 3 )
 mouse_filter = 1
 
 [node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard"]
@@ -229,7 +229,7 @@ theme_override_constants/separation = 16
 
 [node name="ControlCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_override_styles/panel = SubResource( 2 )
 mouse_filter = 1
 
 [node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard"]
@@ -258,9 +258,9 @@ text = "Pick how players interact on mobile and desktop"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
-theme_override_styles/normal = SubResource("StyleBoxFlat_option")
-theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_option_pressed")
+theme_override_styles/normal = SubResource( 7 )
+theme_override_styles/hover = SubResource( 8 )
+theme_override_styles/pressed = SubResource( 9 )
 text = "Select"
 
 [node name="SystemPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
@@ -277,7 +277,7 @@ theme_override_constants/separation = 16
 
 [node name="LanguageCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card_alt")
+theme_override_styles/panel = SubResource( 3 )
 mouse_filter = 1
 
 [node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard"]
@@ -306,9 +306,9 @@ text = "Switch interface language instantly"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
-theme_override_styles/normal = SubResource("StyleBoxFlat_option_alt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_option_alt_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_option_alt_pressed")
+theme_override_styles/normal = SubResource( 10 )
+theme_override_styles/hover = SubResource( 11 )
+theme_override_styles/pressed = SubResource( 12 )
 text = "Select"
 
 [node name="BottomBar" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox"]
@@ -319,16 +319,16 @@ alignment = 2
 custom_minimum_size = Vector2(220, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.690196, 0.72549, 1)
-theme_override_styles/normal = SubResource("StyleBoxFlat_reset")
-theme_override_styles/hover = SubResource("StyleBoxFlat_reset_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_reset_pressed")
+theme_override_styles/normal = SubResource( 16 )
+theme_override_styles/hover = SubResource( 17 )
+theme_override_styles/pressed = SubResource( 18 )
 text = "RESET SETTINGS"
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
 
 [node name="ButtonSFX" type="AudioStreamPlayer" parent="."]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+[sub_resource type="StyleBoxFlat" id=1]
 bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.95)
 border_width_left = 2
 border_width_top = 2
@@ -346,7 +346,7 @@ content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+[sub_resource type="StyleBoxFlat" id=2]
 bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
 border_width_left = 2
 border_width_top = 2
@@ -360,7 +360,7 @@ corner_radius_bottom_left = 18
 shadow_color = Color(0.0352941, 0.317647, 0.431373, 0.35)
 shadow_size = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_alt"]
+[sub_resource type="StyleBoxFlat" id=3]
 bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
 border_width_left = 2
 border_width_top = 2
@@ -374,7 +374,7 @@ corner_radius_bottom_left = 18
 shadow_color = Color(0.309804, 0.121569, 0.466667, 0.3)
 shadow_size = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab"]
+[sub_resource type="StyleBoxFlat" id=4]
 bg_color = Color(0.0705882, 0.0862745, 0.129412, 0.95)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
@@ -385,7 +385,7 @@ content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+[sub_resource type="StyleBoxFlat" id=5]
 bg_color = Color(0.0823529, 0.14902, 0.219608, 1)
 border_width_left = 1
 border_width_top = 1
@@ -401,7 +401,7 @@ content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_hover"]
+[sub_resource type="StyleBoxFlat" id=6]
 bg_color = Color(0.137255, 0.0862745, 0.203922, 1)
 border_width_left = 1
 border_width_top = 1
@@ -417,7 +417,7 @@ content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option"]
+[sub_resource type="StyleBoxFlat" id=7]
 bg_color = Color(0.0666667, 0.0941176, 0.145098, 1)
 border_width_left = 1
 border_width_top = 1
@@ -433,7 +433,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_hover"]
+[sub_resource type="StyleBoxFlat" id=8]
 bg_color = Color(0.0901961, 0.141176, 0.207843, 1)
 border_width_left = 1
 border_width_top = 1
@@ -449,7 +449,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_pressed"]
+[sub_resource type="StyleBoxFlat" id=9]
 bg_color = Color(0.054902, 0.0823529, 0.12549, 1)
 border_width_left = 1
 border_width_top = 1
@@ -465,7 +465,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt"]
+[sub_resource type="StyleBoxFlat" id=10]
 bg_color = Color(0.101961, 0.0823529, 0.14902, 1)
 border_width_left = 1
 border_width_top = 1
@@ -481,7 +481,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt_hover"]
+[sub_resource type="StyleBoxFlat" id=11]
 bg_color = Color(0.145098, 0.101961, 0.203922, 1)
 border_width_left = 1
 border_width_top = 1
@@ -497,7 +497,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt_pressed"]
+[sub_resource type="StyleBoxFlat" id=12]
 bg_color = Color(0.0901961, 0.0705882, 0.129412, 1)
 border_width_left = 1
 border_width_top = 1
@@ -513,7 +513,7 @@ content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close"]
+[sub_resource type="StyleBoxFlat" id=13]
 bg_color = Color(0.0705882, 0.0862745, 0.129412, 1)
 border_width_left = 1
 border_width_top = 1
@@ -525,7 +525,7 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_hover"]
+[sub_resource type="StyleBoxFlat" id=14]
 bg_color = Color(0.0823529, 0.14902, 0.219608, 1)
 border_width_left = 1
 border_width_top = 1
@@ -537,7 +537,7 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_pressed"]
+[sub_resource type="StyleBoxFlat" id=15]
 bg_color = Color(0.054902, 0.0823529, 0.12549, 1)
 border_width_left = 1
 border_width_top = 1
@@ -549,7 +549,7 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset"]
+[sub_resource type="StyleBoxFlat" id=16]
 bg_color = Color(0.141176, 0.0588235, 0.0862745, 1)
 border_width_left = 1
 border_width_top = 1
@@ -565,7 +565,7 @@ content_margin_top = 12.0
 content_margin_right = 16.0
 content_margin_bottom = 12.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset_hover"]
+[sub_resource type="StyleBoxFlat" id=17]
 bg_color = Color(0.219608, 0.0823529, 0.121569, 1)
 border_width_left = 1
 border_width_top = 1
@@ -581,7 +581,7 @@ content_margin_top = 12.0
 content_margin_right = 16.0
 content_margin_bottom = 12.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset_pressed"]
+[sub_resource type="StyleBoxFlat" id=18]
 bg_color = Color(0.101961, 0.0470588, 0.0627451, 1)
 border_width_left = 1
 border_width_top = 1
