@@ -1,8 +1,20 @@
 extends Control
 
+codex/define-single-currency-system-for-game-exs2tg
 @onready var balance_label: Label = %BalanceLabel
 @onready var economy_label: Label = %EconomyLabel
 @onready var upsell_label: Label = %UpsellLabel
+
+const TAB_NAMES := ["Instant Use", "Upgrade", "Utility"]
+const TOP_UP_PACKAGES := [
+	{"label": "1000 coin", "amount": 1000},
+	{"label": "5000 coin + bonus", "amount": 5500},
+	{"label": "12000 coin best value", "amount": 13500}
+]
+
+@onready var balance_label: Label = %BalanceLabel
+@onready var economy_label: Label = %EconomyLabel
+main
 @onready var message_label: Label = %MessageLabel
 @onready var daily_button: Button = %DailyButton
 @onready var top_up_list: VBoxContainer = %TopUpList
@@ -18,8 +30,8 @@ func _ready() -> void:
 		CurrencyManager.coins_changed.connect(_refresh_view)
 	if not CurrencyManager.daily_reward_claimed.is_connected(_on_daily_reward_claimed):
 		CurrencyManager.daily_reward_claimed.connect(_on_daily_reward_claimed)
-	if not CurrencyManager.top_up_completed.is_connected(_on_top_up_completed):
-		CurrencyManager.top_up_completed.connect(_on_top_up_completed)
+
+main
 	if not ShopSystem.purchase_completed.is_connected(_on_purchase_completed):
 		ShopSystem.purchase_completed.connect(_on_purchase_completed)
 	if not ShopSystem.purchase_failed.is_connected(_on_purchase_failed):
@@ -33,6 +45,7 @@ func _build_top_up_buttons() -> void:
 	for child in top_up_list.get_children():
 		child.queue_free()
 
+codex/define-single-currency-system-for-game-exs2tg
 	for package_data in CurrencyManager.get_coin_packages():
 		var button := Button.new()
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -55,29 +68,28 @@ func _build_package_text(package_data: Dictionary) -> String:
 	return text
 
 
+	for package_data in TOP_UP_PACKAGES:
+		var button := Button.new()
+		button.text = "%s" % package_data["label"]
+		button.custom_minimum_size = Vector2(0, 40)
+		button.pressed.connect(_on_top_up_pressed.bind(int(package_data["amount"])))
+		top_up_list.add_child(button)
+
+
 func _refresh_view(_value: Variant = null) -> void:
 	balance_label.text = "COIN: %d" % CurrencyManager.get_balance()
 	var summary: Dictionary = ShopSystem.get_shop_summary()
-	economy_label.text = "1 run ≈ %s coin | Shield %d | Slowmo %d | Magnet %d | Ghost %d | Revive %d/%d/%d" % [
-		summary["avg_run_reward"],
+	economy_label.text = "Run avg 50-120 coin | Shield %d | Revive %d/%d/%d | Magnet %ss" % [
 		summary["shield_price"],
-		summary["slowmo_price"],
-		summary["magnet_price"],
-		summary["ghost_price"],
 		summary["revive_1"],
 		summary["revive_2"],
-		summary["revive_3"]
+		summary["revive_3"],
+		summary["magnet_duration"]
 	]
-	upsell_label.text = "First top-up +100%% | Daily Deal 3000 coin RM7.90 | Magnet %ss | Coin Gain x%.2f" % [
-		summary["magnet_duration"],
-		summary["coin_gain_multiplier"]
-	]
-	if CurrencyManager.can_claim_daily_reward():
-		daily_button.text = "Claim Daily +%d" % CurrencyManager.DAILY_REWARD_AMOUNT
-	else:
-		daily_button.text = "Daily ready in %s" % _format_seconds(CurrencyManager.get_daily_reward_remaining_seconds())
+	daily_button.text = "Claim Daily +%d" % CurrencyManager.DAILY_REWARD_AMOUNT if CurrencyManager.can_claim_daily_reward() else "Daily ready in %s" % _format_seconds(CurrencyManager.get_daily_reward_remaining_seconds())
 	daily_button.disabled = not CurrencyManager.can_claim_daily_reward()
-	_build_top_up_buttons()
+
+
 	_rebuild_items()
 
 
@@ -98,21 +110,32 @@ func _rebuild_items() -> void:
 		card.add_child(margin)
 
 		var row := HBoxContainer.new()
+ 
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+
 		row.add_theme_constant_override("separation", 12)
 		margin.add_child(row)
 
 		var label := Label.new()
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+codex/define-single-currency-system-for-game-exs2tg
 		label.text = "%s\n%s\nPrice: %d coin | Level/Stock: %d" % [item["name"], item["description"], item["price"], item["level"]]
 		if int(item["max_level"]) < 99:
 			label.text += "/%d" % int(item["max_level"])
+
 		row.add_child(label)
 
 		var buy_button := Button.new()
 		buy_button.text = "Buy"
 		buy_button.custom_minimum_size = Vector2(96, 42)
-		buy_button.disabled = int(item["level"]) >= int(item["max_level"]) and current_tab != ShopSystem.INSTANT_USE_TAB
+
+codex/define-single-currency-system-for-game-exs2tg
+
+		buy_button.disabled = item["level"] >= ShopSystem.get_max_level(item["id"]) and current_tab != ShopSystem.INSTANT_USE_TAB
+
+
 		buy_button.pressed.connect(_on_buy_pressed.bind(String(item["id"])))
 		row.add_child(buy_button)
 
@@ -120,9 +143,13 @@ func _rebuild_items() -> void:
 
 
 func _format_seconds(total_seconds: int) -> String:
-	var hours := int(total_seconds / 3600)
-	var minutes := int((total_seconds % 3600) / 60)
-	return "%02d:%02d" % [hours, minutes]
+
+codex/define-single-currency-system-for-game-exs2tg
+
+	var minutes := total_seconds / 60
+	var seconds := total_seconds % 60
+	return "%02d:%02d" % [minutes, seconds]
+
 
 
 func _on_tab_changed(_tab: int) -> void:
@@ -133,6 +160,7 @@ func _on_buy_pressed(item_id: String) -> void:
 	ShopSystem.buy_item(item_id)
 
 
+codex/define-single-currency-system-for-game-exs2tg
 func _on_top_up_pressed(package_id: String) -> void:
 	var result: Dictionary = CurrencyManager.purchase_coin_package(package_id)
 	if not bool(result.get("success", false)):
@@ -147,6 +175,7 @@ func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: i
 	_refresh_view()
 
 
+
 func _on_daily_reward_claimed(amount: int) -> void:
 	message_label.text = "Daily reward claimed: +%d coin" % amount
 	_refresh_view()
@@ -158,7 +187,10 @@ func _on_purchase_completed(item_id: String, price: int) -> void:
 
 
 func _on_purchase_failed(_item_id: String, reason: String) -> void:
-	message_label.text = "%s\nNot enough coin? Small Pack 1000 coin — RM4.90." % reason
+codex/define-single-currency-system-for-game-exs2tg
+	
+	message_label.text = "%s\nNot enough coin? Top-up tersedia." % reason
+
 
 
 func _on_DailyButton_pressed() -> void:

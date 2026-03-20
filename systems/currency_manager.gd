@@ -3,6 +3,8 @@ extends Node
 const SAVE_PATH := "user://currency.save"
 const DAILY_REWARD_AMOUNT := 120
 const DAILY_REWARD_INTERVAL := 24 * 60 * 60
+
+codex/define-single-currency-system-for-game-exs2tg
 const DAILY_DEAL_ID := "daily_deal"
 const COIN_PACKAGES := [
 	{"id": "small_pack", "title": "SMALL PACK", "coin_amount": 1000, "price_label": "RM4.90", "tag": "Casual buyer"},
@@ -17,11 +19,16 @@ signal coins_changed(new_total: int)
 signal daily_reward_claimed(amount: int)
 signal top_up_completed(package_id: String, total_amount: int, bonus_amount: int)
 
+
 var coins: int = 600
 var total_spent: int = 0
 var last_daily_reward_unix: int = 0
+
+codex/define-single-currency-system-for-game-exs2tg
 var has_claimed_first_top_up_bonus := false
 var purchased_pack_ids: Array[String] = []
+
+
 
 
 func _ready() -> void:
@@ -72,6 +79,8 @@ func claim_daily_reward() -> bool:
 	return true
 
 
+
+codex/define-single-currency-system-for-game-exs2tg
 func get_coin_packages() -> Array[Dictionary]:
 	var packages: Array[Dictionary] = []
 	for package_data in COIN_PACKAGES:
@@ -127,6 +136,10 @@ func _find_package_by_id(package_id: String) -> Dictionary:
 		return DAILY_DEAL.duplicate(true)
 	return {}
 
+func add_top_up(package_amount: int) -> void:
+	add_coins(package_amount)
+
+
 
 func _load_state() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -138,10 +151,13 @@ func _load_state() -> void:
 		coins = int(saved.get("coins", coins))
 		total_spent = int(saved.get("total_spent", total_spent))
 		last_daily_reward_unix = int(saved.get("last_daily_reward_unix", 0))
+
+codex/define-single-currency-system-for-game-exs2tg
 		has_claimed_first_top_up_bonus = bool(saved.get("has_claimed_first_top_up_bonus", false))
 		purchased_pack_ids.clear()
 		for package_id_variant in saved.get("purchased_pack_ids", []):
 			purchased_pack_ids.append(String(package_id_variant))
+
 
 
 func _save_state() -> void:
@@ -153,6 +169,7 @@ func _save_state() -> void:
 		"coins": coins,
 		"total_spent": total_spent,
 		"last_daily_reward_unix": last_daily_reward_unix,
+
+codex/define-single-currency-system-for-game-exs2tg
 		"has_claimed_first_top_up_bonus": has_claimed_first_top_up_bonus,
 		"purchased_pack_ids": purchased_pack_ids,
-	})

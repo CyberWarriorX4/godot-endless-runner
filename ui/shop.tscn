@@ -40,12 +40,7 @@ layout_mode = 2
 autowrap_mode = 3
 text = "Economy summary"
 
-[node name="UpsellLabel" type="Label" parent="RootMargin/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
-text = "First purchase bonus and daily deal"
-
+ main
 [node name="ActionRow" type="HBoxContainer" parent="RootMargin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -65,7 +60,10 @@ text = "1 currency = core monetization loop"
 
 [node name="TopUpHeader" type="Label" parent="RootMargin/Content"]
 layout_mode = 2
+
+codex/define-single-currency-system-for-game-exs2tg
 text = "Coin Shop"
+main
 
 [node name="TopUpList" type="VBoxContainer" parent="RootMargin/Content"]
 unique_name_in_owner = true
