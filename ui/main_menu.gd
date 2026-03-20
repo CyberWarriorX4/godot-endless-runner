@@ -2,6 +2,7 @@ extends Control
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
+const SHOP_SCENE := preload("res://ui/shop.tscn")
 
 @onready var title_label: Label = get_node_or_null("CanvasLayer/VBoxContainer/TitleLabel")
 @onready var play_button: Button = get_node_or_null("CanvasLayer/VBoxContainer/PlayButton")
@@ -12,7 +13,7 @@ const SECTION_AUDIO := "audio"
 
 @onready var shop_panel: PanelContainer = get_node_or_null("CanvasLayer/ShopPanel")
 @onready var leaderboard_panel: PanelContainer = get_node_or_null("CanvasLayer/LeaderboardPanel")
-@onready var shop_label: Label = get_node_or_null("CanvasLayer/ShopPanel/ShopContent/ShopLabel")
+@onready var shop_content: MarginContainer = get_node_or_null("CanvasLayer/ShopPanel/ShopContent")
 @onready var leaderboard_label: Label = get_node_or_null("CanvasLayer/LeaderboardPanel/LeaderboardContent/LeaderboardLabel")
 
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
@@ -20,9 +21,11 @@ const SECTION_AUDIO := "audio"
 
 var _button_tweens: Dictionary = {}
 var _config := ConfigFile.new()
+var _shop_view: Control
 
 
 func _ready() -> void:
+	_embed_shop_view()
 	_apply_translations()
 
 	_connect_if_present(play_button, _on_play_pressed)
@@ -51,6 +54,18 @@ func _notification(what: int) -> void:
 		_apply_translations()
 
 
+func _embed_shop_view() -> void:
+	if not shop_content:
+		return
+
+	for child in shop_content.get_children():
+		child.queue_free()
+
+	_shop_view = SHOP_SCENE.instantiate() as Control
+	if _shop_view:
+		shop_content.add_child(_shop_view)
+
+
 func _connect_if_present(button: Button, callback: Callable) -> void:
 	if button and not button.pressed.is_connected(callback):
 		button.pressed.connect(callback)
@@ -74,8 +89,6 @@ func _apply_translations() -> void:
 		settings_button.text = tr("settings")
 	if exit_button:
 		exit_button.text = tr("exit")
-	if shop_label:
-		shop_label.text = tr("shop_description")
 	if leaderboard_label:
 		leaderboard_label.text = tr("leaderboard_description")
 

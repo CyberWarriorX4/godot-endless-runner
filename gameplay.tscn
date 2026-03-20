@@ -44,8 +44,10 @@ gravity = Vector3(0, 820, 0)
 scale_min = 0.25
 scale_max = 0.75
 color = Color(0.6, 0.86, 1, 0.3)
+
 [node name="Gameplay" type="Node2D"]
 script = ExtResource( 1 )
+
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
 [node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
@@ -146,3 +148,88 @@ position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="UI/HUD"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="UI/HUD/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ScoreLabel" type="Label" parent="UI/HUD/MarginContainer/HBoxContainer"]
+layout_mode = 2
+text = "Score: 0"
+
+[node name="CoinLabel" type="Label" parent="UI/HUD/MarginContainer/HBoxContainer"]
+layout_mode = 2
+text = "Run Coin: 80 | Wallet: 0"
+
+[node name="GameOverPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -120.0
+offset_right = 220.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="UI/GameOverPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UI/GameOverPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="UI/GameOverPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "Run Failed"
+
+[node name="RewardLabel" type="Label" parent="UI/GameOverPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+autowrap_mode = 3
+text = "Reward and revive info"
+
+[node name="ReviveButton" type="Button" parent="UI/GameOverPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Revive (500 coin)"
+
+[node name="ButtonRow" type="HBoxContainer" parent="UI/GameOverPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RetryButton" type="Button" parent="UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Retry"
+
+[node name="MenuButton" type="Button" parent="UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Menu"
