@@ -257,3 +257,13 @@ func _play_hit_fx() -> void:
 func _on_hit(_area: Area2D) -> void:
 	_play_hit_fx()
 	emit_signal("player_hit")
+
+func reset_after_revive() -> void:
+	_reset_slide()
+	velocity = Vector2.ZERO
+	global_position.y = 560.0
+	sensor.monitoring = false
+	var timer := get_tree().create_timer(0.9)
+	await timer.timeout
+	sensor.monitoring = true
+
