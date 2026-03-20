@@ -286,3 +286,9 @@ func _cleanup_container_nodes(container: Node2D) -> void:
 	for child in container.get_children():
 		if child is Node2D and (child as Node2D).global_position.x < cleanup_limit:
 			child.queue_free()
+
+func clear_obstacles_near_player(center_x: float, radius: float) -> void:
+	for child in construction_objects.get_children():
+		if child is Node2D and absf((child as Node2D).global_position.x - center_x) <= radius:
+			child.queue_free()
+
