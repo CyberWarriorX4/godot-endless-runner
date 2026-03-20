@@ -229,6 +229,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Retry"
 
+[node name="LeaderboardButton" type="Button" parent="UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Leaderboard"
+
 [node name="MenuButton" type="Button" parent="UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow"]
 layout_mode = 2
 size_flags_horizontal = 3

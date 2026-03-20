@@ -15,6 +15,7 @@ const PlayerScript := preload("res://scripts/player.gd")
 @onready var revive_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ReviveButton
 @onready var retry_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/RetryButton
 @onready var menu_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/MenuButton
+@onready var leaderboard_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/LeaderboardButton
 
 var _score: float = 0.0
 var _run_reward: int = 0
@@ -32,6 +33,8 @@ func _ready() -> void:
 		retry_button.pressed.connect(_on_retry_pressed)
 	if not menu_button.pressed.is_connected(_on_menu_pressed):
 		menu_button.pressed.connect(_on_menu_pressed)
+	if leaderboard_button and not leaderboard_button.pressed.is_connected(_on_leaderboard_pressed):
+		leaderboard_button.pressed.connect(_on_leaderboard_pressed)
 	game_over_panel.visible = false
 	_update_hud()
 
@@ -96,11 +99,17 @@ func _on_menu_pressed() -> void:
 	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
 
 
+func _on_leaderboard_pressed() -> void:
+	_finalize_run_reward()
+	get_tree().change_scene_to_file("res://ui/leaderboard.tscn")
+
+
 func _finalize_run_reward() -> void:
 	if _pending_reward_claimed:
 		return
 	_pending_reward_claimed = true
 	CurrencyManager.add_coins(_run_reward)
+	Leaderboard.save_score(int(floor(_score)))
 
 
 func _shake_camera() -> void:
