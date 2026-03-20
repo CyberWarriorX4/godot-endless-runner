@@ -106,7 +106,7 @@ theme_override_styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
 theme_override_styles/tab_unselected = SubResource("StyleBoxFlat_tab")
 theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_hover")
 
-[node name="ContentContainer" type="StackContainer" parent="CenterPanel/MainMargin/RootVBox"]
+[node name="ContentContainer" type="Control" parent="CenterPanel/MainMargin/RootVBox"]
 custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
 size_flags_vertical = 3
