@@ -37,7 +37,7 @@ const LANGUAGE_NAMES: PackedStringArray = [
 @onready var back_button: Button = get_node_or_null("CenterPanel/MainMargin/RootVBox/BottomBar/ResetButton")
 @onready var close_button: Button = get_node_or_null("CenterPanel/MainMargin/RootVBox/Header/CloseButton")
 @onready var tabs: TabBar = get_node_or_null("CenterPanel/MainMargin/RootVBox/Tabs")
-@onready var content_container: StackContainer = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer")
+@onready var content_container: Control = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer")
 @onready var center_panel: PanelContainer = get_node_or_null("CenterPanel")
 @onready var music_value_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicValue")
 @onready var sfx_value_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXValue")
@@ -406,9 +406,11 @@ func _on_close_button_pressed() -> void:
 func _on_tab_changed(tab_index: int) -> void:
 	_active_tab = tab_index
 	if content_container:
-		content_container.visible = false
-		content_container.current_index = clampi(tab_index, 0, max(content_container.get_child_count() - 1, 0))
-		content_container.visible = true
+		var visible_index: int = clampi(tab_index, 0, max(content_container.get_child_count() - 1, 0))
+		for child_index: int in range(content_container.get_child_count()):
+			var page := content_container.get_child(child_index) as Control
+			if page:
+				page.visible = child_index == visible_index
 	_apply_current_tab_visuals()
 	_play_button_sfx()
 
