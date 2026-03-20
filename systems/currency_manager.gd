@@ -3,8 +3,6 @@ extends Node
 const SAVE_PATH := "user://currency.save"
 const DAILY_REWARD_AMOUNT := 120
 const DAILY_REWARD_INTERVAL := 24 * 60 * 60
-
-codex/define-single-currency-system-for-game-exs2tg
 const DAILY_DEAL_ID := "daily_deal"
 const COIN_PACKAGES := [
 	{"id": "small_pack", "title": "SMALL PACK", "coin_amount": 1000, "price_label": "RM4.90", "tag": "Casual buyer"},
@@ -19,21 +17,16 @@ signal coins_changed(new_total: int)
 signal daily_reward_claimed(amount: int)
 signal top_up_completed(package_id: String, total_amount: int, bonus_amount: int)
 
-
 var coins: int = 600
 var total_spent: int = 0
 var last_daily_reward_unix: int = 0
-
-codex/define-single-currency-system-for-game-exs2tg
 var has_claimed_first_top_up_bonus := false
 var purchased_pack_ids: Array[String] = []
 
 
-
-
 func _ready() -> void:
 	_load_state()
-	emit_signal("coins_changed", coins)
+	coins_changed.emit(coins)
 
 
 func get_balance() -> int:
@@ -45,7 +38,7 @@ func add_coins(amount: int) -> void:
 		return
 	coins += amount
 	_save_state()
-	emit_signal("coins_changed", coins)
+	coins_changed.emit(coins)
 
 
 func spend_coins(amount: int) -> bool:
@@ -54,7 +47,7 @@ func spend_coins(amount: int) -> bool:
 	coins -= amount
 	total_spent += amount
 	_save_state()
-	emit_signal("coins_changed", coins)
+	coins_changed.emit(coins)
 	return true
 
 
@@ -75,12 +68,10 @@ func claim_daily_reward() -> bool:
 		return false
 	last_daily_reward_unix = Time.get_unix_time_from_system()
 	add_coins(DAILY_REWARD_AMOUNT)
-	emit_signal("daily_reward_claimed", DAILY_REWARD_AMOUNT)
+	daily_reward_claimed.emit(DAILY_REWARD_AMOUNT)
 	return true
 
 
-
-codex/define-single-currency-system-for-game-exs2tg
 func get_coin_packages() -> Array[Dictionary]:
 	var packages: Array[Dictionary] = []
 	for package_data in COIN_PACKAGES:
@@ -117,7 +108,7 @@ func purchase_coin_package(package_id: String) -> Dictionary:
 	if not purchased_pack_ids.has(package_id):
 		purchased_pack_ids.append(package_id)
 	_save_state()
-	emit_signal("top_up_completed", package_id, total_amount, bonus_amount)
+	top_up_completed.emit(package_id, total_amount, bonus_amount)
 	return {
 		"success": true,
 		"base_amount": base_amount,
@@ -128,6 +119,10 @@ func purchase_coin_package(package_id: String) -> Dictionary:
 	}
 
 
+func add_top_up(package_amount: int) -> void:
+	add_coins(package_amount)
+
+
 func _find_package_by_id(package_id: String) -> Dictionary:
 	for package_data in COIN_PACKAGES:
 		if String(package_data.get("id", "")) == package_id:
@@ -135,10 +130,6 @@ func _find_package_by_id(package_id: String) -> Dictionary:
 	if package_id == DAILY_DEAL_ID:
 		return DAILY_DEAL.duplicate(true)
 	return {}
-
-func add_top_up(package_amount: int) -> void:
-	add_coins(package_amount)
-
 
 
 func _load_state() -> void:
@@ -151,13 +142,10 @@ func _load_state() -> void:
 		coins = int(saved.get("coins", coins))
 		total_spent = int(saved.get("total_spent", total_spent))
 		last_daily_reward_unix = int(saved.get("last_daily_reward_unix", 0))
-
-codex/define-single-currency-system-for-game-exs2tg
 		has_claimed_first_top_up_bonus = bool(saved.get("has_claimed_first_top_up_bonus", false))
 		purchased_pack_ids.clear()
 		for package_id_variant in saved.get("purchased_pack_ids", []):
 			purchased_pack_ids.append(String(package_id_variant))
-
 
 
 func _save_state() -> void:
@@ -169,7 +157,6 @@ func _save_state() -> void:
 		"coins": coins,
 		"total_spent": total_spent,
 		"last_daily_reward_unix": last_daily_reward_unix,
-
-codex/define-single-currency-system-for-game-exs2tg
 		"has_claimed_first_top_up_bonus": has_claimed_first_top_up_bonus,
 		"purchased_pack_ids": purchased_pack_ids,
+	})
