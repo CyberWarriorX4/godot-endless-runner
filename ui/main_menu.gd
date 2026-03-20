@@ -151,10 +151,21 @@ func _on_button_pressed_visual(button: Button) -> void:
 
 
 func _on_button_released_visual(button: Button) -> void:
-	if button.get_global_rect().has_point(get_global_mouse_position()):
+	if _is_pointer_over_button(button):
 		_animate_button(button, Vector2.ONE * 1.05, Color(1.0, 0.95, 0.8, 1.0))
 	else:
 		_animate_button(button, Vector2.ONE, Color.WHITE)
+
+
+func _is_pointer_over_button(button: Button) -> bool:
+	if button == null or not is_instance_valid(button) or not button.is_inside_tree():
+		return false
+
+	var viewport := button.get_viewport()
+	if viewport == null:
+		return false
+
+	return button.get_global_rect().has_point(viewport.get_mouse_position())
 
 
 func _on_play_pressed() -> void:

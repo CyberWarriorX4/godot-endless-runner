@@ -355,7 +355,7 @@ func _setup_interactive_button(button: Button) -> void:
 	button.mouse_entered.connect(_animate_scale.bind(button, button.scale, Vector2.ONE * 1.05))
 	button.mouse_exited.connect(_animate_scale.bind(button, button.scale, Vector2.ONE))
 	button.button_down.connect(_animate_scale.bind(button, button.scale, Vector2.ONE * 0.97))
-	button.button_up.connect(_animate_scale.bind(button, button.scale, Vector2.ONE * 1.05 if button.get_global_rect().has_point(button.get_global_mouse_position()) else Vector2.ONE))
+	button.button_up.connect(_on_interactive_button_released.bind(button))
 
 
 func _animate_scale(target: Control, _from_scale: Vector2, to_scale: Vector2) -> void:
@@ -365,6 +365,22 @@ func _animate_scale(target: Control, _from_scale: Vector2, to_scale: Vector2) ->
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_BACK)
 	tween.tween_property(target, "scale", to_scale, 0.14)
+
+
+func _on_interactive_button_released(button: Button) -> void:
+	var target_scale := Vector2.ONE * 1.05 if _is_pointer_over_control(button) else Vector2.ONE
+	_animate_scale(button, button.scale, target_scale)
+
+
+func _is_pointer_over_control(control: Control) -> bool:
+	if control == null or not is_instance_valid(control) or not control.is_inside_tree():
+		return false
+
+	var viewport := control.get_viewport()
+	if viewport == null:
+		return false
+
+	return control.get_global_rect().has_point(viewport.get_mouse_position())
 
 
 func _format_seconds(total_seconds: int) -> String:
