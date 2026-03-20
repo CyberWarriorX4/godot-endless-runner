@@ -12,9 +12,7 @@ const SHOP_SCENE := preload("res://ui/shop.tscn")
 @onready var exit_button: Button = get_node_or_null("CanvasLayer/VBoxContainer/ExitButton")
 
 @onready var shop_panel: PanelContainer = get_node_or_null("CanvasLayer/ShopPanel")
-@onready var leaderboard_panel: PanelContainer = get_node_or_null("CanvasLayer/LeaderboardPanel")
 @onready var shop_content: MarginContainer = get_node_or_null("CanvasLayer/ShopPanel/ShopContent")
-@onready var leaderboard_label: Label = get_node_or_null("CanvasLayer/LeaderboardPanel/LeaderboardContent/LeaderboardLabel")
 
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
 @onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
@@ -42,8 +40,6 @@ func _ready() -> void:
 
 	if shop_panel:
 		shop_panel.visible = false
-	if leaderboard_panel:
-		leaderboard_panel.visible = false
 
 	_load_audio_settings()
 	_play_background_music()
@@ -89,8 +85,6 @@ func _apply_translations() -> void:
 		settings_button.text = tr("settings")
 	if exit_button:
 		exit_button.text = tr("exit")
-	if leaderboard_label:
-		leaderboard_label.text = tr("leaderboard_description")
 
 
 func _load_audio_settings() -> void:
@@ -177,16 +171,11 @@ func _on_shop_pressed() -> void:
 	_play_button_sfx()
 	if shop_panel:
 		shop_panel.visible = true
-	if leaderboard_panel:
-		leaderboard_panel.visible = false
 
 
 func _on_leaderboard_pressed() -> void:
 	_play_button_sfx()
-	if leaderboard_panel:
-		leaderboard_panel.visible = true
-	if shop_panel:
-		shop_panel.visible = false
+	get_tree().change_scene_to_file("res://ui/leaderboard.tscn")
 
 
 func _on_settings_pressed() -> void:
