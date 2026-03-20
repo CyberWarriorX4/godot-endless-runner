@@ -1,78 +1,598 @@
-[gd_scene load_steps=2 format=3 uid="uid://bbdb4hdmt3g7f"]
+[gd_scene load_steps=19 format=3 uid="uid://bbdb4hdmt3g7f"]
 
 [ext_resource type="Script" uid="uid://bt23tw1lyfv0a" path="res://ui/settings_menu.gd" id="1_h35ck"]
 
 [node name="SettingsMenu" type="CanvasLayer"]
 script = ExtResource("1_h35ck")
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Background" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+modulate = Color(0.0509804, 0.0588235, 0.0823529, 1)
+
+[node name="FogOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.109804, 0.0588235, 0.180392, 0.18)
+
+[node name="GlowLeft" type="ColorRect" parent="."]
+anchors_preset = 3
+anchor_bottom = 1.0
+offset_right = 220.0
+grow_vertical = 2
+color = Color(0.160784, 0.509804, 0.639216, 0.12)
+
+[node name="GlowRight" type="ColorRect" parent="."]
+anchors_preset = 7
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -240.0
+grow_horizontal = 0
+grow_vertical = 2
+color = Color(0.403922, 0.172549, 0.658824, 0.14)
+
+[node name="CenterPanel" type="PanelContainer" parent="."]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -260.0
-offset_top = -280.0
-offset_right = 260.0
-offset_bottom = 280.0
+offset_left = -320.0
+offset_top = -270.0
+offset_right = 320.0
+offset_bottom = 270.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
-layout_mode = 0
+[node name="MainMargin" type="MarginContainer" parent="CenterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="RootVBox" type="VBoxContainer" parent="CenterPanel/MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleBlock" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="SettingsTitle" type="Label" parent="CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "SETTINGS"
+
+[node name="Subtitle" type="Label" parent="CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.701961, 0.709804, 0.811765, 0.78)
+text = "Tune audio, controls, and system preferences"
+
+[node name="CloseButton" type="Button" parent="CenterPanel/MainMargin/RootVBox/Header"]
+custom_minimum_size = Vector2(52, 46)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_close")
+theme_override_styles/hover = SubResource("StyleBoxFlat_close_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_close_pressed")
+text = "✕"
+
+[node name="Tabs" type="TabBar" parent="CenterPanel/MainMargin/RootVBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+current_tab = 0
+theme_override_colors/font_selected_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_colors/font_unselected_color = Color(0.698039, 0.72549, 0.909804, 0.65)
+theme_override_colors/font_hovered_color = Color(0.811765, 0.529412, 1, 1)
+theme_override_styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
+theme_override_styles/tab_unselected = SubResource("StyleBoxFlat_tab")
+theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_hover")
+
+[node name="ContentContainer" type="StackContainer" parent="CenterPanel/MainMargin/RootVBox"]
+custom_minimum_size = Vector2(0, 320)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AudioPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
+layout_mode = 2
+
+[node name="AudioContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage"]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="MusicCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+mouse_filter = 1
+
+[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin"]
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SettingsTitle" type="Label" parent="Panel/VBoxContainer"]
+[node name="MusicLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "settings"
-horizontal_alignment = 1
-
-[node name="MusicLabel" type="Label" parent="Panel/VBoxContainer"]
-layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
+theme_override_font_sizes/font_size = 20
 text = "music_volume"
 
-[node name="MusicSlider" type="HSlider" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 30)
+[node name="MusicDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
+text = "Control the intensity of the soundtrack"
 
-[node name="SFXLabel" type="Label" parent="Panel/VBoxContainer"]
+[node name="MusicControlRow" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MusicSlider" type="HSlider" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+modulate = Color(0.376471, 0.941176, 1, 1)
+
+[node name="MusicValue" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
+custom_minimum_size = Vector2(68, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "70%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="SFXCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_alt")
+mouse_filter = 1
+
+[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SFXLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
+theme_override_font_sizes/font_size = 20
 text = "sfx_volume"
 
-[node name="SFXSlider" type="HSlider" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 30)
+[node name="SFXDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
+text = "Adjust taps, pickups, and UI feedback"
+
+[node name="SFXControlRow" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SFXSlider" type="HSlider" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+modulate = Color(0.811765, 0.529412, 1, 1)
+
+[node name="SFXValue" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
+custom_minimum_size = Vector2(68, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "80%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="GameplayPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
 layout_mode = 2
 
-[node name="LanguageLabel" type="Label" parent="Panel/VBoxContainer"]
-layout_mode = 2
-text = "language"
+[node name="GameplayContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
 
-[node name="LanguageSelector" type="OptionButton" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 40)
+[node name="ControlCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent"]
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+mouse_filter = 1
 
-[node name="ControlLabel" type="Label" parent="Panel/VBoxContainer"]
+[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard"]
 layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ControlLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
+theme_override_font_sizes/font_size = 20
 text = "control"
 
-[node name="ControlSelector" type="OptionButton" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 40)
+[node name="ControlDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
+text = "Pick how players interact on mobile and desktop"
+
+[node name="ControlSelector" type="OptionButton" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_option")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_pressed")
+text = "Select"
+
+[node name="SystemPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
 layout_mode = 2
 
-[node name="BackButton" type="Button" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 50)
+[node name="SystemContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="LanguageCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent"]
 layout_mode = 2
-text = "back"
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_alt")
+mouse_filter = 1
+
+[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LanguageLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "language"
+
+[node name="LanguageDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
+text = "Switch interface language instantly"
+
+[node name="LanguageSelector" type="OptionButton" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_option_alt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_option_alt_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_option_alt_pressed")
+text = "Select"
+
+[node name="BottomBar" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="ResetButton" type="Button" parent="CenterPanel/MainMargin/RootVBox/BottomBar"]
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.690196, 0.72549, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_reset")
+theme_override_styles/hover = SubResource("StyleBoxFlat_reset_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_reset_pressed")
+text = "RESET SETTINGS"
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
 
 [node name="ButtonSFX" type="AudioStreamPlayer" parent="."]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.376471, 0.941176, 1, 0.85)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 18
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.376471, 0.941176, 1, 0.75)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.0352941, 0.317647, 0.431373, 0.35)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_alt"]
+bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.811765, 0.529412, 1, 0.78)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0.309804, 0.121569, 0.466667, 0.3)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab"]
+bg_color = Color(0.0705882, 0.0862745, 0.129412, 0.95)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+bg_color = Color(0.0823529, 0.14902, 0.219608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.85)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_hover"]
+bg_color = Color(0.137255, 0.0862745, 0.203922, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.811765, 0.529412, 1, 0.85)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option"]
+bg_color = Color(0.0666667, 0.0941176, 0.145098, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_hover"]
+bg_color = Color(0.0901961, 0.141176, 0.207843, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_pressed"]
+bg_color = Color(0.054902, 0.0823529, 0.12549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt"]
+bg_color = Color(0.101961, 0.0823529, 0.14902, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.811765, 0.529412, 1, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt_hover"]
+bg_color = Color(0.145098, 0.101961, 0.203922, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.811765, 0.529412, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_option_alt_pressed"]
+bg_color = Color(0.0901961, 0.0705882, 0.129412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.811765, 0.529412, 1, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close"]
+bg_color = Color(0.0705882, 0.0862745, 0.129412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_hover"]
+bg_color = Color(0.0823529, 0.14902, 0.219608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_pressed"]
+bg_color = Color(0.054902, 0.0823529, 0.12549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset"]
+bg_color = Color(0.141176, 0.0588235, 0.0862745, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.321569, 0.447059, 0.85)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset_hover"]
+bg_color = Color(0.219608, 0.0823529, 0.121569, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.321569, 0.447059, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_reset_pressed"]
+bg_color = Color(0.101961, 0.0470588, 0.0627451, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.321569, 0.447059, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
