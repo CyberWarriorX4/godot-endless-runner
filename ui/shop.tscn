@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/shop.gd" id="1"]
 
 [node name="Shop" type="Control"]
-custom_minimum_size = Vector2(720, 520)
+custom_minimum_size = Vector2(760, 560)
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,6 +12,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
+
 [node name="RootMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -19,20 +28,42 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
 [node name="Content" type="VBoxContainer" parent="RootMargin"]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="RootMargin/Content"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BalanceLabel" type="Label" parent="RootMargin/Content"]
-unique_name_in_owner = true
+[node name="Title" type="Label" parent="RootMargin/Content/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "SHOP"
+
+[node name="BalanceLabel" type="Label" parent="RootMargin/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
+theme_override_font_sizes/font_size = 24
 text = "COIN: 0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="RootMargin/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+text = "X"
 
 [node name="EconomyLabel" type="Label" parent="RootMargin/Content"]
 unique_name_in_owner = true
@@ -40,49 +71,74 @@ layout_mode = 2
 autowrap_mode = 3
 text = "Economy summary"
 
-[node name="ActionRow" type="HBoxContainer" parent="RootMargin/Content"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="DailyButton" type="Button" parent="RootMargin/Content/ActionRow"]
+[node name="Tabs" type="TabBar" parent="RootMargin/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+current_tab = 0
+tab_count = 4
+tab_0/title = "Instant Use"
+tab_1/title = "Upgrade"
+tab_2/title = "Utility"
+tab_3/title = "Currency"
+
+[node name="ContentContainer" type="StackContainer" parent="RootMargin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ItemsPage" type="ScrollContainer" parent="RootMargin/Content/ContentContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ItemGrid" type="GridContainer" parent="RootMargin/Content/ContentContainer/ItemsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="TopUpPage" type="ScrollContainer" parent="RootMargin/Content/ContentContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TopUpList" type="VBoxContainer" parent="RootMargin/Content/ContentContainer/TopUpPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="BottomRow" type="HBoxContainer" parent="RootMargin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DailyRewardPanel" type="PanelContainer" parent="RootMargin/Content/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DailyMargin" type="MarginContainer" parent="RootMargin/Content/BottomRow/DailyRewardPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="DailyButton" type="Button" parent="RootMargin/Content/BottomRow/DailyRewardPanel/DailyMargin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
 text = "Claim Daily"
 
-[node name="MessageLabel" type="Label" parent="RootMargin/Content/ActionRow"]
+[node name="MessageLabel" type="Label" parent="RootMargin/Content/BottomRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 text = "1 currency = core monetization loop"
+vertical_alignment = 1
 
-[node name="TopUpHeader" type="Label" parent="RootMargin/Content"]
-layout_mode = 2
-text = "Coin Shop"
-
-[node name="TopUpList" type="VBoxContainer" parent="RootMargin/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="ShopTabs" type="TabBar" parent="RootMargin/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-current_tab = 0
-tab_count = 3
-tab_0/title = "Instant Use"
-tab_1/title = "Upgrade"
-tab_2/title = "Utility"
-
-[node name="ScrollContainer" type="ScrollContainer" parent="RootMargin/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="ItemList" type="VBoxContainer" parent="RootMargin/Content/ScrollContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[connection signal="pressed" from="RootMargin/Content/ActionRow/DailyButton" to="." method="_on_DailyButton_pressed"]
+[connection signal="pressed" from="RootMargin/Content/Header/CloseButton" to="." method="_on_close_pressed"]
+[connection signal="pressed" from="RootMargin/Content/BottomRow/DailyRewardPanel/DailyMargin/DailyButton" to="." method="_on_DailyButton_pressed"]
