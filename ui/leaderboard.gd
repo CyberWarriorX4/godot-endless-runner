@@ -241,7 +241,7 @@ func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.theme_override_constants.separation = 14
+	row.add_theme_constant_override("separation", 14)
 	panel.add_child(row)
 
 	var rank_label := Label.new()
