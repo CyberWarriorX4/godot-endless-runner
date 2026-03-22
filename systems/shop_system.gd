@@ -179,22 +179,6 @@ func get_shield_capacity() -> int:
 	return int(inventory["shield_slot"])
 
 
-func get_shop_summary() -> Dictionary:
-	return {
-		"avg_run_reward": 80,
-		"shield_price": get_price("shield"),
-		"slowmo_price": get_price("slowmo"),
-		"magnet_price": get_price("magnet"),
-		"ghost_price": get_price("ghost"),
-		"revive_1": get_revive_price(1),
-		"revive_2": get_revive_price(2),
-		"revive_3": get_revive_price(3),
-		"magnet_duration": get_magnet_duration(),
-		"shield_capacity": get_shield_capacity(),
-		"coin_gain_multiplier": get_coin_gain_multiplier(),
-	}
-
-
 func _load_state() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file == null:
