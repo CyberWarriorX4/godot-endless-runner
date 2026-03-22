@@ -12,7 +12,6 @@ const TAG_HOT := Color(1.0, 0.3, 0.3, 1.0)
 const TAG_NEW := Color(0.3, 0.7, 1.0, 1.0)
 
 @onready var balance_label: Label = %BalanceLabel
-@onready var economy_label: Label = %EconomyLabel
 @onready var message_label: Label = %MessageLabel
 @onready var daily_button: Button = %DailyButton
 @onready var top_up_list: VBoxContainer = %TopUpList
@@ -52,7 +51,6 @@ func _style_static_ui() -> void:
 	background.color = Color("0d0f15")
 	title_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	balance_label.add_theme_color_override("font_color", ACCENT_PURPLE)
-	economy_label.add_theme_color_override("font_color", Color(0.78, 0.86, 1.0, 0.92))
 	message_label.add_theme_color_override("font_color", Color(0.83, 0.88, 1.0, 0.95))
 
 	var reward_panel := get_node("RootMargin/Content/BottomRow/DailyRewardPanel") as PanelContainer
@@ -91,15 +89,6 @@ func _build_package_text(package_data: Dictionary) -> String:
 
 func _refresh_view(_value: Variant = null) -> void:
 	balance_label.text = "COIN: %d" % CurrencyManager.get_balance()
-	var summary: Dictionary = ShopSystem.get_shop_summary()
-	economy_label.text = "Run avg %d coin • Shield %d • Revive %d/%d/%d • Magnet %ss • Wallet loop optimized" % [
-		int(summary["avg_run_reward"]),
-		int(summary["shield_price"]),
-		int(summary["revive_1"]),
-		int(summary["revive_2"]),
-		int(summary["revive_3"]),
-		int(summary["magnet_duration"]),
-	]
 	if CurrencyManager.can_claim_daily_reward():
 		daily_button.text = "Claim Daily +%d" % CurrencyManager.DAILY_REWARD_AMOUNT
 	else:
@@ -405,7 +394,7 @@ func _on_buy_pressed(item_id: String) -> void:
 func _on_top_up_pressed(package_id: String) -> void:
 	var result: Dictionary = CurrencyManager.purchase_coin_package(package_id)
 	if not bool(result.get("success", false)):
-		message_label.text = str(result.get("message", "Top-up failed"))
+		message_label.text = str(result.get("message", "Pembelian gagal"))
 
 
 func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: int) -> void:
@@ -427,7 +416,7 @@ func _on_purchase_completed(item_id: String, price: int) -> void:
 
 
 func _on_purchase_failed(_item_id: String, reason: String) -> void:
-	message_label.text = "%s\nNot enough coin? Top-up tersedia." % reason
+	message_label.text = reason
 
 
 func _on_DailyButton_pressed() -> void:
