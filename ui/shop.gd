@@ -23,7 +23,7 @@ const BUY_POPUP_SCENE := preload("res://ui/buy_popup.tscn")
 @onready var close_button: Button = %CloseButton
 
 var pending_purchase_id: String = ""
-var _buy_popup: BuyPopup
+var _buy_popup = null
 
 
 func _ready() -> void:
@@ -422,7 +422,7 @@ func _ensure_buy_popup() -> void:
 	if is_instance_valid(_buy_popup):
 		return
 
-	_buy_popup = BUY_POPUP_SCENE.instantiate() as BuyPopup
+	_buy_popup = BUY_POPUP_SCENE.instantiate()
 	add_child(_buy_popup)
 	move_child(_buy_popup, get_child_count() - 1)
 	if not _buy_popup.purchase_confirmed.is_connected(_on_buy_popup_purchase_confirmed):
