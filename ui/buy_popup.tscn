@@ -22,7 +22,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-color = Color(0, 0, 0, 0.76)
+color = Color(0, 0, 0, 0.6)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -36,34 +36,38 @@ mouse_filter = 2
 [node name="DialogPanel" type="PopupPanel" parent="Center"]
 unique_name_in_owner = true
 initial_position = 1
+custom_minimum_size = Vector2(500, 400)
 size = Vector2i(560, 420)
 transparent_bg = true
 
-[node name="DialogMargin" type="MarginContainer" parent="Center/DialogPanel"]
+[node name="ContentPanel" type="PanelContainer" parent="Center/DialogPanel"]
+layout_mode = 2
+
+[node name="DialogMargin" type="MarginContainer" parent="Center/DialogPanel/ContentPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="DialogVBox" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin"]
+[node name="DialogVBox" type="VBoxContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+[node name="TitleLabel" type="Label" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Confirm Purchase"
 horizontal_alignment = 1
 
-[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 text = "Choose how to handle this purchase."
 
-[node name="PopupTabs" type="TabBar" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+[node name="PopupTabs" type="TabBar" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 tab_count = 4
@@ -72,17 +76,17 @@ tab_1/title = "Currency"
 tab_2/title = "Upgrade"
 tab_3/title = "Utility"
 
-[node name="PopupTabContent" type="TabContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+[node name="PopupTabContent" type="TabContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 tabs_visible = false
 current_tab = 0
 
-[node name="InstantUseTab" type="MarginContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent"]
+[node name="InstantUseTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
 layout_mode = 2
 
-[node name="InstantUseText" type="RichTextLabel" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent/InstantUseTab"]
+[node name="InstantUseText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/InstantUseTab"]
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
@@ -90,10 +94,10 @@ fit_content = true
 scroll_active = false
 text = "[b]Instant Use[/b]"
 
-[node name="CurrencyTab" type="MarginContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent"]
+[node name="CurrencyTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
 layout_mode = 2
 
-[node name="CurrencyText" type="RichTextLabel" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent/CurrencyTab"]
+[node name="CurrencyText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/CurrencyTab"]
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
@@ -101,10 +105,10 @@ fit_content = true
 scroll_active = false
 text = "[b]Currency[/b]"
 
-[node name="UpgradeTab" type="MarginContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent"]
+[node name="UpgradeTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
 layout_mode = 2
 
-[node name="UpgradeText" type="RichTextLabel" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent/UpgradeTab"]
+[node name="UpgradeText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/UpgradeTab"]
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
@@ -112,10 +116,10 @@ fit_content = true
 scroll_active = false
 text = "[b]Upgrade[/b]"
 
-[node name="UtilityTab" type="MarginContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent"]
+[node name="UtilityTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
 layout_mode = 2
 
-[node name="UtilityText" type="RichTextLabel" parent="Center/DialogPanel/DialogMargin/DialogVBox/PopupTabContent/UtilityTab"]
+[node name="UtilityText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/UtilityTab"]
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
@@ -123,18 +127,18 @@ fit_content = true
 scroll_active = false
 text = "[b]Utility[/b]"
 
-[node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+[node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 2
 
-[node name="CancelButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/Buttons"]
+[node name="CancelButton" type="Button" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
 text = "Cancel"
 
-[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/Buttons"]
+[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 44)
 layout_mode = 2

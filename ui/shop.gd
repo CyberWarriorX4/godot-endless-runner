@@ -407,9 +407,9 @@ func _on_tab_changed(tab: int) -> void:
 
 func _on_buy_pressed(item_id: String) -> void:
 	pending_purchase_id = item_id
-	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
 	_ensure_buy_popup()
-	_buy_popup.open_for_item(item_id, int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB)))
+	await get_tree().process_frame
+	_buy_popup.open_popup(item_id)
 
 
 func _on_top_up_pressed(package_id: String) -> void:
@@ -423,8 +423,7 @@ func _ensure_buy_popup() -> void:
 		return
 
 	_buy_popup = BUY_POPUP_SCENE.instantiate()
-	add_child(_buy_popup)
-	move_child(_buy_popup, get_child_count() - 1)
+	get_tree().current_scene.add_child(_buy_popup)
 	if not _buy_popup.purchase_confirmed.is_connected(_on_buy_popup_purchase_confirmed):
 		_buy_popup.purchase_confirmed.connect(_on_buy_popup_purchase_confirmed)
 	if not _buy_popup.popup_closed.is_connected(_on_buy_popup_closed):

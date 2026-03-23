@@ -80,6 +80,10 @@ func _ready() -> void:
 	_load_state()
 
 
+
+func get_item(item_id: String) -> Dictionary:
+	return catalog.get(item_id, {}).duplicate(true)
+
 func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	for item_id: String in catalog.keys():
