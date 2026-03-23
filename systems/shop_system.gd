@@ -132,6 +132,7 @@ func get_max_level(item_id: String) -> int:
 
 
 func buy_item(item_id: String) -> bool:
+	print("BUYING:", item_id)
 	if not catalog.has(item_id):
 		purchase_failed.emit(item_id, "Item not found")
 		return false

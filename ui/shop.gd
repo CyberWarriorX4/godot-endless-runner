@@ -446,7 +446,10 @@ func _clear_pending_purchase() -> void:
 
 
 func _on_buy_popup_purchase_confirmed(item_id: String) -> void:
+	print("BUY CONFIRMED:", item_id)
 	ShopSystem.buy_item(item_id)
+	await get_tree().process_frame
+	_refresh_view()
 
 
 func _on_buy_popup_closed() -> void:
