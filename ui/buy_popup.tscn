@@ -35,7 +35,7 @@ mouse_filter = 2
 
 [node name="DialogPanel" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 420)
+custom_minimum_size = Vector2(560, 260)
 layout_mode = 2
 
 [node name="ContentPanel" type="PanelContainer" parent="Center/DialogPanel"]
@@ -63,67 +63,8 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
-text = "Choose how to handle this purchase."
-
-[node name="PopupTabs" type="TabBar" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-tab_count = 4
-tab_0/title = "Instant Use"
-tab_1/title = "Currency"
-tab_2/title = "Upgrade"
-tab_3/title = "Utility"
-
-[node name="PopupTabContent" type="TabContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
-unique_name_in_owner = true
-layout_mode = 2
 size_flags_vertical = 3
-tabs_visible = false
-current_tab = 0
-
-[node name="InstantUseTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
-layout_mode = 2
-
-[node name="InstantUseText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/InstantUseTab"]
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-text = "[b]Instant Use[/b]"
-
-[node name="CurrencyTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
-layout_mode = 2
-
-[node name="CurrencyText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/CurrencyTab"]
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-text = "[b]Currency[/b]"
-
-[node name="UpgradeTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
-layout_mode = 2
-
-[node name="UpgradeText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/UpgradeTab"]
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-text = "[b]Upgrade[/b]"
-
-[node name="UtilityTab" type="MarginContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent"]
-layout_mode = 2
-
-[node name="UtilityText" type="RichTextLabel" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/PopupTabContent/UtilityTab"]
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-text = "[b]Utility[/b]"
+text = ""
 
 [node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
 layout_mode = 2
