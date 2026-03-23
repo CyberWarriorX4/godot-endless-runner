@@ -33,12 +33,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="DialogPanel" type="PopupPanel" parent="Center"]
+[node name="DialogPanel" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-initial_position = 1
-min_size = Vector2i(500, 400)
-size = Vector2i(560, 420)
-transparent_bg = true
+custom_minimum_size = Vector2(560, 420)
+layout_mode = 2
 
 [node name="ContentPanel" type="PanelContainer" parent="Center/DialogPanel"]
 layout_mode = 2

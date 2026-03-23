@@ -23,7 +23,7 @@ const PANEL_BORDER := Color(0.812, 0.529, 1.0, 1.0)
 const ACCENT_CYAN := Color(0.376, 0.941, 1.0, 1.0)
 
 @onready var overlay: ColorRect = %Overlay
-@onready var dialog_panel: PopupPanel = %DialogPanel
+@onready var dialog_panel: PanelContainer = %DialogPanel
 @onready var title_label: Label = %TitleLabel
 @onready var description_label: Label = %DescriptionLabel
 @onready var tab_bar: TabBar = %PopupTabs
@@ -42,9 +42,9 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = OVERLAY_COLOR
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	dialog_panel.min_size = Vector2i(500, 400)
-	dialog_panel.size = Vector2i(560, 420)
-	dialog_panel.transparent_bg = true
+	dialog_panel.custom_minimum_size = Vector2(560, 420)
+	dialog_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	dialog_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dialog_panel.add_theme_stylebox_override("panel", _create_panel_style())
 	title_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	title_label.add_theme_font_size_override("font_size", 28)
@@ -63,20 +63,25 @@ func _ready() -> void:
 		confirm_button.pressed.connect(_on_confirm_pressed)
 	if not cancel_button.pressed.is_connected(_on_cancel_pressed):
 		cancel_button.pressed.connect(_on_cancel_pressed)
-	if not dialog_panel.popup_hide.is_connected(_on_dialog_hidden):
-		dialog_panel.popup_hide.connect(_on_dialog_hidden)
 
 	_reset_state()
+	dialog_panel.visible = false
 
 
 func open_popup(item_id: String) -> void:
+	if not is_inside_tree():
+		await tree_entered
+
 	visible = false
-	modulate.a = 1.0
+	dialog_panel.visible = false
+	modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_reset_state()
 	_set_item_data(item_id)
 	await get_tree().process_frame
+	await get_tree().process_frame
 	visible = true
-	dialog_panel.popup_centered()
-	grab_focus()
+	dialog_panel.visible = true
+	confirm_button.grab_focus()
 
 
 func open_for_item(item_id: String, shop_tab_index: int) -> void:
@@ -85,12 +90,13 @@ func open_for_item(item_id: String, shop_tab_index: int) -> void:
 
 
 func close_popup() -> void:
-	if dialog_panel.visible:
-		dialog_panel.hide()
-	else:
-		visible = false
-		_reset_state()
-		popup_closed.emit()
+	if not visible and not dialog_panel.visible:
+		return
+
+	dialog_panel.visible = false
+	visible = false
+	_reset_state()
+	popup_closed.emit()
 
 
 func _reset_state() -> void:
@@ -158,12 +164,6 @@ func _on_confirm_pressed() -> void:
 
 func _on_cancel_pressed() -> void:
 	close_popup()
-
-
-func _on_dialog_hidden() -> void:
-	visible = false
-	_reset_state()
-	popup_closed.emit()
 
 
 func _gui_input(event: InputEvent) -> void:
