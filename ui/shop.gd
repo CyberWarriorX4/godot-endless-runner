@@ -496,7 +496,7 @@ func _on_daily_reward_claimed(amount: int) -> void:
 
 
 func _on_purchase_completed(item_id: String, _price: int) -> void:
-	var item_data := ShopSystem.catalog.get(item_id, {})
+	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
 	_show_result_popup("Success", "Purchased %s" % str(item_data.get("name", item_id.capitalize())))
 	_refresh_view()
 	_clear_pending_purchase()
