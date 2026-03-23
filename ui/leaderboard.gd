@@ -5,6 +5,30 @@ const MAX_ENTRIES := 10
 const DEFAULT_PLAYER_NAME := "Player"
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAMEPLAY_SCENE := "res://gameplay.tscn"
+const TOP_RANK_REWARDS := {
+	1: 1200,
+	2: 900,
+	3: 700,
+	4: 550,
+	5: 450,
+	6: 350,
+	7: 275,
+	8: 220,
+	9: 180,
+	10: 150,
+}
+const LEGACY_FAKE_NAMES := {
+	"shadowx": true,
+	"neonrunner": true,
+	"void99": true,
+	"blazefury": true,
+	"cyberace": true,
+	"ghostdash": true,
+	"pixelnova": true,
+	"speedvibe": true,
+	"turborider": true,
+	"zenithloop": true,
+}
 
 @onready var title_label: Label = get_node_or_null("RootMargin/MainVBox/Header/Title")
 @onready var back_button: Button = get_node_or_null("RootMargin/MainVBox/Header/BackButton")
@@ -17,6 +41,7 @@ const GAMEPLAY_SCENE := "res://gameplay.tscn"
 var _button_tweens: Dictionary = {}
 var _last_saved_score: int = -1
 var _last_player_rank: int = -1
+var _last_rank_reward: int = 0
 var _current_entries: Array[Dictionary] = []
 
 
@@ -30,7 +55,7 @@ func _ready() -> void:
 	_refresh_view()
 
 
-func save_score(score: int, player_name: String = DEFAULT_PLAYER_NAME) -> void:
+func save_score(score: int, player_name: String = DEFAULT_PLAYER_NAME) -> Dictionary:
 	var entries := _load_entries()
 	entries.append({
 		"name": player_name,
@@ -42,8 +67,14 @@ func save_score(score: int, player_name: String = DEFAULT_PLAYER_NAME) -> void:
 	_store_entries(entries)
 	_last_saved_score = maxi(0, score)
 	_last_player_rank = _find_player_rank(entries)
+	_last_rank_reward = get_reward_for_rank(_last_player_rank)
 	_current_entries = entries
 	_refresh_view()
+	return {
+		"rank": _last_player_rank,
+		"reward": _last_rank_reward,
+		"score": _last_saved_score,
+	}
 
 
 func get_leaderboard() -> Array[Dictionary]:
@@ -51,7 +82,23 @@ func get_leaderboard() -> Array[Dictionary]:
 	_current_entries = entries
 	if _last_player_rank == -1:
 		_last_player_rank = _find_player_rank(entries)
+		_last_rank_reward = get_reward_for_rank(_last_player_rank)
 	return entries
+
+
+func get_reward_for_rank(rank: int) -> int:
+	return int(TOP_RANK_REWARDS.get(rank, 0))
+
+
+func get_top_rank_rewards() -> Dictionary:
+	return TOP_RANK_REWARDS.duplicate(true)
+
+
+func format_rank_reward_summary() -> String:
+	var lines: Array[String] = []
+	for rank in range(1, MAX_ENTRIES + 1):
+		lines.append("#%d +%d coin" % [rank, get_reward_for_rank(rank)])
+	return " | ".join(lines)
 
 
 func _load_entries() -> Array[Dictionary]:
@@ -81,6 +128,8 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var player_found := false
 	for entry in entries:
 		var clean := _sanitize_entry(entry)
+		if _should_skip_entry(clean):
+			continue
 		if bool(clean.get("is_player", false)):
 			if player_found:
 				clean["is_player"] = false
@@ -102,6 +151,13 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 			entry["is_player"] = false
 
 	return sanitized
+
+
+func _should_skip_entry(entry: Dictionary) -> bool:
+	var normalized_name := str(entry.get("name", DEFAULT_PLAYER_NAME)).to_lower()
+	var is_player_entry := bool(entry.get("is_player", false))
+	var has_legacy_timestamp := int(entry.get("timestamp", 0)) <= 0
+	return not is_player_entry and LEGACY_FAKE_NAMES.has(normalized_name) and has_legacy_timestamp
 
 
 func _sanitize_entry(entry: Dictionary) -> Dictionary:
@@ -155,7 +211,10 @@ func _refresh_view() -> void:
 	if best_score_label:
 		best_score_label.text = str(best_score)
 	if best_rank_label:
-		best_rank_label.text = ("Rank #%d" % _last_player_rank) if _last_player_rank > 0 else "No player score yet"
+		if _last_player_rank > 0:
+			best_rank_label.text = "Rank #%d • Reward +%d coin" % [_last_player_rank, _last_rank_reward]
+		else:
+			best_rank_label.text = "No player score yet • Top 10 rewards ready"
 
 	if scroll_container:
 		var tween := create_tween()
@@ -166,7 +225,7 @@ func _refresh_view() -> void:
 
 func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 72)
+	panel.custom_minimum_size = Vector2(0, 84)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -211,11 +270,16 @@ func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 
 	panel.add_theme_stylebox_override("panel", style)
 
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 6)
 	panel.add_child(row)
+
+	var top_row := HBoxContainer.new()
+	top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_row.add_theme_constant_override("separation", 14)
+	row.add_child(top_row)
 
 	var rank_label := Label.new()
 	rank_label.custom_minimum_size = Vector2(82, 0)
@@ -223,7 +287,7 @@ func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 	rank_label.text = "👑 #1" if rank == 1 else "#%d" % rank
 	rank_label.modulate = rank_color
 	rank_label.add_theme_font_size_override("font_size", 24 if rank <= 3 else 20)
-	row.add_child(rank_label)
+	top_row.add_child(rank_label)
 
 	var name_label := Label.new()
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -232,18 +296,25 @@ func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 		name_label.text += "  [YOU]"
 	name_label.add_theme_font_size_override("font_size", 24 if rank <= 3 else 20)
 	name_label.modulate = Color("#a6f7ff") if bool(entry.get("is_player", false)) else Color("#f3f7ff")
-	row.add_child(name_label)
+	top_row.add_child(name_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
+	top_row.add_child(spacer)
 
 	var score_label := Label.new()
 	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_label.text = str(int(entry.get("score", 0)))
 	score_label.add_theme_font_size_override("font_size", 24 if rank <= 3 else 20)
 	score_label.modulate = Color("#39f3ff") if bool(entry.get("is_player", false)) else Color("#d9e3ff")
-	row.add_child(score_label)
+	top_row.add_child(score_label)
+
+	var reward_label := Label.new()
+	reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	reward_label.text = "+%d coin reward" % get_reward_for_rank(rank)
+	reward_label.add_theme_font_size_override("font_size", 16)
+	reward_label.modulate = Color("#7af6aa") if rank <= MAX_ENTRIES else Color("#8aa0b8")
+	row.add_child(reward_label)
 
 	return panel
 
@@ -260,49 +331,26 @@ func _setup_button_feedback(button: Button) -> void:
 		button.mouse_entered.connect(_on_button_hovered.bind(button))
 	if not button.mouse_exited.is_connected(_on_button_unhovered.bind(button)):
 		button.mouse_exited.connect(_on_button_unhovered.bind(button))
-	if not button.button_down.is_connected(_on_button_pressed_visual.bind(button)):
-		button.button_down.connect(_on_button_pressed_visual.bind(button))
-	if not button.button_up.is_connected(_on_button_released_visual.bind(button)):
-		button.button_up.connect(_on_button_released_visual.bind(button))
-
-
-func _animate_button(button: Button, target_scale: Vector2, target_color: Color, duration: float, bounce: bool = false) -> void:
-	if _button_tweens.has(button) and is_instance_valid(_button_tweens[button]):
-		_button_tweens[button].kill()
-
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_BACK if bounce else Tween.TRANS_SINE)
-	tween.set_ease(Tween.EASE_OUT)
-	tween.tween_property(button, "scale", target_scale, duration)
-	tween.parallel().tween_property(button, "modulate", target_color, duration)
-	_button_tweens[button] = tween
 
 
 func _on_button_hovered(button: Button) -> void:
-	_animate_button(button, Vector2.ONE * 1.05, Color(0.86, 0.98, 1.0, 1.0), 0.12)
+	if button == null:
+		return
+	if _button_tweens.has(button):
+		_button_tweens[button].kill()
+	var tween := create_tween()
+	_button_tweens[button] = tween
+	tween.tween_property(button, "scale", Vector2.ONE * 1.03, 0.12)
 
 
 func _on_button_unhovered(button: Button) -> void:
-	_animate_button(button, Vector2.ONE, Color.WHITE, 0.12)
-
-
-func _on_button_pressed_visual(button: Button) -> void:
-	_animate_button(button, Vector2.ONE * 0.94, Color(0.74, 0.88, 1.0, 1.0), 0.06)
-
-
-func _on_button_released_visual(button: Button) -> void:
-	var target_scale := Vector2.ONE * (1.05 if _is_pointer_over_button(button) else 1.0)
-	var target_color := Color(0.86, 0.98, 1.0, 1.0) if _is_pointer_over_button(button) else Color.WHITE
-	_animate_button(button, target_scale, target_color, 0.16, true)
-
-
-func _is_pointer_over_button(button: Button) -> bool:
-	if button == null or not is_instance_valid(button) or not button.is_inside_tree():
-		return false
-	var viewport := button.get_viewport()
-	if viewport == null:
-		return false
-	return button.get_global_rect().has_point(viewport.get_mouse_position())
+	if button == null:
+		return
+	if _button_tweens.has(button):
+		_button_tweens[button].kill()
+	var tween := create_tween()
+	_button_tweens[button] = tween
+	tween.tween_property(button, "scale", Vector2.ONE, 0.12)
 
 
 func _on_back_pressed() -> void:
