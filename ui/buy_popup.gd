@@ -42,7 +42,7 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = OVERLAY_COLOR
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	dialog_panel.custom_minimum_size = Vector2(500, 400)
+	dialog_panel.min_size = Vector2i(500, 400)
 	dialog_panel.size = Vector2i(560, 420)
 	dialog_panel.transparent_bg = true
 	dialog_panel.add_theme_stylebox_override("panel", _create_panel_style())
