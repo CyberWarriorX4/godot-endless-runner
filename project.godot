@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 TranslationManager="*res://systems/TranslationManager.gd"
 CurrencyManager="*res://systems/currency_manager.gd"
 ShopSystem="*res://systems/shop_system.gd"
+PlayerProfile="*res://systems/player_profile.gd"
 Leaderboard="*res://ui/leaderboard.gd"
 
 [input]

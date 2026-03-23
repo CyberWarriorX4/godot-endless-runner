@@ -591,6 +591,51 @@ theme_override_styles/hover = SubResource("sb_11")
 theme_override_styles/pressed = SubResource("sb_12")
 theme_override_styles/normal = SubResource("sb_10")
 
+
+[node name="PlayerNameCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("sb_2")
+mouse_filter = 1
+
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PlayerNameLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "Player Name"
+
+[node name="PlayerNameDescription" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
+text = "Nama yang tampil di leaderboard dan bisa diubah kapan saja."
+autowrap_mode = 3
+
+[node name="PlayerNameRow" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayerNameInput" type="LineEdit" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+placeholder_text = "Masukkan nama pemain"
+clear_button_enabled = true
+
+[node name="PlayerNameFeedback" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 0.92)
+text = "Isi nama 1-18 karakter."
+autowrap_mode = 3
+
 [node name="BottomBar" type="HBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox"]
 layout_mode = 2
 alignment = 2

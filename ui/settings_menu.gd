@@ -28,11 +28,15 @@ const LANGUAGE_NAMES: PackedStringArray = [
 @onready var music_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicLabel")
 @onready var sfx_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXLabel")
 @onready var language_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageLabel")
+@onready var player_name_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameLabel")
+@onready var player_name_description: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameDescription")
+@onready var player_name_feedback: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameRow/PlayerNameFeedback")
 @onready var control_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlLabel")
 
 @onready var music_slider: HSlider = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicSlider")
 @onready var sfx_slider: HSlider = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXSlider")
 @onready var language_selector: OptionButton = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageSelector")
+@onready var player_name_input: LineEdit = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard/CardMargin/CardVBox/PlayerNameRow/PlayerNameInput")
 @onready var control_selector: OptionButton = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlSelector")
 @onready var back_button: Button = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/BottomBar/ResetButton")
 @onready var close_button: Button = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/Header/CloseButton")
@@ -50,6 +54,7 @@ const LANGUAGE_NAMES: PackedStringArray = [
 @onready var sfx_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard")
 @onready var control_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard")
 @onready var language_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard")
+@onready var player_name_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/PlayerNameCard")
 
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
 @onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
@@ -65,6 +70,7 @@ func _ready() -> void:
 	TranslationManager.apply_saved_language()
 
 	_setup_sliders()
+	_setup_player_name_input()
 	_setup_selectors()
 	_setup_tabs()
 	_load_settings()
@@ -94,6 +100,11 @@ func _setup_sliders() -> void:
 		sfx_slider.min_value = 0.0
 		sfx_slider.max_value = 1.0
 		sfx_slider.step = 0.01
+
+
+func _setup_player_name_input() -> void:
+	if player_name_input:
+		player_name_input.max_length = PlayerProfile.MAX_NAME_LENGTH
 
 
 func _setup_selectors() -> void:
@@ -136,6 +147,10 @@ func _connect_signals() -> void:
 		close_button.pressed.connect(_on_close_button_pressed)
 	if tabs and not tabs.tab_changed.is_connected(_on_tab_changed):
 		tabs.tab_changed.connect(_on_tab_changed)
+	if player_name_input and not player_name_input.text_changed.is_connected(_on_player_name_input_changed):
+		player_name_input.text_changed.connect(_on_player_name_input_changed)
+	if player_name_input and not player_name_input.text_submitted.is_connected(_on_player_name_input_submitted):
+		player_name_input.text_submitted.connect(_on_player_name_input_submitted)
 
 
 func _setup_feedback() -> void:
@@ -145,10 +160,10 @@ func _setup_feedback() -> void:
 	for slider: Range in [music_slider, sfx_slider]:
 		_setup_hover_feedback(slider)
 
-	for selector: Control in [language_selector, control_selector]:
+	for selector: Control in [language_selector, control_selector, player_name_input]:
 		_setup_hover_feedback(selector)
 
-	for card: PanelContainer in [music_card, sfx_card, control_card, language_card]:
+	for card: PanelContainer in [music_card, sfx_card, control_card, language_card, player_name_card]:
 		_setup_card_feedback(card)
 
 
@@ -170,11 +185,13 @@ func _load_settings() -> void:
 	_update_value_label(sfx_value_label, sfx_value)
 	_set_language_by_locale(language)
 	_set_control_by_id(control)
+	_sync_player_name_input()
 
 	_apply_music_volume(clampf(music_value, 0.0, 1.0))
 	_apply_sfx_volume(clampf(sfx_value, 0.0, 1.0))
 	_update_selector_visual(language_selector)
 	_update_selector_visual(control_selector)
+	_update_player_name_feedback(false)
 
 
 func _set_default_settings() -> void:
@@ -214,6 +231,10 @@ func _apply_translations() -> void:
 		sfx_label.text = _tr("sfx_volume")
 	if language_label:
 		language_label.text = _tr("language")
+	if player_name_label:
+		player_name_label.text = "Player Name"
+	if player_name_description:
+		player_name_description.text = "Nama yang tampil di leaderboard dan bisa diubah kapan saja."
 	if control_label:
 		control_label.text = _tr("control")
 	if back_button:
@@ -234,6 +255,7 @@ func _apply_translations() -> void:
 
 	_update_selector_visual(language_selector)
 	_update_selector_visual(control_selector)
+	_update_player_name_feedback(false)
 
 
 func _apply_music_volume(value: float) -> void:
@@ -291,7 +313,7 @@ func _set_card_state(card: PanelContainer, is_active: bool, is_hovered: bool = f
 func _is_card_active(card: PanelContainer) -> bool:
 	return (card == music_card or card == sfx_card) and _active_tab == 0 \
 		or card == control_card and _active_tab == 1 \
-		or card == language_card and _active_tab == 2
+		or (card == language_card or card == player_name_card) and _active_tab == 2
 
 
 func _apply_current_tab_visuals() -> void:
@@ -299,6 +321,7 @@ func _apply_current_tab_visuals() -> void:
 	_set_card_state(sfx_card, _is_card_active(sfx_card))
 	_set_card_state(control_card, _is_card_active(control_card))
 	_set_card_state(language_card, _is_card_active(language_card))
+	_set_card_state(player_name_card, _is_card_active(player_name_card))
 
 
 func _setup_button_feedback(button: Button) -> void:
@@ -342,6 +365,34 @@ func _animate_control_scale(control: Control, target_scale: Vector2, target_modu
 	_hover_tweens[control] = tween
 
 
+
+func _sync_player_name_input() -> void:
+	if player_name_input:
+		player_name_input.text = PlayerProfile.get_player_name()
+	_update_player_name_feedback(false)
+
+
+func _update_player_name_feedback(show_error: bool) -> void:
+	if not player_name_feedback:
+		return
+	var sanitized_name := PlayerProfile.sanitize_player_name(player_name_input.text if player_name_input else "")
+	if sanitized_name.is_empty():
+		player_name_feedback.text = "Nama pemain wajib diisi." if show_error else "Isi nama 1-%d karakter." % PlayerProfile.MAX_NAME_LENGTH
+		player_name_feedback.modulate = Color(1.0, 0.55, 0.64, 1.0) if show_error else Color(0.72, 0.78, 0.9, 0.92)
+	else:
+		player_name_feedback.text = "Leaderboard akan memakai nama: %s" % sanitized_name
+		player_name_feedback.modulate = Color(0.55, 1.0, 0.84, 1.0)
+
+
+func _save_player_name() -> void:
+	if not player_name_input:
+		return
+	if PlayerProfile.set_player_name(player_name_input.text):
+		_sync_player_name_input()
+		_play_button_sfx()
+	else:
+		_update_player_name_feedback(true)
+
 func _fade_in_panel() -> void:
 	if not center_panel:
 		return
@@ -380,6 +431,14 @@ func _on_language_selected(index: int) -> void:
 	_play_button_sfx()
 
 
+func _on_player_name_input_changed(_new_text: String) -> void:
+	_update_player_name_feedback(false)
+
+
+func _on_player_name_input_submitted(_new_text: String) -> void:
+	_save_player_name()
+
+
 func _on_control_selector_item_selected(index: int) -> void:
 	if index < 0 or index >= CONTROL_IDS.size():
 		return
@@ -391,7 +450,10 @@ func _on_control_selector_item_selected(index: int) -> void:
 
 
 func _on_back_button_pressed() -> void:
+	var current_player_name := PlayerProfile.get_player_name()
 	_set_default_settings()
+	if not current_player_name.is_empty():
+		PlayerProfile.set_player_name(current_player_name)
 	_load_settings()
 	TranslationManager.apply_saved_language()
 	_apply_translations()
@@ -399,6 +461,7 @@ func _on_back_button_pressed() -> void:
 
 
 func _on_close_button_pressed() -> void:
+	_save_player_name()
 	_play_button_sfx()
 	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
 

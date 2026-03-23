@@ -3,18 +3,6 @@ extends Control
 const SAVE_PATH := "user://leaderboard.save"
 const MAX_ENTRIES := 10
 const DEFAULT_PLAYER_NAME := "Player"
-const FAKE_NAMES := [
-	"ShadowX",
-	"NeonRunner",
-	"Void99",
-	"CircuitFang",
-	"NovaDrift",
-	"GlitchAce",
-	"PulseByte",
-	"ZeroRush",
-	"HexBolt",
-	"ChromeViper",
-]
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAMEPLAY_SCENE := "res://gameplay.tscn"
 
@@ -33,7 +21,6 @@ var _current_entries: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	_seed_fake_scores_if_needed()
 	_connect_button(back_button, _on_back_pressed)
 	_connect_button(play_again_button, _on_play_again_pressed)
 	_setup_button_feedback(back_button)
@@ -65,23 +52,6 @@ func get_leaderboard() -> Array[Dictionary]:
 	if _last_player_rank == -1:
 		_last_player_rank = _find_player_rank(entries)
 	return entries
-
-
-func _seed_fake_scores_if_needed() -> void:
-	var existing := _load_entries()
-	if not existing.is_empty():
-		return
-
-	var seeded: Array[Dictionary] = []
-	var base_score := 1750
-	for index in range(6):
-		seeded.append({
-			"name": FAKE_NAMES[index % FAKE_NAMES.size()],
-			"score": base_score - index * 180,
-			"is_player": false,
-			"timestamp": Time.get_unix_time_from_system() - (index * 60),
-		})
-	_store_entries(_prepare_entries(seeded))
 
 
 func _load_entries() -> Array[Dictionary]:
@@ -135,8 +105,11 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 
 
 func _sanitize_entry(entry: Dictionary) -> Dictionary:
+	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", DEFAULT_PLAYER_NAME)))
+	if sanitized_name.is_empty():
+		sanitized_name = DEFAULT_PLAYER_NAME
 	return {
-		"name": str(entry.get("name", DEFAULT_PLAYER_NAME)),
+		"name": sanitized_name,
 		"score": maxi(0, int(entry.get("score", 0))),
 		"is_player": bool(entry.get("is_player", false)),
 		"timestamp": int(entry.get("timestamp", 0)),
