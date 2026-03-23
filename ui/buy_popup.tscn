@@ -109,6 +109,31 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "0 COIN"
 
+[node name="QuantityRow" type="HBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MinusButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow/QuantityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 38)
+layout_mode = 2
+text = "-"
+
+[node name="QuantityLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow/QuantityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 38)
+layout_mode = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlusButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow/QuantityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 38)
+layout_mode = 2
+text = "+"
+
 [node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView"]
 layout_mode = 2
 theme_override_constants/separation = 12

@@ -455,9 +455,9 @@ func _clear_pending_purchase() -> void:
 	pending_purchase_id = ""
 
 
-func _on_buy_popup_purchase_confirmed(item_id: String) -> void:
-	print("BUY CONFIRMED:", item_id)
-	ShopSystem.buy_item(item_id)
+func _on_buy_popup_purchase_confirmed(item_id: String, quantity: int) -> void:
+	print("BUY CONFIRMED:", item_id, quantity)
+	ShopSystem.buy_item_bulk(item_id, quantity)
 	await get_tree().process_frame
 	_refresh_view()
 
@@ -484,9 +484,9 @@ func _on_daily_reward_claimed(amount: int) -> void:
 	_refresh_view()
 
 
-func _on_purchase_completed(item_id: String, _price: int) -> void:
+func _on_purchase_completed(item_id: String, _price: int, quantity: int) -> void:
 	_ensure_buy_popup()
-	_buy_popup.show_purchase_success(item_id, _price)
+	_buy_popup.show_purchase_success(item_id, _price, quantity)
 	_refresh_view()
 	_clear_pending_purchase()
 
