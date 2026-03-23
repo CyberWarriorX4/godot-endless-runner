@@ -121,6 +121,19 @@ func show_purchase_success(item_id: String, price: int) -> void:
 	done_button.grab_focus()
 
 
+func show_top_up_success(package_id: String, total_amount: int, bonus_amount: int, price_label: String, package_title: String) -> void:
+	if not is_inside_tree():
+		await tree_entered
+
+	_reset_state()
+	visible = true
+	dialog_panel.visible = true
+	_pending_item_id = package_id
+	_populate_top_up_success_state(package_id, total_amount, bonus_amount, price_label, package_title)
+	_show_success_view()
+	done_button.grab_focus()
+
+
 func close_popup() -> void:
 	if not visible and not dialog_panel.visible:
 		return
@@ -141,6 +154,10 @@ func _reset_state() -> void:
 	success_title_label.text = "Purchase Complete"
 	success_body_label.text = ""
 	success_tag_label.text = ""
+	success_icon.text = "✓"
+	done_button.text = "Awesome"
+	highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.1, 0.1, 0.18, 1.0), 20, 2, Color(0.32, 0.16, 0.48, 0.35)))
+	price_chip_panel.add_theme_stylebox_override("panel", _create_chip_style(PANEL_BORDER, Color(0.13, 0.11, 0.21, 1.0)))
 	_show_confirm_view()
 
 
@@ -188,6 +205,38 @@ func _populate_success_state(item_id: String, price: int) -> void:
 		_:
 			highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(PANEL_BORDER, SUCCESS_BG, 20, 2, Color(0.18, 0.2, 0.34, 0.3)))
 			price_chip_panel.add_theme_stylebox_override("panel", _create_chip_style(PANEL_BORDER, Color(0.13, 0.11, 0.21, 1.0)))
+
+
+func _populate_top_up_success_state(package_id: String, total_amount: int, bonus_amount: int, price_label: String, package_title: String) -> void:
+	var package_data := CurrencyManager.get_package_by_id(package_id)
+	var title := package_title if not package_title.is_empty() else str(package_data.get("title", package_id))
+	var base_amount := maxi(0, total_amount - bonus_amount)
+	var package_tag := str(package_data.get("tag", "Top Up Success"))
+	var body_lines := [
+		"Coins sudah masuk ke balance kamu.",
+		"",
+		"Base coin: +%d" % base_amount,
+	]
+
+	if bonus_amount > 0:
+		body_lines.append("Bonus first top-up: +%d" % bonus_amount)
+
+	body_lines.append("Total diterima: +%d coin" % total_amount)
+	body_lines.append("")
+	body_lines.append("Siap dipakai untuk beli item shop favorit kamu.")
+
+	title_label.text = "Top-Up Success"
+	subtitle_label.text = "Pembelian coin package berhasil diproses."
+	item_name_label.text = title
+	description_label.text = "Top up berhasil dan coin langsung ditambahkan ke akun."
+	success_title_label.text = "Coin Added Successfully"
+	success_body_label.text = "\n".join(body_lines)
+	success_tag_label.text = package_tag.to_upper()
+	price_chip_label.text = price_label if not price_label.is_empty() else "+%d COIN" % total_amount
+	success_icon.text = "◆"
+	done_button.text = "Claimed"
+	highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_CYAN, Color(0.07, 0.16, 0.2, 1.0), 20, 2, Color(0.08, 0.34, 0.42, 0.28)))
+	price_chip_panel.add_theme_stylebox_override("panel", _create_chip_style(ACCENT_CYAN, Color(0.07, 0.18, 0.24, 1.0)))
 
 
 func _get_success_highlight(item_id: String) -> String:

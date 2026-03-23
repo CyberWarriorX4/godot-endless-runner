@@ -468,10 +468,14 @@ func _on_buy_popup_closed() -> void:
 
 func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: int) -> void:
 	var package_data := CurrencyManager.get_package_by_id(package_id)
-	var text := "Received +%d coins" % total_amount
-	if bonus_amount > 0:
-		text += " (Bonus +%d)" % bonus_amount
-	_show_notice("Top-Up Success", "%s\n%s" % [str(package_data.get("title", package_id)), text])
+	_ensure_buy_popup()
+	_buy_popup.show_top_up_success(
+		package_id,
+		total_amount,
+		bonus_amount,
+		str(package_data.get("price_label", "")),
+		str(package_data.get("title", package_id))
+	)
 	_refresh_view()
 
 
