@@ -1,0 +1,152 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/buy_popup.gd" id="1"]
+
+[node name="BuyPopup" type="Control"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1")
+
+[node name="Overlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0.01, 0.02, 0.05, 0.78)
+
+[node name="Panel" type="PopupPanel" parent="."]
+unique_name_in_owner = true
+initial_position = 1
+size = Vector2i(720, 520)
+transparent_bg = true
+
+[node name="PanelMargin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="PanelVBox" type="VBoxContainer" parent="Panel/PanelMargin"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 420)
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Panel/PanelMargin/PanelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Confirm Purchase"
+horizontal_alignment = 1
+
+[node name="DescriptionLabel" type="Label" parent="Panel/PanelMargin/PanelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+text = ""
+horizontal_alignment = 1
+
+[node name="TypeTabs" type="TabBar" parent="Panel/PanelMargin/PanelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+current_tab = 0
+tab_count = 4
+tab_0/title = "Instant Use"
+tab_1/title = "Currency"
+tab_2/title = "Upgrade"
+tab_3/title = "Utility"
+
+[node name="ContentContainer" type="TabContainer" parent="Panel/PanelMargin/PanelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tabs_visible = false
+
+[node name="InstantPage" type="MarginContainer" parent="Panel/PanelMargin/PanelVBox/ContentContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="InstantLabel" type="Label" parent="Panel/PanelMargin/PanelVBox/ContentContainer/InstantPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+text = "Single-use items for the next run. Confirm to add this item to your inventory."
+vertical_alignment = 1
+
+[node name="CurrencyPage" type="MarginContainer" parent="Panel/PanelMargin/PanelVBox/ContentContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="CurrencyLabel" type="Label" parent="Panel/PanelMargin/PanelVBox/ContentContainer/CurrencyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+text = "Coin bundles and premium currency purchases are confirmed from this tab."
+vertical_alignment = 1
+
+[node name="UpgradePage" type="MarginContainer" parent="Panel/PanelMargin/PanelVBox/ContentContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="UpgradeLabel" type="Label" parent="Panel/PanelMargin/PanelVBox/ContentContainer/UpgradePage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+text = "Permanent upgrades improve core item effects. Review the price before confirming."
+vertical_alignment = 1
+
+[node name="UtilityPage" type="MarginContainer" parent="Panel/PanelMargin/PanelVBox/ContentContainer"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="UtilityLabel" type="Label" parent="Panel/PanelMargin/PanelVBox/ContentContainer/UtilityPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+text = "Utility unlocks improve convenience and progression bonuses across runs."
+vertical_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/PanelMargin/PanelVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="Panel/PanelMargin/PanelVBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Confirm"
+
+[node name="CancelButton" type="Button" parent="Panel/PanelMargin/PanelVBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cancel"

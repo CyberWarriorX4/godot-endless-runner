@@ -20,16 +20,11 @@ const TAG_NEW := Color(0.3, 0.7, 1.0, 1.0)
 @onready var items_page: ScrollContainer = %ItemsPage
 @onready var top_up_page: ScrollContainer = %TopUpPage
 @onready var close_button: Button = %CloseButton
-@onready var popup_overlay: ColorRect = %PopupOverlay
-@onready var popup: PopupPanel = %PurchasePopup
-@onready var popup_title: Label = %PopupTitleLabel
-@onready var popup_desc: Label = %PopupDescriptionLabel
-@onready var popup_confirm: Button = %PopupConfirmButton
-@onready var popup_cancel: Button = %PopupCancelButton
+const BUY_POPUP_SCENE := preload("res://ui/BuyPopup.tscn")
 
+var buy_popup: Control
 var pending_purchase_id: String = ""
 var pending_purchase_type: String = ""
-var popup_is_result := false
 
 
 func _ready() -> void:
@@ -49,18 +44,9 @@ func _ready() -> void:
 		ShopSystem.purchase_failed.connect(_on_purchase_failed)
 	if not ShopSystem.inventory_changed.is_connected(_refresh_view):
 		ShopSystem.inventory_changed.connect(_refresh_view)
-	if not popup_confirm.pressed.is_connected(_on_popup_confirm_pressed):
-		popup_confirm.pressed.connect(_on_popup_confirm_pressed)
-	if not popup_cancel.pressed.is_connected(_on_popup_cancel_pressed):
-		popup_cancel.pressed.connect(_on_popup_cancel_pressed)
-	if not popup.visibility_changed.is_connected(_on_popup_visibility_changed):
-		popup.visibility_changed.connect(_on_popup_visibility_changed)
 	_setup_interactive_button(close_button)
 	_setup_interactive_button(daily_button)
-	_setup_interactive_button(popup_confirm)
-	_setup_interactive_button(popup_cancel)
-	popup.hide()
-	popup_overlay.hide()
+	_ensure_buy_popup()
 	_refresh_view()
 
 
@@ -82,12 +68,6 @@ func _style_static_ui() -> void:
 	tabs.add_theme_color_override("font_hovered_color", ACCENT_CYAN)
 	tabs.add_theme_color_override("font_unselected_color", Color(0.66, 0.74, 0.88, 0.92))
 
-	popup.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.06, 0.08, 0.13, 0.98), 24, 2, Color(0.19, 0.11, 0.35, 0.45)))
-	popup_title.add_theme_color_override("font_color", ACCENT_CYAN)
-	popup_title.add_theme_font_size_override("font_size", 26)
-	popup_desc.add_theme_color_override("font_color", Color(0.84, 0.89, 1.0, 0.97))
-	popup_desc.add_theme_font_size_override("font_size", 18)
-	popup_overlay.color = Color(0.01, 0.02, 0.05, 0.72)
 
 
 func _build_top_up_buttons() -> void:
@@ -415,10 +395,7 @@ func _on_tab_changed(tab: int) -> void:
 func _on_buy_pressed(item_id: String) -> void:
 	pending_purchase_id = item_id
 	pending_purchase_type = "item"
-	_show_confirmation_popup(
-		"Confirm Purchase",
-		"Buy %s for %d coin?" % [ShopSystem.catalog.get(item_id, {}).get("name", item_id.capitalize()), ShopSystem.get_price(item_id)]
-	)
+	_show_confirmation_popup_for_item(item_id)
 
 
 func _on_top_up_pressed(package_id: String) -> void:
@@ -426,58 +403,115 @@ func _on_top_up_pressed(package_id: String) -> void:
 	var package_title := str(package_data.get("title", package_id)).capitalize()
 	pending_purchase_id = package_id
 	pending_purchase_type = "currency"
-	_show_confirmation_popup(
+	_ensure_buy_popup()
+	_call_buy_popup_method("open_for_purchase", [
+		package_id,
 		"Confirm Top-Up",
-		"Purchase %s for %s?" % [package_title, str(package_data.get("price_label", "this price"))]
-	)
+		"Purchase %s for %s?" % [package_title, str(package_data.get("price_label", "this price"))],
+		1,
+	])
 
 
-func _show_confirmation_popup(title: String, description: String) -> void:
-	popup_is_result = false
-	popup_title.text = title
-	popup_desc.text = description
-	popup_confirm.text = "Confirm"
-	popup_cancel.text = "Cancel"
-	popup_cancel.show()
-	popup.popup_centered_ratio(0.32)
-
-
-func _show_result_popup(title: String, desc: String) -> void:
-	popup_is_result = true
-	popup_title.text = title
-	popup_desc.text = desc
-	popup_confirm.text = "OK"
-	popup_cancel.hide()
-	popup.popup_centered_ratio(0.32)
-
-
-func _on_popup_confirm_pressed() -> void:
-	popup.hide()
-	if popup_is_result:
-		_clear_pending_purchase()
+func _ensure_buy_popup() -> void:
+	if is_instance_valid(buy_popup):
+		if buy_popup.get_parent() != self:
+			buy_popup.reparent(self)
 		return
 
-	if pending_purchase_type == "item":
-		ShopSystem.buy_item(pending_purchase_id)
-	elif pending_purchase_type == "currency":
-		var result: Dictionary = CurrencyManager.purchase_coin_package(pending_purchase_id)
+	buy_popup = get_node_or_null("BuyPopup")
+	if buy_popup == null:
+		buy_popup = BUY_POPUP_SCENE.instantiate()
+		buy_popup.name = "BuyPopup"
+		add_child(buy_popup)
+
+	buy_popup.set_as_top_level(false)
+	buy_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if buy_popup.has_signal("confirmed") and not buy_popup.confirmed.is_connected(_on_buy_popup_confirmed):
+		buy_popup.confirmed.connect(_on_buy_popup_confirmed)
+	if buy_popup.has_signal("closed") and not buy_popup.closed.is_connected(_on_buy_popup_closed):
+		buy_popup.closed.connect(_on_buy_popup_closed)
+	_call_buy_popup_method("close_popup")
+	_style_buy_popup()
+
+
+func _style_buy_popup() -> void:
+	if not is_instance_valid(buy_popup):
+		return
+
+	var panel := buy_popup.get_node("%Panel") as PopupPanel
+	var title := buy_popup.get_node("%TitleLabel") as Label
+	var description := buy_popup.get_node("%DescriptionLabel") as Label
+	var type_tabs := buy_popup.get_node("%TypeTabs") as TabBar
+	var confirm := buy_popup.get_node("%ConfirmButton") as Button
+	var cancel := buy_popup.get_node("%CancelButton") as Button
+	var overlay := buy_popup.get_node("%Overlay") as ColorRect
+
+	panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.06, 0.08, 0.13, 0.98), 24, 2, Color(0.19, 0.11, 0.35, 0.45)))
+	title.add_theme_color_override("font_color", ACCENT_CYAN)
+	description.add_theme_color_override("font_color", Color(0.84, 0.89, 1.0, 0.97))
+	description.add_theme_font_size_override("font_size", 18)
+	overlay.color = Color(0.01, 0.02, 0.05, 0.78)
+
+	var tabs_style := _create_panel_style(ACCENT_CYAN, Color(0.08, 0.1, 0.15, 1.0), 16, 1)
+	type_tabs.add_theme_stylebox_override("tab_unselected", tabs_style)
+	type_tabs.add_theme_stylebox_override("tab_selected", _create_panel_style(ACCENT_PURPLE, Color(0.14, 0.09, 0.2, 1.0), 16, 2, Color(0.4, 0.18, 0.65, 0.4)))
+	type_tabs.add_theme_stylebox_override("tab_hovered", _create_panel_style(ACCENT_CYAN, Color(0.12, 0.15, 0.21, 1.0), 16, 1))
+	type_tabs.add_theme_color_override("font_selected_color", Color.WHITE)
+	type_tabs.add_theme_color_override("font_hovered_color", ACCENT_CYAN)
+	type_tabs.add_theme_color_override("font_unselected_color", Color(0.66, 0.74, 0.88, 0.92))
+
+	_setup_interactive_button(confirm)
+	_setup_interactive_button(cancel)
+
+
+func _show_confirmation_popup_for_item(item_id: String) -> void:
+	_ensure_buy_popup()
+	pending_purchase_id = item_id
+	pending_purchase_type = "item"
+	_call_buy_popup_method("open_for_item", [item_id, ShopSystem.catalog.get(item_id, {})])
+
+
+func _show_result_popup(title: String, desc: String, popup_tab: int = 0) -> void:
+	_ensure_buy_popup()
+	_call_buy_popup_method("show_result", [title, desc, popup_tab])
+
+
+func _call_buy_popup_method(method: StringName, args: Array = []) -> Variant:
+	if not is_instance_valid(buy_popup) or not buy_popup.has_method(method):
+		return null
+	return buy_popup.callv(method, args)
+
+
+func _on_buy_popup_confirmed(item_id: String) -> void:
+	if pending_purchase_type == "item" and item_id == pending_purchase_id:
+		ShopSystem.buy_item(item_id)
+	elif pending_purchase_type == "currency" and item_id == pending_purchase_id:
+		var result: Dictionary = CurrencyManager.purchase_coin_package(item_id)
 		if not bool(result.get("success", false)):
-			_show_result_popup("Purchase Failed", str(result.get("message", "Error")))
+			_show_result_popup("Purchase Failed", str(result.get("message", "Error")), 1)
+			_clear_pending_purchase()
 
 
-func _on_popup_cancel_pressed() -> void:
-	popup.hide()
-	_clear_pending_purchase()
-
-
-func _on_popup_visibility_changed() -> void:
-	popup_overlay.visible = popup.visible
+func _on_buy_popup_closed() -> void:
+	if pending_purchase_id != "":
+		_clear_pending_purchase()
 
 
 func _clear_pending_purchase() -> void:
 	pending_purchase_id = ""
 	pending_purchase_type = ""
-	popup_is_result = false
+
+
+func _shop_tab_to_popup_tab(shop_tab: int) -> int:
+	match shop_tab:
+		ShopSystem.INSTANT_USE_TAB:
+			return 0
+		ShopSystem.UPGRADE_TAB:
+			return 2
+		ShopSystem.UTILITY_TAB:
+			return 3
+		_:
+			return 1
 
 
 func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: int) -> void:
@@ -497,13 +531,14 @@ func _on_daily_reward_claimed(amount: int) -> void:
 
 func _on_purchase_completed(item_id: String, _price: int) -> void:
 	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
-	_show_result_popup("Success", "Purchased %s" % str(item_data.get("name", item_id.capitalize())))
+	_show_result_popup("Success", "Purchased %s" % str(item_data.get("name", item_id.capitalize())), _shop_tab_to_popup_tab(int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB))))
 	_refresh_view()
 	_clear_pending_purchase()
 
 
-func _on_purchase_failed(_item_id: String, reason: String) -> void:
-	_show_result_popup("Failed", reason)
+func _on_purchase_failed(item_id: String, reason: String) -> void:
+	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
+	_show_result_popup("Failed", reason, _shop_tab_to_popup_tab(int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB))))
 	_clear_pending_purchase()
 
 
