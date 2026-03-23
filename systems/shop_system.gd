@@ -101,7 +101,7 @@ func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 
 
 func get_item_type(item_id: String) -> String:
-	var item_data := catalog.get(item_id, {})
+	var item_data: Dictionary = catalog.get(item_id, {})
 	match int(item_data.get("tab", -1)):
 		INSTANT_USE_TAB:
 			return "instant"
