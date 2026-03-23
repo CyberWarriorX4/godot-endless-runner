@@ -17,24 +17,12 @@ const TOP_RANK_REWARDS := {
 	9: 180,
 	10: 150,
 }
-const LEGACY_FAKE_NAMES := {
-	"shadowx": true,
-	"neonrunner": true,
-	"void99": true,
-	"blazefury": true,
-	"cyberace": true,
-	"ghostdash": true,
-	"pixelnova": true,
-	"speedvibe": true,
-	"turborider": true,
-	"zenithloop": true,
-}
-
 @onready var title_label: Label = get_node_or_null("RootMargin/MainVBox/Header/Title")
 @onready var back_button: Button = get_node_or_null("RootMargin/MainVBox/Header/BackButton")
 @onready var best_score_label: Label = get_node_or_null("RootMargin/MainVBox/TopHighlight/HighlightMargin/HighlightVBox/ScoreLabel")
 @onready var best_rank_label: Label = get_node_or_null("RootMargin/MainVBox/TopHighlight/HighlightMargin/HighlightVBox/RankLabel")
 @onready var leaderboard_list: VBoxContainer = get_node_or_null("RootMargin/MainVBox/ListPanel/ScrollContainer/LeaderboardList")
+@onready var empty_state_label: Label = get_node_or_null("RootMargin/MainVBox/ListPanel/ScrollContainer/LeaderboardList/EmptyStateLabel")
 @onready var play_again_button: Button = get_node_or_null("RootMargin/MainVBox/BottomBar/PlayAgainButton")
 @onready var scroll_container: ScrollContainer = get_node_or_null("RootMargin/MainVBox/ListPanel/ScrollContainer")
 
@@ -128,8 +116,6 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var player_found := false
 	for entry in entries:
 		var clean := _sanitize_entry(entry)
-		if _should_skip_entry(clean):
-			continue
 		if bool(clean.get("is_player", false)):
 			if player_found:
 				clean["is_player"] = false
@@ -151,15 +137,6 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 			entry["is_player"] = false
 
 	return sanitized
-
-
-func _should_skip_entry(entry: Dictionary) -> bool:
-	var normalized_name := str(entry.get("name", DEFAULT_PLAYER_NAME)).to_lower()
-	var is_player_entry := bool(entry.get("is_player", false))
-	var has_legacy_timestamp := int(entry.get("timestamp", 0)) <= 0
-	return not is_player_entry and LEGACY_FAKE_NAMES.has(normalized_name) and has_legacy_timestamp
-
-
 func _sanitize_entry(entry: Dictionary) -> Dictionary:
 	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", DEFAULT_PLAYER_NAME)))
 	if sanitized_name.is_empty():
@@ -193,7 +170,11 @@ func _refresh_view() -> void:
 
 	_current_entries = get_leaderboard()
 	for child in leaderboard_list.get_children():
-		child.queue_free()
+		if child != empty_state_label:
+			child.queue_free()
+
+	if empty_state_label:
+		empty_state_label.visible = _current_entries.is_empty()
 
 	for index in range(_current_entries.size()):
 		var card := _build_entry_card(index + 1, _current_entries[index])
@@ -213,6 +194,8 @@ func _refresh_view() -> void:
 	if best_rank_label:
 		if _last_player_rank > 0:
 			best_rank_label.text = "Rank #%d • Reward +%d coin" % [_last_player_rank, _last_rank_reward]
+		elif _current_entries.is_empty():
+			best_rank_label.text = "Leaderboard kosong • Belum ada pemain"
 		else:
 			best_rank_label.text = "No player score yet • Top 10 rewards ready"
 
