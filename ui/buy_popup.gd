@@ -99,6 +99,7 @@ func _reset_state() -> void:
 	tab_content.current_tab = popup_tab
 	title_label.text = "Confirm Purchase"
 	description_label.text = "Review your purchase."
+	_sync_confirmation_text("Review your purchase.")
 	confirm_button.text = "Confirm"
 	cancel_button.text = "Cancel"
 
@@ -120,8 +121,8 @@ func _set_item_data(item_id: String) -> void:
 func _update_selected_item() -> void:
 	var item_data: Dictionary = ShopSystem.get_item(_pending_item_id)
 	var item_name := str(item_data.get("name", _pending_item_id.capitalize()))
-	var item_price := ShopSystem.get_price(_pending_item_id)
 	var description := str(item_data.get("description", ""))
+	var item_price := ShopSystem.get_price(_pending_item_id)
 	var confirmation_text := "Buy %s?\n\n%s\n\nCost: %d coin" % [
 		item_name,
 		description,
@@ -130,7 +131,10 @@ func _update_selected_item() -> void:
 
 	title_label.text = "Confirm Purchase"
 	description_label.text = confirmation_text
+	_sync_confirmation_text(confirmation_text)
 
+
+func _sync_confirmation_text(confirmation_text: String) -> void:
 	for tab_index in range(tab_content.get_child_count()):
 		var tab_page := tab_content.get_child(tab_index)
 		if tab_page.get_child_count() == 0:
