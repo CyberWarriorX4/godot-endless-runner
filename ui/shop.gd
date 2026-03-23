@@ -10,6 +10,7 @@ const BORDER_GLOW := Color(0.376, 0.941, 1.0, 1.0)
 const TAG_BEST := Color(1.0, 0.8, 0.2, 1.0)
 const TAG_HOT := Color(1.0, 0.3, 0.3, 1.0)
 const TAG_NEW := Color(0.3, 0.7, 1.0, 1.0)
+const BUY_POPUP_SCENE := preload("res://ui/buy_popup.tscn")
 
 @onready var balance_label: Label = %BalanceLabel
 @onready var daily_button: Button = %DailyButton
@@ -20,16 +21,9 @@ const TAG_NEW := Color(0.3, 0.7, 1.0, 1.0)
 @onready var items_page: ScrollContainer = %ItemsPage
 @onready var top_up_page: ScrollContainer = %TopUpPage
 @onready var close_button: Button = %CloseButton
-@onready var popup_overlay: ColorRect = %PopupOverlay
-@onready var popup: PopupPanel = %PurchasePopup
-@onready var popup_title: Label = %PopupTitleLabel
-@onready var popup_desc: Label = %PopupDescriptionLabel
-@onready var popup_confirm: Button = %PopupConfirmButton
-@onready var popup_cancel: Button = %PopupCancelButton
 
 var pending_purchase_id: String = ""
-var pending_purchase_type: String = ""
-var popup_is_result := false
+var _buy_popup: BuyPopup
 
 
 func _ready() -> void:
@@ -49,19 +43,25 @@ func _ready() -> void:
 		ShopSystem.purchase_failed.connect(_on_purchase_failed)
 	if not ShopSystem.inventory_changed.is_connected(_refresh_view):
 		ShopSystem.inventory_changed.connect(_refresh_view)
-	if not popup_confirm.pressed.is_connected(_on_popup_confirm_pressed):
-		popup_confirm.pressed.connect(_on_popup_confirm_pressed)
-	if not popup_cancel.pressed.is_connected(_on_popup_cancel_pressed):
-		popup_cancel.pressed.connect(_on_popup_cancel_pressed)
-	if not popup.visibility_changed.is_connected(_on_popup_visibility_changed):
-		popup.visibility_changed.connect(_on_popup_visibility_changed)
+	_ensure_buy_popup()
 	_setup_interactive_button(close_button)
 	_setup_interactive_button(daily_button)
-	_setup_interactive_button(popup_confirm)
-	_setup_interactive_button(popup_cancel)
-	popup.hide()
-	popup_overlay.hide()
 	_refresh_view()
+
+
+func _exit_tree() -> void:
+	if CurrencyManager.coins_changed.is_connected(_refresh_view):
+		CurrencyManager.coins_changed.disconnect(_refresh_view)
+	if CurrencyManager.daily_reward_claimed.is_connected(_on_daily_reward_claimed):
+		CurrencyManager.daily_reward_claimed.disconnect(_on_daily_reward_claimed)
+	if CurrencyManager.top_up_completed.is_connected(_on_top_up_completed):
+		CurrencyManager.top_up_completed.disconnect(_on_top_up_completed)
+	if ShopSystem.purchase_completed.is_connected(_on_purchase_completed):
+		ShopSystem.purchase_completed.disconnect(_on_purchase_completed)
+	if ShopSystem.purchase_failed.is_connected(_on_purchase_failed):
+		ShopSystem.purchase_failed.disconnect(_on_purchase_failed)
+	if ShopSystem.inventory_changed.is_connected(_refresh_view):
+		ShopSystem.inventory_changed.disconnect(_refresh_view)
 
 
 func _style_static_ui() -> void:
@@ -81,13 +81,6 @@ func _style_static_ui() -> void:
 	tabs.add_theme_color_override("font_selected_color", Color.WHITE)
 	tabs.add_theme_color_override("font_hovered_color", ACCENT_CYAN)
 	tabs.add_theme_color_override("font_unselected_color", Color(0.66, 0.74, 0.88, 0.92))
-
-	popup.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.06, 0.08, 0.13, 0.98), 24, 2, Color(0.19, 0.11, 0.35, 0.45)))
-	popup_title.add_theme_color_override("font_color", ACCENT_CYAN)
-	popup_title.add_theme_font_size_override("font_size", 26)
-	popup_desc.add_theme_color_override("font_color", Color(0.84, 0.89, 1.0, 0.97))
-	popup_desc.add_theme_font_size_override("font_size", 18)
-	popup_overlay.color = Color(0.01, 0.02, 0.05, 0.72)
 
 
 func _build_top_up_buttons() -> void:
@@ -414,70 +407,51 @@ func _on_tab_changed(tab: int) -> void:
 
 func _on_buy_pressed(item_id: String) -> void:
 	pending_purchase_id = item_id
-	pending_purchase_type = "item"
-	_show_confirmation_popup(
-		"Confirm Purchase",
-		"Buy %s for %d coin?" % [ShopSystem.catalog.get(item_id, {}).get("name", item_id.capitalize()), ShopSystem.get_price(item_id)]
-	)
+	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
+	_ensure_buy_popup()
+	_buy_popup.open_for_item(item_id, int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB)))
 
 
 func _on_top_up_pressed(package_id: String) -> void:
-	var package_data := CurrencyManager.get_package_by_id(package_id)
-	var package_title := str(package_data.get("title", package_id)).capitalize()
-	pending_purchase_id = package_id
-	pending_purchase_type = "currency"
-	_show_confirmation_popup(
-		"Confirm Top-Up",
-		"Purchase %s for %s?" % [package_title, str(package_data.get("price_label", "this price"))]
-	)
+	var result: Dictionary = CurrencyManager.purchase_coin_package(package_id)
+	if not bool(result.get("success", false)):
+		_show_notice("Purchase Failed", str(result.get("message", "Error")))
 
 
-func _show_confirmation_popup(title: String, description: String) -> void:
-	popup_is_result = false
-	popup_title.text = title
-	popup_desc.text = description
-	popup_confirm.text = "Confirm"
-	popup_cancel.text = "Cancel"
-	popup_cancel.show()
-	popup.popup_centered_ratio(0.32)
-
-
-func _show_result_popup(title: String, desc: String) -> void:
-	popup_is_result = true
-	popup_title.text = title
-	popup_desc.text = desc
-	popup_confirm.text = "OK"
-	popup_cancel.hide()
-	popup.popup_centered_ratio(0.32)
-
-
-func _on_popup_confirm_pressed() -> void:
-	popup.hide()
-	if popup_is_result:
-		_clear_pending_purchase()
+func _ensure_buy_popup() -> void:
+	if is_instance_valid(_buy_popup):
 		return
 
-	if pending_purchase_type == "item":
-		ShopSystem.buy_item(pending_purchase_id)
-	elif pending_purchase_type == "currency":
-		var result: Dictionary = CurrencyManager.purchase_coin_package(pending_purchase_id)
-		if not bool(result.get("success", false)):
-			_show_result_popup("Purchase Failed", str(result.get("message", "Error")))
+	_buy_popup = BUY_POPUP_SCENE.instantiate() as BuyPopup
+	add_child(_buy_popup)
+	move_child(_buy_popup, get_child_count() - 1)
+	if not _buy_popup.purchase_confirmed.is_connected(_on_buy_popup_purchase_confirmed):
+		_buy_popup.purchase_confirmed.connect(_on_buy_popup_purchase_confirmed)
+	if not _buy_popup.popup_closed.is_connected(_on_buy_popup_closed):
+		_buy_popup.popup_closed.connect(_on_buy_popup_closed)
 
 
-func _on_popup_cancel_pressed() -> void:
-	popup.hide()
-	_clear_pending_purchase()
-
-
-func _on_popup_visibility_changed() -> void:
-	popup_overlay.visible = popup.visible
+func _show_notice(title: String, description: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = title
+	dialog.dialog_text = description
+	dialog.unresizable = true
+	add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(420, 180), 0.6)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
 
 
 func _clear_pending_purchase() -> void:
 	pending_purchase_id = ""
-	pending_purchase_type = ""
-	popup_is_result = false
+
+
+func _on_buy_popup_purchase_confirmed(item_id: String) -> void:
+	ShopSystem.buy_item(item_id)
+
+
+func _on_buy_popup_closed() -> void:
+	_clear_pending_purchase()
 
 
 func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: int) -> void:
@@ -485,25 +459,24 @@ func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: i
 	var text := "Received +%d coins" % total_amount
 	if bonus_amount > 0:
 		text += " (Bonus +%d)" % bonus_amount
-	_show_result_popup("Top-Up Success", "%s\n%s" % [str(package_data.get("title", package_id)), text])
+	_show_notice("Top-Up Success", "%s\n%s" % [str(package_data.get("title", package_id)), text])
 	_refresh_view()
-	_clear_pending_purchase()
 
 
 func _on_daily_reward_claimed(amount: int) -> void:
-	_show_result_popup("Daily Reward", "Claimed +%d coins" % amount)
+	_show_notice("Daily Reward", "Claimed +%d coins" % amount)
 	_refresh_view()
 
 
 func _on_purchase_completed(item_id: String, _price: int) -> void:
 	var item_data: Dictionary = ShopSystem.catalog.get(item_id, {})
-	_show_result_popup("Success", "Purchased %s" % str(item_data.get("name", item_id.capitalize())))
+	_show_notice("Success", "Purchased %s" % str(item_data.get("name", item_id.capitalize())))
 	_refresh_view()
 	_clear_pending_purchase()
 
 
 func _on_purchase_failed(_item_id: String, reason: String) -> void:
-	_show_result_popup("Failed", reason)
+	_show_notice("Failed", reason)
 	_clear_pending_purchase()
 
 
