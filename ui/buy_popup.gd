@@ -4,13 +4,6 @@ class_name BuyPopup
 signal purchase_confirmed(item_id: String)
 signal popup_closed
 
-const TAB_TITLES := ["Instant Use", "Currency", "Upgrade", "Utility"]
-const TAB_INDEX_BY_SHOP := {
-	ShopSystem.INSTANT_USE_TAB: 0,
-	3: 1,
-	ShopSystem.UPGRADE_TAB: 2,
-	ShopSystem.UTILITY_TAB: 3,
-}
 const OVERLAY_COLOR := Color(0.01, 0.02, 0.05, 0.76)
 const PANEL_BG := Color(0.06, 0.08, 0.13, 0.98)
 const PANEL_BORDER := Color(0.812, 0.529, 1.0, 1.0)
@@ -20,13 +13,10 @@ const ACCENT_CYAN := Color(0.376, 0.941, 1.0, 1.0)
 @onready var dialog_panel: PanelContainer = %DialogPanel
 @onready var title_label: Label = %TitleLabel
 @onready var description_label: Label = %DescriptionLabel
-@onready var tab_bar: TabBar = %PopupTabs
-@onready var tab_content: TabContainer = %PopupTabContent
 @onready var confirm_button: Button = %ConfirmButton
 @onready var cancel_button: Button = %CancelButton
 
 var _pending_item_id := ""
-var _pending_tab_index := ShopSystem.INSTANT_USE_TAB
 
 
 func _ready() -> void:
@@ -36,7 +26,7 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = OVERLAY_COLOR
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	dialog_panel.custom_minimum_size = Vector2(560, 420)
+	dialog_panel.custom_minimum_size = Vector2(560, 260)
 	dialog_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	dialog_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dialog_panel.add_theme_stylebox_override("panel", _create_panel_style())
@@ -47,12 +37,6 @@ func _ready() -> void:
 	confirm_button.add_theme_color_override("font_color", Color.WHITE)
 	cancel_button.add_theme_color_override("font_color", Color.WHITE)
 
-	for index in range(TAB_TITLES.size()):
-		tab_bar.set_tab_title(index, TAB_TITLES[index])
-		tab_content.set_tab_title(index, TAB_TITLES[index])
-
-	if not tab_bar.tab_changed.is_connected(_on_tab_changed):
-		tab_bar.tab_changed.connect(_on_tab_changed)
 	if not confirm_button.pressed.is_connected(_on_confirm_pressed):
 		confirm_button.pressed.connect(_on_confirm_pressed, CONNECT_DEFERRED)
 	if not cancel_button.pressed.is_connected(_on_cancel_pressed):
@@ -66,20 +50,14 @@ func open_popup(item_id: String) -> void:
 	if not is_inside_tree():
 		await tree_entered
 
-	visible = false
-	dialog_panel.visible = false
-	modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_reset_state()
 	_set_item_data(item_id)
-	await get_tree().process_frame
-	await get_tree().process_frame
 	visible = true
 	dialog_panel.visible = true
 	confirm_button.grab_focus()
 
 
-func open_for_item(item_id: String, shop_tab_index: int) -> void:
-	_pending_tab_index = shop_tab_index
+func open_for_item(item_id: String, _shop_tab_index: int) -> void:
 	await open_popup(item_id)
 
 
@@ -94,12 +72,8 @@ func close_popup() -> void:
 
 
 func _reset_state() -> void:
-	var popup_tab := int(TAB_INDEX_BY_SHOP.get(_pending_tab_index, 0))
-	tab_bar.current_tab = popup_tab
-	tab_content.current_tab = popup_tab
 	title_label.text = "Confirm Purchase"
-	description_label.text = "Review your purchase."
-	_sync_confirmation_text("Review your purchase.")
+	description_label.text = ""
 	confirm_button.text = "Confirm"
 	cancel_button.text = "Cancel"
 
@@ -107,45 +81,15 @@ func _reset_state() -> void:
 func _set_item_data(item_id: String) -> void:
 	var item_data: Dictionary = ShopSystem.get_item(item_id)
 	if item_data.is_empty():
-		push_error("ITEM NOT FOUND: " + item_id)
 		return
 
 	_pending_item_id = item_id
-	_pending_tab_index = int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB))
-	var popup_tab := int(TAB_INDEX_BY_SHOP.get(_pending_tab_index, 0))
-	tab_bar.current_tab = popup_tab
-	tab_content.current_tab = popup_tab
-	_update_selected_item()
+	var name = item_data.get("name", item_id)
+	var desc = item_data.get("description", "")
+	var price = ShopSystem.get_price(item_id)
 
-
-func _update_selected_item() -> void:
-	var item_data: Dictionary = ShopSystem.get_item(_pending_item_id)
-	var item_name := str(item_data.get("name", _pending_item_id.capitalize()))
-	var description := str(item_data.get("description", ""))
-	var item_price := ShopSystem.get_price(_pending_item_id)
-	var confirmation_text := "Buy %s?\n\n%s\n\nCost: %d coin" % [
-		item_name,
-		description,
-		item_price,
-	]
-
-	title_label.text = "Confirm Purchase"
-	description_label.text = confirmation_text
-	_sync_confirmation_text(confirmation_text)
-
-
-func _sync_confirmation_text(confirmation_text: String) -> void:
-	for tab_index in range(tab_content.get_child_count()):
-		var tab_page := tab_content.get_child(tab_index)
-		if tab_page.get_child_count() == 0:
-			continue
-		var tab_label := tab_page.get_child(0) as RichTextLabel
-		if tab_label != null:
-			tab_label.text = confirmation_text
-
-
-func _on_tab_changed(tab_index: int) -> void:
-	tab_content.current_tab = tab_index
+	title_label.text = name
+	description_label.text = "%s\n\nCost: %d coin" % [desc, price]
 
 
 func _on_confirm_pressed() -> void:
