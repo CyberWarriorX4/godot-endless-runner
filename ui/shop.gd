@@ -423,11 +423,21 @@ func _ensure_buy_popup() -> void:
 		return
 
 	_buy_popup = BUY_POPUP_SCENE.instantiate()
-	get_tree().current_scene.add_child(_buy_popup)
+	var popup_host := _get_popup_host()
+	popup_host.add_child(_buy_popup)
 	if not _buy_popup.purchase_confirmed.is_connected(_on_buy_popup_purchase_confirmed):
 		_buy_popup.purchase_confirmed.connect(_on_buy_popup_purchase_confirmed)
 	if not _buy_popup.popup_closed.is_connected(_on_buy_popup_closed):
 		_buy_popup.popup_closed.connect(_on_buy_popup_closed)
+
+
+func _get_popup_host() -> Node:
+	var node: Node = self
+	while node != null:
+		if node is CanvasLayer:
+			return node
+		node = node.get_parent()
+	return self
 
 
 func _show_notice(title: String, description: String) -> void:
