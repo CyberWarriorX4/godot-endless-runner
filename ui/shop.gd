@@ -65,13 +65,13 @@ func _exit_tree() -> void:
 
 
 func _style_static_ui() -> void:
-	var title_label := get_node("RootMargin/Content/Header/Title") as Label
+	var title_label := get_node("MainPanel/InnerMargin/Content/Header/Title") as Label
 	var background := $Background as ColorRect
 	background.color = Color("0d0f15")
 	title_label.add_theme_color_override("font_color", ACCENT_CYAN)
 	balance_label.add_theme_color_override("font_color", ACCENT_PURPLE)
 
-	var reward_panel := get_node("RootMargin/Content/BottomRow/DailyRewardPanel") as PanelContainer
+	var reward_panel := get_node("MainPanel/InnerMargin/Content/BottomRow/DailyRewardPanel") as PanelContainer
 	reward_panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, CARD_BG_HOVER, 18, 2, Color(0.51, 0.18, 0.72, 0.35)))
 
 	var tabs_style := _create_panel_style(ACCENT_CYAN, Color(0.08, 0.1, 0.15, 1.0), 16, 1)

@@ -272,7 +272,13 @@ content_margin_top = 12.0
 content_margin_right = 16.0
 content_margin_bottom = 12.0
 
-[node name="SettingsMenu" type="CanvasLayer"]
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_h35ck")
 
 [node name="Background" type="TextureRect" parent="."]
@@ -311,52 +317,58 @@ grow_horizontal = 0
 grow_vertical = 2
 color = Color(0.403922, 0.172549, 0.658824, 0.14)
 
-[node name="CenterPanel" type="PanelContainer" parent="."]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -270.0
-offset_right = 320.0
-offset_bottom = 270.0
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 28
+
+[node name="CenterPanel" type="PanelContainer" parent="RootMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_styles/panel = SubResource("sb_1")
 
-[node name="MainMargin" type="MarginContainer" parent="CenterPanel"]
+[node name="MainMargin" type="MarginContainer" parent="RootMargin/CenterPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 18
 
-[node name="RootVBox" type="VBoxContainer" parent="CenterPanel/MainMargin"]
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Header" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox"]
+[node name="Header" type="HBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="TitleBlock" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/Header"]
+[node name="TitleBlock" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="SettingsTitle" type="Label" parent="CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
+[node name="SettingsTitle" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
 theme_override_font_sizes/font_size = 34
 text = "SETTINGS"
 
-[node name="Subtitle" type="Label" parent="CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
+[node name="Subtitle" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/Header/TitleBlock"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.701961, 0.709804, 0.811765, 0.78)
 text = "Tune audio, controls, and system preferences"
 
-[node name="CloseButton" type="Button" parent="CenterPanel/MainMargin/RootVBox/Header"]
+[node name="CloseButton" type="Button" parent="RootMargin/CenterPanel/MainMargin/RootVBox/Header"]
 custom_minimum_size = Vector2(52, 46)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
@@ -365,7 +377,7 @@ theme_override_styles/hover = SubResource("sb_14")
 theme_override_styles/pressed = SubResource("sb_15")
 text = "✕"
 
-[node name="Tabs" type="TabBar" parent="CenterPanel/MainMargin/RootVBox"]
+[node name="Tabs" type="TabBar" parent="RootMargin/CenterPanel/MainMargin/RootVBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 current_tab = 0
@@ -376,15 +388,15 @@ theme_override_styles/tab_selected = SubResource("sb_5")
 theme_override_styles/tab_unselected = SubResource("sb_4")
 theme_override_styles/tab_hovered = SubResource("sb_6")
 
-[node name="ContentContainer" type="Control" parent="CenterPanel/MainMargin/RootVBox"]
+[node name="ContentContainer" type="Control" parent="RootMargin/CenterPanel/MainMargin/RootVBox"]
 custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="AudioPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
+[node name="AudioPage" type="Control" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer"]
 layout_mode = 2
 
-[node name="AudioContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage"]
+[node name="AudioContent" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -393,44 +405,44 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 16
 
-[node name="MusicCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
+[node name="MusicCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("sb_2")
 mouse_filter = 1
 
-[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard"]
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 14
 
-[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin"]
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="MusicLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
+[node name="MusicLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "music_volume"
 
-[node name="MusicDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
+[node name="MusicDescription" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
 text = "Control the intensity of the soundtrack"
 
-[node name="MusicControlRow" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
+[node name="MusicControlRow" type="HBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="MusicSlider" type="HSlider" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
+[node name="MusicSlider" type="HSlider" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 modulate = Color(0.376471, 0.941176, 1, 1)
 
-[node name="MusicValue" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
+[node name="MusicValue" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow"]
 custom_minimum_size = Vector2(68, 34)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
@@ -439,44 +451,44 @@ text = "70%"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="SFXCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
+[node name="SFXCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("sb_3")
 mouse_filter = 1
 
-[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard"]
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 14
 
-[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin"]
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="SFXLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+[node name="SFXLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "sfx_volume"
 
-[node name="SFXDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+[node name="SFXDescription" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
 text = "Adjust taps, pickups, and UI feedback"
 
-[node name="SFXControlRow" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
+[node name="SFXControlRow" type="HBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="SFXSlider" type="HSlider" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
+[node name="SFXSlider" type="HSlider" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 modulate = Color(0.811765, 0.529412, 1, 1)
 
-[node name="SFXValue" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
+[node name="SFXValue" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow"]
 custom_minimum_size = Vector2(68, 34)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
@@ -485,10 +497,10 @@ text = "80%"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="GameplayPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
+[node name="GameplayPage" type="Control" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer"]
 layout_mode = 2
 
-[node name="GameplayContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage"]
+[node name="GameplayContent" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -497,34 +509,34 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 16
 
-[node name="ControlCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent"]
+[node name="ControlCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("sb_2")
 mouse_filter = 1
 
-[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard"]
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 14
 
-[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin"]
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ControlLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+[node name="ControlLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "control"
 
-[node name="ControlDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+[node name="ControlDescription" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
 text = "Pick how players interact on mobile and desktop"
 
-[node name="ControlSelector" type="OptionButton" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
+[node name="ControlSelector" type="OptionButton" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
@@ -533,10 +545,10 @@ theme_override_styles/hover = SubResource("sb_8")
 theme_override_styles/pressed = SubResource("sb_9")
 text = "Select"
 
-[node name="SystemPage" type="Control" parent="CenterPanel/MainMargin/RootVBox/ContentContainer"]
+[node name="SystemPage" type="Control" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer"]
 layout_mode = 2
 
-[node name="SystemContent" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage"]
+[node name="SystemContent" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -545,34 +557,34 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 16
 
-[node name="LanguageCard" type="PanelContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent"]
+[node name="LanguageCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("sb_3")
 mouse_filter = 1
 
-[node name="CardMargin" type="MarginContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard"]
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 14
 
-[node name="CardVBox" type="VBoxContainer" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin"]
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="LanguageLabel" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+[node name="LanguageLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.878431, 0.901961, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "language"
 
-[node name="LanguageDescription" type="Label" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+[node name="LanguageDescription" type="Label" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.603922, 0.635294, 0.760784, 0.9)
 text = "Switch interface language instantly"
 
-[node name="LanguageSelector" type="OptionButton" parent="CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
+[node name="LanguageSelector" type="OptionButton" parent="RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.811765, 0.529412, 1, 1)
@@ -581,11 +593,11 @@ theme_override_styles/hover = SubResource("sb_11")
 theme_override_styles/pressed = SubResource("sb_12")
 text = "Select"
 
-[node name="BottomBar" type="HBoxContainer" parent="CenterPanel/MainMargin/RootVBox"]
+[node name="BottomBar" type="HBoxContainer" parent="RootMargin/CenterPanel/MainMargin/RootVBox"]
 layout_mode = 2
 alignment = 2
 
-[node name="ResetButton" type="Button" parent="CenterPanel/MainMargin/RootVBox/BottomBar"]
+[node name="ResetButton" type="Button" parent="RootMargin/CenterPanel/MainMargin/RootVBox/BottomBar"]
 custom_minimum_size = Vector2(220, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.690196, 0.72549, 1)
