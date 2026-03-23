@@ -1,7 +1,7 @@
 extends Control
 class_name BuyPopup
 
-signal purchase_confirmed(item_id: String)
+signal purchase_confirmed(item_id: String, quantity: int)
 signal popup_closed
 
 const OVERLAY_COLOR := Color(0.01, 0.02, 0.05, 0.76)
@@ -27,6 +27,10 @@ const SUCCESS_BG := Color(0.08, 0.13, 0.18, 1.0)
 @onready var success_title_label: Label = %SuccessTitleLabel
 @onready var success_body_label: Label = %SuccessBodyLabel
 @onready var success_tag_label: Label = %SuccessTagLabel
+@onready var quantity_row: HBoxContainer = %QuantityRow
+@onready var minus_button: Button = %MinusButton
+@onready var quantity_label: Label = %QuantityLabel
+@onready var plus_button: Button = %PlusButton
 @onready var cancel_button: Button = %CancelButton
 @onready var confirm_button: Button = %ConfirmButton
 @onready var done_button: Button = %DoneButton
@@ -35,6 +39,14 @@ const SUCCESS_BG := Color(0.08, 0.13, 0.18, 1.0)
 
 var _pending_item_id := ""
 var _current_tab_index := 0
+var _quantity := 1
+
+
+enum BORDER_COLOR_STATE {
+	NORMAL,
+	PRIMARY,
+	SUCCESS,
+}
 
 
 func _ready() -> void:
@@ -60,6 +72,8 @@ func _ready() -> void:
 	price_chip_label.add_theme_color_override("font_color", Color.WHITE)
 	price_chip_label.add_theme_font_size_override("font_size", 16)
 	highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.1, 0.1, 0.18, 1.0), 20, 2, Color(0.32, 0.16, 0.48, 0.35)))
+	quantity_label.add_theme_color_override("font_color", Color.WHITE)
+	quantity_label.add_theme_font_size_override("font_size", 18)
 
 	success_icon.add_theme_color_override("font_color", Color.WHITE)
 	success_icon.add_theme_font_size_override("font_size", 44)
@@ -70,6 +84,8 @@ func _ready() -> void:
 	success_tag_label.add_theme_color_override("font_color", Color(0.03, 0.09, 0.13, 1.0))
 	success_tag_label.add_theme_font_size_override("font_size", 14)
 
+	_style_button(minus_button, BORDER_COLOR_STATE.NORMAL)
+	_style_button(plus_button, BORDER_COLOR_STATE.NORMAL)
 	_style_button(cancel_button, BORDER_COLOR_STATE.NORMAL)
 	_style_button(confirm_button, BORDER_COLOR_STATE.PRIMARY)
 	_style_button(done_button, BORDER_COLOR_STATE.SUCCESS)
@@ -80,16 +96,13 @@ func _ready() -> void:
 		cancel_button.pressed.connect(_on_cancel_pressed)
 	if not done_button.pressed.is_connected(_on_done_pressed):
 		done_button.pressed.connect(_on_done_pressed)
+	if not plus_button.pressed.is_connected(_on_plus_pressed):
+		plus_button.pressed.connect(_on_plus_pressed)
+	if not minus_button.pressed.is_connected(_on_minus_pressed):
+		minus_button.pressed.connect(_on_minus_pressed)
 
 	_reset_state()
 	dialog_panel.visible = false
-
-
-enum BORDER_COLOR_STATE {
-	NORMAL,
-	PRIMARY,
-	SUCCESS,
-}
 
 
 func open_popup(item_id: String, shop_tab_index: int = 0) -> void:
@@ -109,14 +122,14 @@ func open_for_item(item_id: String, shop_tab_index: int) -> void:
 	await open_popup(item_id, shop_tab_index)
 
 
-func show_purchase_success(item_id: String, price: int) -> void:
+func show_purchase_success(item_id: String, price: int, quantity: int = 1) -> void:
 	if not is_inside_tree():
 		await tree_entered
 
 	visible = true
 	dialog_panel.visible = true
 	_pending_item_id = item_id
-	_populate_success_state(item_id, price)
+	_populate_success_state(item_id, price, quantity)
 	_show_success_view()
 	done_button.grab_focus()
 
@@ -146,6 +159,7 @@ func close_popup() -> void:
 
 func _reset_state() -> void:
 	_pending_item_id = ""
+	_quantity = 1
 	title_label.text = "Confirm Purchase"
 	subtitle_label.text = "Review the item before spending your coins."
 	item_name_label.text = ""
@@ -158,6 +172,7 @@ func _reset_state() -> void:
 	done_button.text = "Awesome"
 	highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(ACCENT_PURPLE, Color(0.1, 0.1, 0.18, 1.0), 20, 2, Color(0.32, 0.16, 0.48, 0.35)))
 	price_chip_panel.add_theme_stylebox_override("panel", _create_chip_style(PANEL_BORDER, Color(0.13, 0.11, 0.21, 1.0)))
+	_update_quantity_display()
 	_show_confirm_view()
 
 
@@ -168,29 +183,56 @@ func _set_item_data(item_id: String) -> void:
 
 	_pending_item_id = item_id
 	var name: String = str(item_data.get("name", item_id))
-	var desc: String = str(item_data.get("description", ""))
-	var price := ShopSystem.get_price(item_id)
 
 	title_label.text = "Confirm Purchase"
 	subtitle_label.text = "%s item • %s" % [_get_tab_name(_current_tab_index), _get_state_summary(item_id)]
 	item_name_label.text = name
-	description_label.text = desc
-	price_chip_label.text = "%d COIN" % price
+	_update_purchase_details()
 
 
-func _populate_success_state(item_id: String, price: int) -> void:
+func _update_purchase_details() -> void:
+	if _pending_item_id.is_empty():
+		return
+
+	var item_data: Dictionary = ShopSystem.get_item(_pending_item_id)
+	var desc: String = str(item_data.get("description", ""))
+	var total_price := _get_total_price(_pending_item_id)
+	var max_quantity := _get_max_quantity()
+	var can_change_quantity := max_quantity > 1
+
+	description_label.text = "%s\n\nQty: %d\nTotal: %d coin" % [desc, _quantity, total_price]
+	price_chip_label.text = "%d COIN" % total_price
+	quantity_row.visible = can_change_quantity
+	plus_button.disabled = _quantity >= max_quantity
+	minus_button.disabled = _quantity <= 1
+	confirm_button.disabled = total_price <= 0
+	_update_quantity_display()
+
+
+func _populate_success_state(item_id: String, price: int, quantity: int) -> void:
 	var item_data: Dictionary = ShopSystem.get_item(item_id)
 	var item_name := str(item_data.get("name", item_id.capitalize()))
 	var item_desc := str(item_data.get("description", ""))
 	var highlight_text := _get_success_highlight(item_id)
+	var level := ShopSystem.get_level(item_id)
+	var item_type := ShopSystem.get_item_type(item_id)
 
 	success_title_label.text = "%s Activated" % _get_tab_name(_current_tab_index)
 	success_body_label.text = "%s berhasil dibeli.\n\n%s\n\nSpent: %d coin" % [item_name, item_desc, price]
 	success_tag_label.text = highlight_text
 	price_chip_label.text = "%d COIN" % price
-	item_name_label.text = item_name
+	item_name_label.text = item_name if quantity <= 1 else "%s x%d" % [item_name, quantity]
 	description_label.text = item_desc
 	subtitle_label.text = "Your purchase is ready to use."
+
+	if quantity > 1:
+		match item_type:
+			"upgrade":
+				success_body_label.text = "%s\n\nUpgraded +%d levels\nNow Level %d\n\nSpent: %d coin" % [item_name, quantity, level, price]
+			"instant":
+				success_body_label.text = "%s\n\nUsed %d items\nCurrent stock %d\n\nSpent: %d coin" % [item_desc, quantity, level, price]
+			"utility":
+				success_body_label.text = "%s\n\nUnlocked successfully\nCurrent level %d\n\nSpent: %d coin" % [item_desc, level, price]
 
 	match _current_tab_index:
 		ShopSystem.INSTANT_USE_TAB:
@@ -253,7 +295,7 @@ func _get_state_summary(item_id: String) -> String:
 	var level := ShopSystem.get_level(item_id)
 	var max_level := ShopSystem.get_max_level(item_id)
 	if _current_tab_index == ShopSystem.INSTANT_USE_TAB:
-		return "Stock after buy: %d" % (level + 1)
+		return "Stock after buy: %d" % (level + _quantity)
 	if max_level < 99:
 		return "Current level %d/%d" % [level, max_level]
 	return "Current level %d" % level
@@ -269,6 +311,42 @@ func _get_tab_name(tab_index: int) -> String:
 			return "Utility"
 		_:
 			return "Shop"
+
+
+func _update_quantity_display() -> void:
+	quantity_label.text = str(_quantity)
+	subtitle_label.text = "%s item • %s" % [_get_tab_name(_current_tab_index), _get_state_summary(_pending_item_id)]
+
+
+func _on_plus_pressed() -> void:
+	_quantity = mini(_quantity + 1, _get_max_quantity())
+	_update_purchase_details()
+
+
+func _on_minus_pressed() -> void:
+	_quantity = maxi(_quantity - 1, 1)
+	_update_purchase_details()
+
+
+func _get_total_price(item_id: String) -> int:
+	var price := ShopSystem.get_price(item_id)
+	return price * _quantity
+
+
+func _get_max_quantity() -> int:
+	if _pending_item_id.is_empty():
+		return 1
+
+	var item_type := ShopSystem.get_item_type(_pending_item_id)
+	match item_type:
+		"upgrade":
+			return maxi(1, ShopSystem.get_max_level(_pending_item_id) - ShopSystem.get_level(_pending_item_id))
+		"instant":
+			return 99
+		"utility":
+			return 1
+		_:
+			return 1
 
 
 func _show_confirm_view() -> void:
@@ -287,7 +365,7 @@ func _on_confirm_pressed() -> void:
 	if _pending_item_id.is_empty():
 		push_error("NO ITEM ID")
 		return
-	purchase_confirmed.emit(_pending_item_id)
+	purchase_confirmed.emit(_pending_item_id, _quantity)
 
 
 func _on_cancel_pressed() -> void:
