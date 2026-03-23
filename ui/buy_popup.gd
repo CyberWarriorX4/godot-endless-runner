@@ -11,12 +11,6 @@ const TAB_INDEX_BY_SHOP := {
 	ShopSystem.UPGRADE_TAB: 2,
 	ShopSystem.UTILITY_TAB: 3,
 }
-const SHOP_TAB_BY_POPUP := {
-	0: ShopSystem.INSTANT_USE_TAB,
-	1: 3,
-	2: ShopSystem.UPGRADE_TAB,
-	3: ShopSystem.UTILITY_TAB,
-}
 const OVERLAY_COLOR := Color(0.01, 0.02, 0.05, 0.76)
 const PANEL_BG := Color(0.06, 0.08, 0.13, 0.98)
 const PANEL_BORDER := Color(0.812, 0.529, 1.0, 1.0)
@@ -104,7 +98,7 @@ func _reset_state() -> void:
 	tab_bar.current_tab = popup_tab
 	tab_content.current_tab = popup_tab
 	title_label.text = "Confirm Purchase"
-	description_label.text = "Select a category and confirm the purchase."
+	description_label.text = "Review your purchase."
 	confirm_button.text = "Confirm"
 	cancel_button.text = "Cancel"
 
@@ -128,14 +122,14 @@ func _update_selected_item() -> void:
 	var item_name := str(item_data.get("name", _pending_item_id.capitalize()))
 	var item_price := ShopSystem.get_price(_pending_item_id)
 	var description := str(item_data.get("description", ""))
-	var popup_tab := int(TAB_INDEX_BY_SHOP.get(_pending_tab_index, 0))
-
-	title_label.text = "%s Purchase" % TAB_TITLES[popup_tab]
-	description_label.text = "%s\n\n%s\n\nCost: %d coin" % [
+	var confirmation_text := "Buy %s?\n\n%s\n\nCost: %d coin" % [
 		item_name,
 		description,
 		item_price,
 	]
+
+	title_label.text = "Confirm Purchase"
+	description_label.text = confirmation_text
 
 	for tab_index in range(tab_content.get_child_count()):
 		var tab_page := tab_content.get_child(tab_index)
@@ -143,19 +137,11 @@ func _update_selected_item() -> void:
 			continue
 		var tab_label := tab_page.get_child(0) as RichTextLabel
 		if tab_label != null:
-			tab_label.text = _build_tab_copy(tab_index, item_name, item_price, description)
-
-
-func _build_tab_copy(tab_index: int, item_name: String, item_price: int, description: String) -> String:
-	var shop_tab := int(SHOP_TAB_BY_POPUP.get(tab_index, ShopSystem.INSTANT_USE_TAB))
-	if shop_tab == _pending_tab_index:
-		return "[b]%s[/b]\nReady to buy for %d coin.\n\n%s" % [item_name, item_price, description]
-	return "Browse [b]%s[/b] items in this category from the shop tabs.\n\nCurrent selection stays on [b]%s[/b]." % [TAB_TITLES[tab_index], item_name]
+			tab_label.text = confirmation_text
 
 
 func _on_tab_changed(tab_index: int) -> void:
 	tab_content.current_tab = tab_index
-	_update_selected_item()
 
 
 func _on_confirm_pressed() -> void:
