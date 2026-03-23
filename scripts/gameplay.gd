@@ -118,7 +118,7 @@ func _finalize_run_reward() -> void:
 	if _pending_reward_claimed:
 		return
 	_pending_reward_claimed = true
-	var leaderboard_result: Dictionary = Leaderboard.save_score(int(floor(_score)), PlayerProfile.get_player_name_or_fallback())
+	var leaderboard_result: Dictionary = Leaderboard.save_score(int(floor(_score)), PlayerProfile.get_player_name())
 	_latest_rank = int(leaderboard_result.get("rank", -1))
 	_latest_rank_bonus = int(leaderboard_result.get("reward", 0))
 	CurrencyManager.add_coins(_run_reward + _latest_rank_bonus)

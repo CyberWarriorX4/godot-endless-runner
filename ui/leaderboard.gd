@@ -2,7 +2,6 @@ extends Control
 
 const SAVE_PATH := "user://leaderboard.save"
 const MAX_ENTRIES := 10
-const DEFAULT_PLAYER_NAME := "Player"
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAMEPLAY_SCENE := "res://gameplay.tscn"
 const TOP_RANK_REWARDS := {
@@ -43,14 +42,16 @@ func _ready() -> void:
 	_refresh_view()
 
 
-func save_score(score: int, player_name: String = DEFAULT_PLAYER_NAME) -> Dictionary:
+func save_score(score: int, player_name: String = "") -> Dictionary:
+	var sanitized_name := PlayerProfile.sanitize_player_name(player_name)
 	var entries := _load_entries()
-	entries.append({
-		"name": player_name,
-		"score": maxi(0, score),
-		"is_player": true,
-		"timestamp": Time.get_unix_time_from_system(),
-	})
+	if not sanitized_name.is_empty():
+		entries.append({
+			"name": sanitized_name,
+			"score": maxi(0, score),
+			"is_player": true,
+			"timestamp": Time.get_unix_time_from_system(),
+		})
 	entries = _prepare_entries(entries)
 	_store_entries(entries)
 	_last_saved_score = maxi(0, score)
@@ -99,7 +100,10 @@ func _load_entries() -> Array[Dictionary]:
 	if raw_data is Array:
 		for item in raw_data:
 			if item is Dictionary:
-				entries.append(_sanitize_entry(item))
+				var sanitized_entry := _sanitize_entry(item)
+				if sanitized_entry.is_empty():
+					continue
+				entries.append(sanitized_entry)
 	return entries
 
 
@@ -116,6 +120,8 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 	var player_found := false
 	for entry in entries:
 		var clean := _sanitize_entry(entry)
+		if clean.is_empty():
+			continue
 		if bool(clean.get("is_player", false)):
 			if player_found:
 				clean["is_player"] = false
@@ -137,10 +143,12 @@ func _prepare_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
 			entry["is_player"] = false
 
 	return sanitized
+
+
 func _sanitize_entry(entry: Dictionary) -> Dictionary:
-	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", DEFAULT_PLAYER_NAME)))
-	if sanitized_name.is_empty():
-		sanitized_name = DEFAULT_PLAYER_NAME
+	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", "")))
+	if sanitized_name.is_empty() or sanitized_name.to_lower() == "player":
+		return {}
 	return {
 		"name": sanitized_name,
 		"score": maxi(0, int(entry.get("score", 0))),
@@ -274,7 +282,7 @@ func _build_entry_card(rank: int, entry: Dictionary) -> PanelContainer:
 
 	var name_label := Label.new()
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.text = str(entry.get("name", DEFAULT_PLAYER_NAME))
+	name_label.text = str(entry.get("name", ""))
 	if bool(entry.get("is_player", false)):
 		name_label.text += "  [YOU]"
 	name_label.add_theme_font_size_override("font_size", 24 if rank <= 3 else 20)
