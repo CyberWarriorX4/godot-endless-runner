@@ -109,7 +109,7 @@ func _finalize_run_reward() -> void:
 		return
 	_pending_reward_claimed = true
 	CurrencyManager.add_coins(_run_reward)
-	Leaderboard.save_score(int(floor(_score)))
+	Leaderboard.save_score(int(floor(_score)), PlayerProfile.get_player_name_or_fallback())
 
 
 func _shake_camera() -> void:

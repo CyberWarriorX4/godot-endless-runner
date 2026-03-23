@@ -1,0 +1,137 @@
+[gd_scene load_steps=5 format=3 uid="uid://dw8gajgbd8lx2"]
+
+[ext_resource type="Script" path="res://ui/player_name_prompt.gd" id="1_prompt"]
+
+[sub_resource type="StyleBoxFlat" id="sb_panel"]
+bg_color = Color(0.0509804, 0.0588235, 0.0823529, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.376471, 0.941176, 1, 0.8)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 20
+
+[sub_resource type="StyleBoxFlat" id="sb_card"]
+bg_color = Color(0.0705882, 0.0901961, 0.141176, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.55)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="sb_button"]
+bg_color = Color(0.0823529, 0.14902, 0.219608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.376471, 0.941176, 1, 0.85)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="PlayerNamePrompt" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_prompt")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0352941, 0.0431373, 0.0627451, 1)
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 42
+theme_override_constants/margin_top = 42
+theme_override_constants/margin_right = 42
+theme_override_constants/margin_bottom = 42
+
+[node name="CenterPanel" type="PanelContainer" parent="RootMargin"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="MainMargin" type="MarginContainer" parent="RootMargin/CenterPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="ContentVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.376471, 0.941176, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "WELCOME RUNNER"
+horizontal_alignment = 1
+
+[node name="DescriptionLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.870588, 0.901961, 1, 0.9)
+text = "Masukkan nama pemain asli untuk leaderboard. Nama ini bisa diubah lagi dari Settings."
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="NameCard" type="PanelContainer" parent="RootMargin/CenterPanel/MainMargin/ContentVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("sb_card")
+
+[node name="CardMargin" type="MarginContainer" parent="RootMargin/CenterPanel/MainMargin/ContentVBox/NameCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/CenterPanel/MainMargin/ContentVBox/NameCard/CardMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NameInput" type="LineEdit" parent="RootMargin/CenterPanel/MainMargin/ContentVBox/NameCard/CardMargin/CardVBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+placeholder_text = "Nama pemain"
+clear_button_enabled = true
+
+[node name="HelperLabel" type="Label" parent="RootMargin/CenterPanel/MainMargin/ContentVBox/NameCard/CardMargin/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 0.92)
+text = "Gunakan 1-18 karakter."
+autowrap_mode = 3
+
+[node name="ConfirmButton" type="Button" parent="RootMargin/CenterPanel/MainMargin/ContentVBox"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.878431, 0.972549, 1, 1)
+theme_override_styles/normal = SubResource("sb_button")
+theme_override_styles/hover = SubResource("sb_button")
+theme_override_styles/pressed = SubResource("sb_button")
+text = "SIMPAN NAMA"

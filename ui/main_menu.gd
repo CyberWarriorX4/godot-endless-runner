@@ -3,6 +3,7 @@ extends Control
 const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
 const SHOP_SCENE := preload("res://ui/shop.tscn")
+const PLAYER_NAME_PROMPT_SCENE := "res://ui/player_name_prompt.tscn"
 
 @onready var title_label: Label = get_node_or_null("CanvasLayer/VBoxContainer/TitleLabel")
 @onready var play_button: Button = get_node_or_null("CanvasLayer/VBoxContainer/PlayButton")
@@ -43,7 +44,18 @@ func _ready() -> void:
 
 	_load_audio_settings()
 	_play_background_music()
+	_redirect_to_name_prompt_if_needed()
 
+
+func _redirect_to_name_prompt_if_needed() -> void:
+	if PlayerProfile.has_player_name():
+		return
+	call_deferred("_open_name_prompt")
+
+
+func _open_name_prompt() -> void:
+	if get_tree().current_scene == self:
+		get_tree().change_scene_to_file(PLAYER_NAME_PROMPT_SCENE)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
