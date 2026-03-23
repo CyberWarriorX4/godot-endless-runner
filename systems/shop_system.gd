@@ -81,7 +81,10 @@ func _ready() -> void:
 
 
 func get_item(item_id: String) -> Dictionary:
-	return catalog.get(item_id, {}).duplicate(true)
+	if not catalog.has(item_id):
+		return {}
+	var item_data: Dictionary = catalog[item_id]
+	return item_data.duplicate(true)
 
 
 func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
@@ -101,7 +104,9 @@ func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 
 
 func get_item_type(item_id: String) -> String:
-	var item_data := catalog.get(item_id, {})
+	if not catalog.has(item_id):
+		return ""
+	var item_data: Dictionary = catalog[item_id]
 	match int(item_data.get("tab", -1)):
 		INSTANT_USE_TAB:
 			return "instant"
@@ -142,7 +147,10 @@ func get_level(item_id: String) -> int:
 
 
 func get_max_level(item_id: String) -> int:
-	return int(catalog.get(item_id, {}).get("max_level", 99))
+	if not catalog.has(item_id):
+		return 99
+	var item_data: Dictionary = catalog[item_id]
+	return int(item_data.get("max_level", 99))
 
 
 func buy_item(item_id: String) -> bool:
