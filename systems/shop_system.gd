@@ -6,7 +6,7 @@ const UPGRADE_TAB := 1
 const UTILITY_TAB := 2
 
 signal inventory_changed
-signal purchase_completed(item_id: String, price: int)
+signal purchase_completed(item_id: String, price: int, quantity: int)
 signal purchase_failed(item_id: String, reason: String)
 
 var inventory := {
@@ -80,9 +80,9 @@ func _ready() -> void:
 	_load_state()
 
 
-
 func get_item(item_id: String) -> Dictionary:
 	return catalog.get(item_id, {}).duplicate(true)
+
 
 func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
@@ -94,9 +94,23 @@ func get_items_for_tab(tab_index: int) -> Array[Dictionary]:
 		item["price"] = get_price(item_id)
 		item["level"] = get_level(item_id)
 		item["max_level"] = get_max_level(item_id)
+		item["type"] = get_item_type(item_id)
 		items.append(item)
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["name"]) < str(b["name"]))
 	return items
+
+
+func get_item_type(item_id: String) -> String:
+	var item_data := catalog.get(item_id, {})
+	match int(item_data.get("tab", -1)):
+		INSTANT_USE_TAB:
+			return "instant"
+		UPGRADE_TAB:
+			return "upgrade"
+		UTILITY_TAB:
+			return "utility"
+		_:
+			return ""
 
 
 func get_price(item_id: String) -> int:
@@ -132,37 +146,66 @@ func get_max_level(item_id: String) -> int:
 
 
 func buy_item(item_id: String) -> bool:
-	print("BUYING:", item_id)
+	return buy_item_bulk(item_id, 1)
+
+
+func buy_item_bulk(item_id: String, quantity: int) -> bool:
+	print("BUYING:", item_id, quantity)
 	if not catalog.has(item_id):
 		purchase_failed.emit(item_id, "Item not found")
 		return false
 
-	var is_upgrade := item_id in ["magnet_upgrade", "shield_slot", "revive_discount", "coin_gain"]
-	if is_upgrade and get_level(item_id) >= get_max_level(item_id):
+	var sanitized_quantity := maxi(1, quantity)
+	var item_type := get_item_type(item_id)
+	var max_quantity := _get_max_bulk_quantity(item_id, item_type)
+	sanitized_quantity = mini(sanitized_quantity, max_quantity)
+
+	if sanitized_quantity <= 0:
 		purchase_failed.emit(item_id, "Max level reached")
 		return false
 
-	var price := get_price(item_id)
-	if not CurrencyManager.spend_coins(price):
+	var total_cost := get_price(item_id) * sanitized_quantity
+	if not CurrencyManager.spend_coins(total_cost):
 		purchase_failed.emit(item_id, "Not enough coin")
 		return false
 
-	match item_id:
-		"shield", "slowmo", "magnet", "ghost":
-			inventory[item_id] = int(inventory[item_id]) + 1
-		"magnet_upgrade":
-			inventory["magnet_level"] = int(inventory["magnet_level"]) + 1
-		"shield_slot":
-			inventory["shield_slot"] = mini(2, int(inventory["shield_slot"]) + 1)
-		"revive_discount":
-			inventory["revive_discount"] = int(inventory["revive_discount"]) + 1
-		"coin_gain":
-			inventory["coin_gain"] = int(inventory["coin_gain"]) + 1
+	match item_type:
+		"instant":
+			inventory[item_id] = int(inventory[item_id]) + sanitized_quantity
+		"upgrade":
+			inventory["magnet_level"] = mini(get_max_level(item_id), int(inventory["magnet_level"]) + sanitized_quantity)
+		"utility":
+			_apply_utility_bulk_purchase(item_id, sanitized_quantity)
+		_:
+			purchase_failed.emit(item_id, "Unsupported item type")
+			return false
 
 	_save_state()
 	inventory_changed.emit()
-	purchase_completed.emit(item_id, price)
+	purchase_completed.emit(item_id, total_cost, sanitized_quantity)
 	return true
+
+
+func _get_max_bulk_quantity(item_id: String, item_type: String) -> int:
+	match item_type:
+		"upgrade":
+			return maxi(0, get_max_level(item_id) - get_level(item_id))
+		"instant":
+			return 99
+		"utility":
+			return 1
+		_:
+			return 0
+
+
+func _apply_utility_bulk_purchase(item_id: String, quantity: int) -> void:
+	match item_id:
+		"shield_slot":
+			inventory["shield_slot"] = mini(2, int(inventory["shield_slot"]) + quantity)
+		"revive_discount":
+			inventory["revive_discount"] = mini(get_max_level(item_id), int(inventory["revive_discount"]) + quantity)
+		"coin_gain":
+			inventory["coin_gain"] = mini(get_max_level(item_id), int(inventory["coin_gain"]) + quantity)
 
 
 func get_revive_price(revive_count: int) -> int:
