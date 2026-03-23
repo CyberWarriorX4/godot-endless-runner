@@ -408,8 +408,7 @@ func _on_tab_changed(tab: int) -> void:
 func _on_buy_pressed(item_id: String) -> void:
 	pending_purchase_id = item_id
 	_ensure_buy_popup()
-	await get_tree().process_frame
-	_buy_popup.open_for_item(item_id, tabs.current_tab)
+	_buy_popup.open_popup(item_id)
 
 
 func _on_top_up_pressed(package_id: String) -> void:
