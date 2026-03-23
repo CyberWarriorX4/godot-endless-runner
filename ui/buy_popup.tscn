@@ -35,50 +35,135 @@ mouse_filter = 2
 
 [node name="DialogPanel" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 260)
+custom_minimum_size = Vector2(620, 420)
 layout_mode = 2
 
-[node name="ContentPanel" type="PanelContainer" parent="Center/DialogPanel"]
+[node name="DialogMargin" type="MarginContainer" parent="Center/DialogPanel"]
 layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
 
-[node name="DialogMargin" type="MarginContainer" parent="Center/DialogPanel/ContentPanel"]
+[node name="DialogVBox" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/separation = 18
 
-[node name="DialogVBox" type="VBoxContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="TitleLabel" type="Label" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
+[node name="ConfirmView" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_constants/separation = 18
+
+[node name="Header" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/Header"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Confirm Purchase"
-horizontal_alignment = 1
 
-[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
+[node name="SubtitleLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+text = "Review the item before spending your coins."
 autowrap_mode = 3
-size_flags_vertical = 3
-text = ""
 
-[node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox"]
+[node name="HighlightPanel" type="PanelContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HighlightMargin" type="MarginContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="HighlightVBox" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ItemNameLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Item Name"
+autowrap_mode = 3
+
+[node name="DescriptionLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Description"
+autowrap_mode = 3
+
+[node name="MetaRow" type="HBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PriceChipPanel" type="PanelContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PriceChipLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/HighlightPanel/HighlightMargin/HighlightVBox/MetaRow/PriceChipPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 COIN"
+
+[node name="Buttons" type="HBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 2
 
-[node name="CancelButton" type="Button" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/Buttons"]
+[node name="CancelButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 44)
+custom_minimum_size = Vector2(140, 48)
 layout_mode = 2
 text = "Cancel"
 
-[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/ContentPanel/DialogMargin/DialogVBox/Buttons"]
+[node name="ConfirmButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/ConfirmView/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 44)
+custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
-text = "Confirm"
+text = "Confirm Purchase"
+
+[node name="SuccessView" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="SuccessHero" type="VBoxContainer" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="SuccessIcon" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView/SuccessHero"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "✓"
+horizontal_alignment = 1
+
+[node name="SuccessTitleLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView/SuccessHero"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Purchase Complete"
+horizontal_alignment = 1
+
+[node name="SuccessBodyLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView/SuccessHero"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="SuccessTagLabel" type="Label" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView/SuccessHero"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+
+[node name="DoneButton" type="Button" parent="Center/DialogPanel/DialogMargin/DialogVBox/SuccessView"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 50)
+layout_mode = 2
+text = "Awesome"
