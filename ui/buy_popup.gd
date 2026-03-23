@@ -110,15 +110,16 @@ func _reset_state() -> void:
 
 
 func _set_item_data(item_id: String) -> void:
-	print("SET ITEM:", item_id)
 	var item_data: Dictionary = ShopSystem.get_item(item_id)
 	if item_data.is_empty():
 		push_error("ITEM NOT FOUND: " + item_id)
 		return
-	
-	print("ITEM DATA:", item_data)
+
 	_pending_item_id = item_id
 	_pending_tab_index = int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB))
+	var popup_tab := int(TAB_INDEX_BY_SHOP.get(_pending_tab_index, 0))
+	tab_bar.current_tab = popup_tab
+	tab_content.current_tab = popup_tab
 	_update_selected_item()
 
 
@@ -158,7 +159,6 @@ func _on_tab_changed(tab_index: int) -> void:
 
 
 func _on_confirm_pressed() -> void:
-	print("CONFIRM CLICKED:", _pending_item_id)
 	if _pending_item_id.is_empty():
 		push_error("NO ITEM ID")
 		return
