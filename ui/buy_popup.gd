@@ -39,8 +39,10 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = OVERLAY_COLOR
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	dialog_panel.custom_minimum_size = Vector2(500, 400)
 	dialog_panel.size = Vector2i(560, 420)
 	dialog_panel.transparent_bg = true
 	dialog_panel.add_theme_stylebox_override("panel", _create_panel_style())
@@ -67,14 +69,19 @@ func _ready() -> void:
 	_reset_state()
 
 
-func open_for_item(item_id: String, shop_tab_index: int) -> void:
-	_pending_item_id = item_id
-	_pending_tab_index = shop_tab_index
-	_reset_state()
-	_update_selected_item()
+func open_popup(item_id: String) -> void:
+	visible = false
+	modulate.a = 1.0
+	_set_item_data(item_id)
+	await get_tree().process_frame
 	visible = true
-	dialog_panel.popup_centered_clamped(Vector2i(560, 420), 0.75)
+	dialog_panel.popup_centered()
 	grab_focus()
+
+
+func open_for_item(item_id: String, shop_tab_index: int) -> void:
+	_pending_tab_index = shop_tab_index
+	await open_popup(item_id)
 
 
 func close_popup() -> void:
@@ -96,8 +103,19 @@ func _reset_state() -> void:
 	cancel_button.text = "Cancel"
 
 
+func _set_item_data(item_id: String) -> void:
+	var item_data: Dictionary = ShopSystem.get_item(item_id)
+	if item_data.is_empty():
+		return
+
+	_pending_item_id = item_id
+	_pending_tab_index = int(item_data.get("tab", ShopSystem.INSTANT_USE_TAB))
+	_reset_state()
+	_update_selected_item()
+
+
 func _update_selected_item() -> void:
-	var item_data: Dictionary = ShopSystem.catalog.get(_pending_item_id, {})
+	var item_data: Dictionary = ShopSystem.get_item(_pending_item_id)
 	var item_name := str(item_data.get("name", _pending_item_id.capitalize()))
 	var item_price := ShopSystem.get_price(_pending_item_id)
 	var description := str(item_data.get("description", ""))
