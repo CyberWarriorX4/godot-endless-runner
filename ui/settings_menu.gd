@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Control
 
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SECTION_AUDIO: String = "audio"
@@ -24,32 +24,32 @@ const LANGUAGE_NAMES: PackedStringArray = [
 	"Português (Brasil)"
 ]
 
-@onready var settings_title: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/Header/TitleBlock/SettingsTitle")
-@onready var music_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicLabel")
-@onready var sfx_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXLabel")
-@onready var language_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageLabel")
-@onready var control_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlLabel")
+@onready var settings_title: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/Header/TitleBlock/SettingsTitle")
+@onready var music_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicLabel")
+@onready var sfx_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXLabel")
+@onready var language_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageLabel")
+@onready var control_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlLabel")
 
-@onready var music_slider: HSlider = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicSlider")
-@onready var sfx_slider: HSlider = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXSlider")
-@onready var language_selector: OptionButton = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageSelector")
-@onready var control_selector: OptionButton = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlSelector")
-@onready var back_button: Button = get_node_or_null("CenterPanel/MainMargin/RootVBox/BottomBar/ResetButton")
-@onready var close_button: Button = get_node_or_null("CenterPanel/MainMargin/RootVBox/Header/CloseButton")
-@onready var tabs: TabBar = get_node_or_null("CenterPanel/MainMargin/RootVBox/Tabs")
-@onready var content_container: Control = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer")
-@onready var center_panel: PanelContainer = get_node_or_null("CenterPanel")
-@onready var music_value_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicValue")
-@onready var sfx_value_label: Label = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXValue")
+@onready var music_slider: HSlider = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicSlider")
+@onready var sfx_slider: HSlider = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXSlider")
+@onready var language_selector: OptionButton = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard/CardMargin/CardVBox/LanguageSelector")
+@onready var control_selector: OptionButton = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard/CardMargin/CardVBox/ControlSelector")
+@onready var back_button: Button = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/BottomBar/ResetButton")
+@onready var close_button: Button = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/Header/CloseButton")
+@onready var tabs: TabBar = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/Tabs")
+@onready var content_container: Control = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer")
+@onready var center_panel: PanelContainer = get_node_or_null("RootMargin/CenterPanel")
+@onready var music_value_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard/CardMargin/CardVBox/MusicControlRow/MusicValue")
+@onready var sfx_value_label: Label = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard/CardMargin/CardVBox/SFXControlRow/SFXValue")
 
-@onready var audio_page: Control = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage")
-@onready var gameplay_page: Control = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage")
-@onready var system_page: Control = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage")
+@onready var audio_page: Control = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage")
+@onready var gameplay_page: Control = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage")
+@onready var system_page: Control = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage")
 
-@onready var music_card: PanelContainer = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard")
-@onready var sfx_card: PanelContainer = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard")
-@onready var control_card: PanelContainer = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard")
-@onready var language_card: PanelContainer = get_node_or_null("CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard")
+@onready var music_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/MusicCard")
+@onready var sfx_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/AudioPage/AudioContent/SFXCard")
+@onready var control_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/GameplayPage/GameplayContent/ControlCard")
+@onready var language_card: PanelContainer = get_node_or_null("RootMargin/CenterPanel/MainMargin/RootVBox/ContentContainer/SystemPage/SystemContent/LanguageCard")
 
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
 @onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
