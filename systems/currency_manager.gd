@@ -123,6 +123,10 @@ func add_top_up(package_amount: int) -> void:
 	add_coins(package_amount)
 
 
+func get_package_by_id(package_id: String) -> Dictionary:
+	return _find_package_by_id(package_id)
+
+
 func _find_package_by_id(package_id: String) -> Dictionary:
 	for package_data in COIN_PACKAGES:
 		if str(package_data.get("id", "")) == package_id:
