@@ -7,9 +7,8 @@ signal leaderboard_requested
 signal menu_requested
 
 @onready var panel: PanelContainer = $PanelContainer
+@onready var backdrop: ColorRect = $Backdrop
 @onready var title_label: Label = $PanelContainer/MarginContainer/VBoxContainer/TitleLabel
-@onready var summary_label: Label = $PanelContainer/MarginContainer/VBoxContainer/SummaryLabel
-@onready var reward_label: Label = $PanelContainer/MarginContainer/VBoxContainer/RewardLabel
 @onready var score_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/ScoreValue
 @onready var run_coin_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/RunCoinValue
 @onready var wallet_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/WalletValue
@@ -33,6 +32,7 @@ func _ready() -> void:
 	if not menu_button.pressed.is_connected(_on_menu_pressed):
 		menu_button.pressed.connect(_on_menu_pressed)
 
+	_apply_cyber_style()
 	_setup_button_feedback(revive_button)
 	_setup_button_feedback(retry_button)
 	_setup_button_feedback(leaderboard_button)
@@ -40,15 +40,13 @@ func _ready() -> void:
 	hide_popup()
 
 
-func show_popup(stats: Dictionary, reward_preview_text: String, revive_price: int, can_revive: bool) -> void:
+func show_popup(stats: Dictionary, revive_price: int, can_revive: bool) -> void:
 	title_label.text = "Game Over"
-	summary_label.text = "Karakter mati. Kamu bisa Retry, lihat Leaderboard, atau kembali ke Main Menu."
 	score_value_label.text = str(int(stats.get("score", 0)))
 	run_coin_value_label.text = str(int(stats.get("run_coin", 0)))
 	wallet_value_label.text = str(int(stats.get("wallet_coin", 0)))
 	revive_value_label.text = str(int(stats.get("revive_used", 0)))
 	duration_value_label.text = _format_duration_seconds(float(stats.get("run_seconds", 0.0)))
-	reward_label.text = reward_preview_text
 	revive_button.text = "Revive (%d coin)" % revive_price
 	revive_button.disabled = not can_revive
 	visible = true
@@ -130,3 +128,25 @@ func _format_duration_seconds(total_seconds: float) -> String:
 	var minutes := int(rounded_seconds / 60)
 	var seconds := rounded_seconds % 60
 	return "%02d:%02d" % [minutes, seconds]
+
+
+func _apply_cyber_style() -> void:
+	backdrop.color = Color(0.01, 0.04, 0.09, 0.76)
+	title_label.add_theme_color_override("font_color", Color(0.36, 0.95, 1.0, 1.0))
+	title_label.add_theme_color_override("font_outline_color", Color(0.08, 0.26, 0.34, 1.0))
+	title_label.add_theme_constant_override("outline_size", 4)
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.05, 0.08, 0.14, 0.95)
+	panel_style.corner_radius_top_left = 20
+	panel_style.corner_radius_top_right = 20
+	panel_style.corner_radius_bottom_right = 20
+	panel_style.corner_radius_bottom_left = 20
+	panel_style.border_width_left = 2
+	panel_style.border_width_top = 2
+	panel_style.border_width_right = 2
+	panel_style.border_width_bottom = 2
+	panel_style.border_color = Color(0.36, 0.95, 1.0, 0.9)
+	panel_style.shadow_size = 18
+	panel_style.shadow_color = Color(0.07, 0.66, 0.96, 0.26)
+	panel.add_theme_stylebox_override("panel", panel_style)
