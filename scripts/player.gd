@@ -35,11 +35,13 @@ signal powerup_collected(item_id: String)
 signal run_coin_collected(amount: int)
 
 var _ghost_mode_active := false
+var _default_collision_mask := 0
 
 
 func _ready() -> void:
 	_load_settings()
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
+	_default_collision_mask = collision_mask
 
 	if not sensor.area_entered.is_connected(_on_hit):
 		sensor.area_entered.connect(_on_hit)
@@ -279,7 +281,13 @@ func _on_hit(_area: Area2D) -> void:
 
 func set_ghost_mode(active: bool) -> void:
 	_ghost_mode_active = active
-	sensor.set_deferred("monitoring", not active)
+	if active:
+		# Keep trigger collection active while phasing through world obstacles.
+		collision_mask = _default_collision_mask & ~1
+		front_ray.enabled = false
+	else:
+		collision_mask = _default_collision_mask
+		front_ray.enabled = true
 
 
 func reset_after_revive() -> void:
@@ -288,6 +296,6 @@ func reset_after_revive() -> void:
 	velocity = Vector2.ZERO
 	global_position.y = 560.0
 	sensor.set_deferred("monitoring", false)
-	var timer := get_tree().create_timer(0.9)
+	var timer := get_tree().create_timer(0.75)
 	await timer.timeout
 	sensor.set_deferred("monitoring", true)

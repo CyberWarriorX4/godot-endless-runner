@@ -28,7 +28,7 @@ var catalog := {
 		"name": "Shield",
 		"tab": INSTANT_USE_TAB,
 		"price": 150,
-		"description": "Protects one hit and can stack up to your shield capacity.",
+		"description": "Auto-revives once when you hit fatal danger (pit/out frame), stackable by capacity.",
 	},
 	"slowmo": {
 		"name": "Slow Motion",
@@ -46,7 +46,7 @@ var catalog := {
 		"name": "Ghost Mode",
 		"tab": INSTANT_USE_TAB,
 		"price": 500,
-		"description": "Premium panic button that phases through obstacles briefly.",
+		"description": "Lets you phase through all obstacle collisions for a short duration.",
 	},
 	"shield_upgrade": {
 		"name": "Shield Upgrade",
