@@ -262,7 +262,7 @@ func _on_hit(_area: Area2D) -> void:
 		var item_id := str(_area.get_meta("item_id", ""))
 		if not item_id.is_empty():
 			powerup_collected.emit(item_id)
-		_area.queue_free()
+		_area.call_deferred("queue_free")
 		return
 
 	if _ghost_mode_active:
@@ -273,7 +273,7 @@ func _on_hit(_area: Area2D) -> void:
 
 func set_ghost_mode(active: bool) -> void:
 	_ghost_mode_active = active
-	sensor.monitoring = not active
+	sensor.set_deferred("monitoring", not active)
 
 
 func reset_after_revive() -> void:
@@ -281,7 +281,7 @@ func reset_after_revive() -> void:
 	set_ghost_mode(false)
 	velocity = Vector2.ZERO
 	global_position.y = 560.0
-	sensor.monitoring = false
+	sensor.set_deferred("monitoring", false)
 	var timer := get_tree().create_timer(0.9)
 	await timer.timeout
-	sensor.monitoring = true
+	sensor.set_deferred("monitoring", true)
