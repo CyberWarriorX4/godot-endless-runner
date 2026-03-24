@@ -30,9 +30,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -300.0
-offset_top = -215.0
+offset_top = -240.0
 offset_right = 300.0
-offset_bottom = 215.0
+offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -50,18 +50,12 @@ theme_override_constants/separation = 12
 [node name="TitleLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 48
 text = "Game Over"
-
-[node name="SummaryLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 3
-text = "Kamu kalah. Pilih aksi di bawah."
 
 [node name="StatsHighlight" type="PanelContainer" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-modulate = Color(0.95, 0.78, 0.34, 1)
+modulate = Color(0.62, 0.94, 1, 1)
 
 [node name="StatsMargin" type="MarginContainer" parent="PanelContainer/MarginContainer/VBoxContainer/StatsHighlight"]
 layout_mode = 2
@@ -121,14 +115,9 @@ layout_mode = 2
 horizontal_alignment = 2
 text = "00:00"
 
-[node name="RewardLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-autowrap_mode = 3
-text = "Reward preview"
-
 [node name="ReviveButton" type="Button" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-text = "Revive (400 coin)"
+text = "Revive (10 coin)"
 
 [node name="ActionHintLabel" type="Label" parent="PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
