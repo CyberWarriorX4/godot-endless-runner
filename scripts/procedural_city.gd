@@ -8,6 +8,7 @@ const BARREL_SIZE := Vector2(30.0, 40.0)
 const POWERUP_SIZE := Vector2(28.0, 28.0)
 const RUN_COIN_SIZE := Vector2(20.0, 20.0)
 const RUN_COIN_BASE_VALUE := 1
+const OBSTACLE_LAYER := 1 << 1
 
 @export var world_speed: float = 300.0
 @export var obstacle_spawn_distance := 420.0
@@ -391,6 +392,8 @@ func _spawn_wall() -> void:
 func _create_obstacle_body(spawn_position: Vector2, size: Vector2) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.position = spawn_position
+	body.collision_layer = OBSTACLE_LAYER
+	body.collision_mask = 0
 	construction_objects.add_child(body)
 
 	var collision := CollisionShape2D.new()
