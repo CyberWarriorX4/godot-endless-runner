@@ -1,6 +1,7 @@
 extends Node2D
 
 const PlayerScript := preload("res://scripts/player.gd")
+const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
 
 @export var world_speed: float = 300.0
 
@@ -9,7 +10,7 @@ const PlayerScript := preload("res://scripts/player.gd")
 @onready var camera: Camera2D = $Camera2D
 @onready var score_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreLabel
 @onready var coin_label: Label = $UI/HUD/MarginContainer/HBoxContainer/CoinLabel
-@onready var game_over_popup: GameOverPopup = $UI/GameOverPopup
+@onready var game_over_popup: GameOverPopupScript = $UI/GameOverPopup
 
 var _score: float = 0.0
 var _run_coin_collected: int = 0
