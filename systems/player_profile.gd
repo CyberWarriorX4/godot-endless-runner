@@ -10,6 +10,14 @@ const DEFAULT_PLAYER_NAME := ""
 const MIN_NAME_LENGTH := 1
 const MAX_NAME_LENGTH := 18
 const MAX_NAME_HISTORY := 64
+const INVALID_NAME_TOKENS := PackedStringArray([
+	"fake",
+	"test",
+	"dummy",
+	"bot",
+	"npc",
+	"guest",
+])
 
 var _config := ConfigFile.new()
 var _player_name: String = DEFAULT_PLAYER_NAME
@@ -71,6 +79,12 @@ func sanitize_player_name(raw_name: String) -> String:
 		sanitized_name = sanitized_name.substr(0, MAX_NAME_LENGTH).strip_edges()
 	if sanitized_name.length() < MIN_NAME_LENGTH:
 		return ""
+
+	var lowered_name := sanitized_name.to_lower()
+	for blocked_token in INVALID_NAME_TOKENS:
+		if lowered_name.contains(blocked_token):
+			return ""
+
 	return sanitized_name
 
 
