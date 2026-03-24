@@ -2,6 +2,7 @@ extends Node2D
 
 const PlayerScript := preload("res://scripts/player.gd")
 const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
+const GameOverPopupScene := preload("res://ui/game_over_popup.tscn")
 
 @export var world_speed: float = 300.0
 
@@ -10,7 +11,8 @@ const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
 @onready var camera: Camera2D = $Camera2D
 @onready var score_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreLabel
 @onready var coin_label: Label = $UI/HUD/MarginContainer/HBoxContainer/CoinLabel
-@onready var game_over_popup: GameOverPopupScript = $UI/GameOverPanel
+@onready var ui_layer: CanvasLayer = $UI
+@onready var game_over_popup: GameOverPopupScript = get_node_or_null("UI/GameOverPanel") as GameOverPopupScript
 
 var _score: float = 0.0
 var _run_coin_collected: int = 0
@@ -30,6 +32,15 @@ var _out_frame_top_y := -180.0
 
 
 func _ready() -> void:
+	if game_over_popup == null:
+		var popup_instance := GameOverPopupScene.instantiate()
+		if popup_instance is GameOverPopupScript:
+			game_over_popup = popup_instance as GameOverPopupScript
+			game_over_popup.name = "GameOverPanel"
+			ui_layer.add_child(game_over_popup)
+		else:
+			push_error("Failed to instantiate game over popup scene.")
+			return
 	if not player.player_hit.is_connected(_on_player_hit):
 		player.player_hit.connect(_on_player_hit)
 	if not player.powerup_collected.is_connected(_on_player_powerup_collected):
