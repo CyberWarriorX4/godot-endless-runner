@@ -30,6 +30,8 @@ var _slowmo_time_left := 0.0
 var _magnet_time_left := 0.0
 var _ghost_time_left := 0.0
 var _shield_charges := 0
+var _fall_recovery_floor_y := 860.0
+var _out_frame_top_y := -180.0
 
 
 func _ready() -> void:
@@ -56,6 +58,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_powerup_timers(delta)
+	_check_player_fail_bounds()
 	if _magnet_time_left > 0.0:
 		procedural_city.apply_run_coin_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
 	procedural_city.update_city(delta, _get_effective_world_speed())
@@ -83,8 +86,7 @@ func _update_hud() -> void:
 func _on_player_hit() -> void:
 	if _is_game_over:
 		return
-	if _shield_charges > 0:
-		_shield_charges -= 1
+	if _consume_shield_charge():
 		return
 	_is_game_over = true
 	_shake_camera()
@@ -109,6 +111,31 @@ func _on_player_powerup_collected(item_id: String) -> void:
 
 func _on_player_run_coin_collected(amount: int) -> void:
 	_run_coin_collected += maxi(1, amount)
+
+
+func _check_player_fail_bounds() -> void:
+	if player.global_position.y < _out_frame_top_y:
+		_resolve_player_out_frame()
+		return
+	if player.global_position.y > _fall_recovery_floor_y:
+		_resolve_player_out_frame()
+
+
+func _resolve_player_out_frame() -> void:
+	if _consume_shield_charge():
+		procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
+		player.reset_after_revive()
+		return
+	_is_game_over = true
+	_shake_camera()
+	_show_game_over_panel()
+
+
+func _consume_shield_charge() -> bool:
+	if _shield_charges <= 0:
+		return false
+	_shield_charges -= 1
+	return true
 
 
 func _update_powerup_timers(delta: float) -> void:
