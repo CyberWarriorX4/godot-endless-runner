@@ -2,6 +2,15 @@ extends Control
 
 const SAVE_PATH := "user://leaderboard.save"
 const MAX_ENTRIES := 10
+const ENTRY_SOURCE_PLAYER := "player"
+const DISALLOWED_NAME_TOKENS := [
+	"fake",
+	"test",
+	"dummy",
+	"bot",
+	"npc",
+	"guest",
+]
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAMEPLAY_SCENE := "res://gameplay.tscn"
 const TOP_RANK_REWARDS := {
@@ -50,6 +59,7 @@ func save_score(score: int, player_name: String = "") -> Dictionary:
 			"name": sanitized_name,
 			"score": maxi(0, score),
 			"is_player": true,
+			"source": ENTRY_SOURCE_PLAYER,
 			"timestamp": Time.get_unix_time_from_system(),
 		})
 	entries = _prepare_entries(entries)
@@ -68,6 +78,7 @@ func save_score(score: int, player_name: String = "") -> Dictionary:
 
 func get_leaderboard() -> Array[Dictionary]:
 	var entries := _prepare_entries(_load_entries())
+	_store_entries(entries)
 	_current_entries = entries
 	if _last_player_rank == -1:
 		_last_player_rank = _find_player_rank(entries)
@@ -149,10 +160,18 @@ func _sanitize_entry(entry: Dictionary) -> Dictionary:
 	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", "")))
 	if sanitized_name.is_empty() or sanitized_name.to_lower() == "player":
 		return {}
+	var lowered_name := sanitized_name.to_lower()
+	for blocked_token in DISALLOWED_NAME_TOKENS:
+		if lowered_name.contains(blocked_token):
+			return {}
+	var source := str(entry.get("source", ""))
+	if not source.is_empty() and source != ENTRY_SOURCE_PLAYER:
+		return {}
 	return {
 		"name": sanitized_name,
 		"score": maxi(0, int(entry.get("score", 0))),
 		"is_player": bool(entry.get("is_player", false)),
+		"source": ENTRY_SOURCE_PLAYER,
 		"timestamp": int(entry.get("timestamp", 0)),
 	}
 
