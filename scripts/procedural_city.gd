@@ -6,6 +6,8 @@ enum ZoneType { ROOFTOP, INDUSTRIAL, CYBERPUNK }
 const OBSTACLE_COLOR := Color(0.05, 0.05, 0.06)
 const BARREL_SIZE := Vector2(30.0, 40.0)
 const POWERUP_SIZE := Vector2(28.0, 28.0)
+const RUN_COIN_SIZE := Vector2(20.0, 20.0)
+const RUN_COIN_BASE_VALUE := 1
 
 @export var world_speed: float = 300.0
 @export var obstacle_spawn_distance := 420.0
@@ -37,6 +39,7 @@ var zone_obstacles := {
 
 var _next_obstacle_spawn_x: float = 800.0
 var _next_powerup_spawn_x: float = 1200.0
+var _next_run_coin_spawn_x: float = 920.0
 var _current_zone := -1
 var _zone_length := 3000.0
 var _current_zone_obstacles: Array[StringName] = []
@@ -48,6 +51,7 @@ func _ready() -> void:
 	_change_background(_current_zone)
 	_set_current_zone_obstacles(_current_zone)
 	_ensure_powerup_container()
+	_ensure_run_coin_container()
 
 
 func update_city(delta: float, current_world_speed: float) -> void:
@@ -63,6 +67,7 @@ func update_city(delta: float, current_world_speed: float) -> void:
 	_update_weather_position()
 	_spawn_obstacles_if_needed()
 	_spawn_powerups_if_needed()
+	_spawn_run_coins_if_needed()
 	_scroll_dynamic_nodes(delta)
 	_cleanup_offscreen_nodes()
 
@@ -131,6 +136,14 @@ func _ensure_powerup_container() -> void:
 	add_child(container)
 
 
+func _ensure_run_coin_container() -> void:
+	if has_node("RunCoinObjects"):
+		return
+	var container := Node2D.new()
+	container.name = "RunCoinObjects"
+	add_child(container)
+
+
 func _spawn_powerups_if_needed() -> void:
 	if not has_node("PowerUpObjects"):
 		return
@@ -153,6 +166,63 @@ func _spawn_random_powerup(spawn_x: float) -> void:
 	var powerup_area := _create_powerup_area(item_id, Vector2(spawn_x, base_y))
 	var container := get_node("PowerUpObjects") as Node2D
 	container.add_child(powerup_area)
+
+
+func _spawn_run_coins_if_needed() -> void:
+	if not has_node("RunCoinObjects"):
+		return
+
+	while _next_run_coin_spawn_x < camera.global_position.x + 1900:
+		_spawn_run_coin_cluster(_next_run_coin_spawn_x)
+		_next_run_coin_spawn_x += randf_range(260.0, 440.0)
+
+
+func _spawn_run_coin_cluster(cluster_start_x: float) -> void:
+	var count := randi_range(4, 8)
+	var start_y := randf_range(obstacle_min_height - 120.0, obstacle_max_height - 100.0)
+	var y_wave_phase := randf_range(-1.0, 1.0)
+	var container := get_node("RunCoinObjects") as Node2D
+
+	for i in range(count):
+		var offset_x := float(i) * randf_range(48.0, 62.0)
+		var offset_y := sin(float(i) * 0.75 + y_wave_phase) * randf_range(10.0, 26.0)
+		var spawn_position := Vector2(cluster_start_x + offset_x, start_y + offset_y)
+		container.add_child(_create_run_coin_area(spawn_position))
+
+
+func _create_run_coin_area(spawn_position: Vector2) -> Area2D:
+	var area := Area2D.new()
+	area.position = spawn_position
+	area.collision_layer = 4
+	area.collision_mask = 4
+	area.set_meta("is_run_coin", true)
+	area.set_meta("run_coin_amount", RUN_COIN_BASE_VALUE)
+
+	var collision := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = RUN_COIN_SIZE.x * 0.5
+	collision.shape = shape
+	area.add_child(collision)
+
+	var outer := Polygon2D.new()
+	outer.color = Color(1.0, 0.84, 0.18, 1.0)
+	outer.polygon = _build_ngon_polygon(RUN_COIN_SIZE.x * 0.5, 14)
+	area.add_child(outer)
+
+	var inner := Polygon2D.new()
+	inner.color = Color(1.0, 0.95, 0.58, 1.0)
+	inner.polygon = _build_ngon_polygon(RUN_COIN_SIZE.x * 0.28, 14)
+	area.add_child(inner)
+	return area
+
+
+func _build_ngon_polygon(radius: float, segment_count: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var safe_segments := maxi(3, segment_count)
+	for i in range(safe_segments):
+		var angle := TAU * float(i) / float(safe_segments)
+		points.append(Vector2(cos(angle), sin(angle)) * radius)
+	return points
 
 
 func _create_powerup_area(item_id: String, spawn_position: Vector2) -> Area2D:
@@ -348,8 +418,11 @@ func _scroll_dynamic_nodes(delta: float) -> void:
 	_scroll_container(construction_objects, scroll_amount)
 	if has_node("PowerUpObjects"):
 		_scroll_container(get_node("PowerUpObjects") as Node2D, scroll_amount)
+	if has_node("RunCoinObjects"):
+		_scroll_container(get_node("RunCoinObjects") as Node2D, scroll_amount)
 	_next_obstacle_spawn_x -= scroll_amount
 	_next_powerup_spawn_x -= scroll_amount
+	_next_run_coin_spawn_x -= scroll_amount
 
 
 func _scroll_container(container: Node2D, distance: float) -> void:
@@ -362,6 +435,27 @@ func _cleanup_offscreen_nodes() -> void:
 	_cleanup_container_nodes(construction_objects)
 	if has_node("PowerUpObjects"):
 		_cleanup_container_nodes(get_node("PowerUpObjects") as Node2D)
+	if has_node("RunCoinObjects"):
+		_cleanup_container_nodes(get_node("RunCoinObjects") as Node2D)
+
+
+func apply_run_coin_magnet(player_position: Vector2, radius: float, pull_strength: float, delta: float) -> void:
+	if not has_node("RunCoinObjects"):
+		return
+	var container := get_node("RunCoinObjects") as Node2D
+	var radius_squared := radius * radius
+	for child in container.get_children():
+		if child is not Area2D:
+			continue
+		var coin := child as Area2D
+		var offset := player_position - coin.global_position
+		var distance_squared := offset.length_squared()
+		if distance_squared > radius_squared:
+			continue
+		if distance_squared <= 0.01:
+			continue
+		var pull_velocity := pull_strength * delta
+		coin.global_position += offset.normalized() * pull_velocity
 
 
 func _cleanup_container_nodes(container: Node2D) -> void:
@@ -377,5 +471,10 @@ func clear_obstacles_near_player(center_x: float, radius: float) -> void:
 	if has_node("PowerUpObjects"):
 		var powerup_objects := get_node("PowerUpObjects") as Node2D
 		for child in powerup_objects.get_children():
+			if child is Node2D and absf((child as Node2D).global_position.x - center_x) <= radius:
+				child.queue_free()
+	if has_node("RunCoinObjects"):
+		var run_coin_objects := get_node("RunCoinObjects") as Node2D
+		for child in run_coin_objects.get_children():
 			if child is Node2D and absf((child as Node2D).global_position.x - center_x) <= radius:
 				child.queue_free()
