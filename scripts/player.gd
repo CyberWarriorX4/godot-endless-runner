@@ -266,4 +266,3 @@ func reset_after_revive() -> void:
 	var timer := get_tree().create_timer(0.9)
 	await timer.timeout
 	sensor.monitoring = true
-
