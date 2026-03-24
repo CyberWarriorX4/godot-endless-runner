@@ -5,6 +5,10 @@ const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
 const GameOverPopupScene := preload("res://ui/game_over_popup.tscn")
 
 @export var world_speed: float = 300.0
+@export var offscreen_horizontal_margin: float = 120.0
+@export var offscreen_top_margin: float = 140.0
+@export var offscreen_bottom_margin: float = 180.0
+@export var offscreen_grace_seconds: float = 0.45
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
 @onready var player: PlayerScript = $Player
@@ -29,6 +33,8 @@ var _ghost_time_left := 0.0
 var _shield_charges := 0
 var _fall_recovery_floor_y := 860.0
 var _out_frame_top_y := -180.0
+var _run_time_seconds := 0.0
+var _offscreen_time_seconds := 0.0
 
 
 func _ready() -> void:
@@ -63,8 +69,9 @@ func _physics_process(delta: float) -> void:
 	if _is_game_over:
 		return
 
+	_run_time_seconds += delta
 	_update_powerup_timers(delta)
-	_check_player_fail_bounds()
+	_check_player_fail_bounds(delta)
 	if _magnet_time_left > 0.0:
 		procedural_city.apply_run_coin_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
 	procedural_city.update_city(delta, _get_effective_world_speed())
@@ -119,15 +126,45 @@ func _on_player_run_coin_collected(amount: int) -> void:
 	_run_coin_collected += maxi(1, amount)
 
 
-func _check_player_fail_bounds() -> void:
-	if player.global_position.y < _out_frame_top_y:
-		_resolve_player_out_frame()
+func _check_player_fail_bounds(delta: float) -> void:
+	if _is_player_out_of_fail_zone():
+		_offscreen_time_seconds += delta
+		if _offscreen_time_seconds >= offscreen_grace_seconds:
+			_resolve_player_out_frame()
 		return
+	_offscreen_time_seconds = 0.0
+
+
+func _is_player_out_of_fail_zone() -> bool:
+	if player.global_position.y < _out_frame_top_y:
+		return true
 	if player.global_position.y > _fall_recovery_floor_y:
-		_resolve_player_out_frame()
+		return true
+
+	if camera == null or get_viewport() == null:
+		return false
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var half_world_size := (viewport_size * camera.zoom) * 0.5
+	var min_world := camera.global_position - half_world_size
+	var max_world := camera.global_position + half_world_size
+
+	var left_limit := min_world.x - offscreen_horizontal_margin
+	var right_limit := max_world.x + offscreen_horizontal_margin
+	var top_limit := min_world.y - offscreen_top_margin
+	var bottom_limit := max_world.y + offscreen_bottom_margin
+	var player_pos := player.global_position
+
+	return (
+		player_pos.x < left_limit
+		or player_pos.x > right_limit
+		or player_pos.y < top_limit
+		or player_pos.y > bottom_limit
+	)
 
 
 func _resolve_player_out_frame() -> void:
+	_offscreen_time_seconds = 0.0
 	if _consume_shield_charge():
 		procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
 		player.reset_after_revive()
@@ -171,8 +208,15 @@ func _show_game_over_panel() -> void:
 		"Revive %d cost: %d coin" % [_revive_count + 1, revive_price],
 		"Not enough? Buy 1000 coin RM4.90",
 	]
+	var run_stats := {
+		"score": int(floor(_score)),
+		"run_coin": _run_coin_collected,
+		"wallet_coin": CurrencyManager.get_balance(),
+		"revive_used": _revive_count,
+		"run_seconds": _run_time_seconds,
+	}
 	game_over_popup.show_popup(
-		_run_coin_collected,
+		run_stats,
 		"\n".join(reward_preview_lines),
 		revive_price,
 		CurrencyManager.get_balance() >= revive_price
@@ -186,6 +230,7 @@ func _on_revive_pressed() -> void:
 		return
 	_revive_count += 1
 	_is_game_over = false
+	_offscreen_time_seconds = 0.0
 	game_over_popup.hide_popup()
 	procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
 	player.reset_after_revive()
