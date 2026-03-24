@@ -330,6 +330,14 @@ func get_magnet_duration() -> int:
 	return 8 + (int(inventory["magnet_level"]) - 1) * 2
 
 
+func get_magnet_radius() -> float:
+	return 200.0 + float(int(inventory["magnet_level"]) - 1) * 35.0
+
+
+func get_magnet_pull_strength() -> float:
+	return 520.0 + float(int(inventory["magnet_level"]) - 1) * 70.0
+
+
 func get_shield_capacity() -> int:
 	return int(inventory["shield_slot"])
 

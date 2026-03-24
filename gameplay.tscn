@@ -179,7 +179,7 @@ text = "Score: 0"
 
 [node name="CoinLabel" type="Label" parent="UI/HUD/MarginContainer/HBoxContainer"]
 layout_mode = 2
-text = "Run Coin: 80 | Wallet: 0"
+text = "Run Coin: 0 | Wallet: 0"
 
 [node name="GameOverPanel" type="PanelContainer" parent="UI"]
 visible = false

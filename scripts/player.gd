@@ -32,6 +32,7 @@ var _last_touch_position := Vector2.ZERO
 
 signal player_hit
 signal powerup_collected(item_id: String)
+signal run_coin_collected(amount: int)
 
 var _ghost_mode_active := false
 
@@ -262,6 +263,11 @@ func _on_hit(_area: Area2D) -> void:
 		var item_id := str(_area.get_meta("item_id", ""))
 		if not item_id.is_empty():
 			powerup_collected.emit(item_id)
+		_area.call_deferred("queue_free")
+		return
+	if _area != null and bool(_area.get_meta("is_run_coin", false)):
+		var run_coin_amount := maxi(1, int(_area.get_meta("run_coin_amount", 1)))
+		run_coin_collected.emit(run_coin_amount)
 		_area.call_deferred("queue_free")
 		return
 
