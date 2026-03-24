@@ -8,11 +8,19 @@ signal menu_requested
 
 @onready var panel: PanelContainer = $PanelContainer
 @onready var title_label: Label = $PanelContainer/MarginContainer/VBoxContainer/TitleLabel
+@onready var summary_label: Label = $PanelContainer/MarginContainer/VBoxContainer/SummaryLabel
 @onready var reward_label: Label = $PanelContainer/MarginContainer/VBoxContainer/RewardLabel
+@onready var score_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/ScoreValue
+@onready var run_coin_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/RunCoinValue
+@onready var wallet_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/WalletValue
+@onready var revive_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/ReviveValue
+@onready var duration_value_label: Label = $PanelContainer/MarginContainer/VBoxContainer/StatsHighlight/StatsMargin/StatsGrid/DurationValue
 @onready var revive_button: Button = $PanelContainer/MarginContainer/VBoxContainer/ReviveButton
 @onready var retry_button: Button = $PanelContainer/MarginContainer/VBoxContainer/ButtonRow/RetryButton
 @onready var leaderboard_button: Button = $PanelContainer/MarginContainer/VBoxContainer/ButtonRow/LeaderboardButton
 @onready var menu_button: Button = $PanelContainer/MarginContainer/VBoxContainer/ButtonRow/MenuButton
+
+var _button_tweens: Dictionary = {}
 
 
 func _ready() -> void:
@@ -24,12 +32,23 @@ func _ready() -> void:
 		leaderboard_button.pressed.connect(_on_leaderboard_pressed)
 	if not menu_button.pressed.is_connected(_on_menu_pressed):
 		menu_button.pressed.connect(_on_menu_pressed)
+
+	_setup_button_feedback(revive_button)
+	_setup_button_feedback(retry_button)
+	_setup_button_feedback(leaderboard_button)
+	_setup_button_feedback(menu_button)
 	hide_popup()
 
 
-func show_popup(run_coin_collected: int, reward_preview_text: String, revive_price: int, can_revive: bool) -> void:
-	title_label.text = "Run Failed"
-	reward_label.text = "Run coin collected: %d\n%s" % [run_coin_collected, reward_preview_text]
+func show_popup(stats: Dictionary, reward_preview_text: String, revive_price: int, can_revive: bool) -> void:
+	title_label.text = "Game Over"
+	summary_label.text = "Karakter mati. Kamu bisa Retry, lihat Leaderboard, atau kembali ke Main Menu."
+	score_value_label.text = str(int(stats.get("score", 0)))
+	run_coin_value_label.text = str(int(stats.get("run_coin", 0)))
+	wallet_value_label.text = str(int(stats.get("wallet_coin", 0)))
+	revive_value_label.text = str(int(stats.get("revive_used", 0)))
+	duration_value_label.text = _format_duration_seconds(float(stats.get("run_seconds", 0.0)))
+	reward_label.text = reward_preview_text
 	revive_button.text = "Revive (%d coin)" % revive_price
 	revive_button.disabled = not can_revive
 	visible = true
@@ -53,3 +72,61 @@ func _on_leaderboard_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	menu_requested.emit()
+
+
+func _setup_button_feedback(button: Button) -> void:
+	if not button.mouse_entered.is_connected(_on_button_hovered.bind(button)):
+		button.mouse_entered.connect(_on_button_hovered.bind(button))
+	if not button.mouse_exited.is_connected(_on_button_unhovered.bind(button)):
+		button.mouse_exited.connect(_on_button_unhovered.bind(button))
+	if not button.button_down.is_connected(_on_button_pressed_visual.bind(button)):
+		button.button_down.connect(_on_button_pressed_visual.bind(button))
+	if not button.button_up.is_connected(_on_button_released_visual.bind(button)):
+		button.button_up.connect(_on_button_released_visual.bind(button))
+
+
+func _animate_button(button: Button, target_scale: Vector2, target_color: Color, duration: float = 0.12) -> void:
+	if _button_tweens.has(button) and is_instance_valid(_button_tweens[button]):
+		_button_tweens[button].kill()
+
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(button, "scale", target_scale, duration)
+	tween.parallel().tween_property(button, "modulate", target_color, duration)
+	_button_tweens[button] = tween
+
+
+func _on_button_hovered(button: Button) -> void:
+	_animate_button(button, Vector2.ONE * 1.04, Color(1.0, 0.96, 0.76, 1.0))
+
+
+func _on_button_unhovered(button: Button) -> void:
+	_animate_button(button, Vector2.ONE, Color.WHITE)
+
+
+func _on_button_pressed_visual(button: Button) -> void:
+	_animate_button(button, Vector2.ONE * 0.95, Color(0.84, 0.84, 0.84, 1.0), 0.06)
+
+
+func _on_button_released_visual(button: Button) -> void:
+	if _is_pointer_over_button(button):
+		_animate_button(button, Vector2.ONE * 1.04, Color(1.0, 0.96, 0.76, 1.0))
+	else:
+		_animate_button(button, Vector2.ONE, Color.WHITE)
+
+
+func _is_pointer_over_button(button: Button) -> bool:
+	if button == null or not is_instance_valid(button) or not button.is_inside_tree():
+		return false
+
+	var viewport := button.get_viewport()
+	if viewport == null:
+		return false
+
+	return button.get_global_rect().has_point(viewport.get_mouse_position())
+
+
+func _format_duration_seconds(total_seconds: float) -> String:
+	var rounded_seconds := maxi(0, int(round(total_seconds)))
+	var minutes := int(rounded_seconds / 60)
+	var seconds := rounded_seconds % 60
+	return "%02d:%02d" % [minutes, seconds]
