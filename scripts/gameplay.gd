@@ -24,6 +24,8 @@ var _is_game_over := false
 var _pending_reward_claimed := false
 var _latest_rank_bonus: int = 0
 var _latest_rank: int = -1
+var _latest_run_coin_rank_bonus: int = 0
+var _latest_run_coin_rank: int = -1
 
 
 func _ready() -> void:
@@ -75,9 +77,8 @@ func _show_game_over_panel() -> void:
 	game_over_title.text = "Run Failed"
 	var reward_preview_lines := [
 		"Run reward: %d coin" % _run_reward,
-		"Top 10 leaderboard bonus:",
-		"#1 +1200 | #2 +900 | #3 +700 | #4 +550 | #5 +450",
-		"#6 +350 | #7 +275 | #8 +220 | #9 +180 | #10 +150",
+		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_SCORE),
+		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_RUN_COIN),
 		"Revive %d cost: %d coin" % [_revive_count + 1, revive_price],
 		"Not enough? Buy 1000 coin RM4.90",
 	]
@@ -118,10 +119,13 @@ func _finalize_run_reward() -> void:
 	if _pending_reward_claimed:
 		return
 	_pending_reward_claimed = true
-	var leaderboard_result: Dictionary = Leaderboard.save_score(int(floor(_score)), PlayerProfile.get_player_name())
-	_latest_rank = int(leaderboard_result.get("rank", -1))
-	_latest_rank_bonus = int(leaderboard_result.get("reward", 0))
-	CurrencyManager.add_coins(_run_reward + _latest_rank_bonus)
+	var leaderboard_result: Dictionary = Leaderboard.save_run_result(int(floor(_score)), _run_reward, PlayerProfile.get_player_name())
+	_latest_rank = int(leaderboard_result.get("score_rank", -1))
+	_latest_rank_bonus = int(leaderboard_result.get("score_reward", 0))
+	_latest_run_coin_rank = int(leaderboard_result.get("run_coin_rank", -1))
+	_latest_run_coin_rank_bonus = int(leaderboard_result.get("run_coin_reward", 0))
+	var leaderboard_total_bonus := int(leaderboard_result.get("total_reward", 0))
+	CurrencyManager.add_coins(_run_reward + leaderboard_total_bonus)
 
 
 func _shake_camera() -> void:
