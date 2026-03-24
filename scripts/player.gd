@@ -31,6 +31,9 @@ var _touch_active := false
 var _last_touch_position := Vector2.ZERO
 
 signal player_hit
+signal powerup_collected(item_id: String)
+
+var _ghost_mode_active := false
 
 
 func _ready() -> void:
@@ -255,11 +258,27 @@ func _play_hit_fx() -> void:
 # =========================
 
 func _on_hit(_area: Area2D) -> void:
+	if _area != null and bool(_area.get_meta("is_powerup", false)):
+		var item_id := str(_area.get_meta("item_id", ""))
+		if not item_id.is_empty():
+			powerup_collected.emit(item_id)
+		_area.queue_free()
+		return
+
+	if _ghost_mode_active:
+		return
 	_play_hit_fx()
 	emit_signal("player_hit")
 
+
+func set_ghost_mode(active: bool) -> void:
+	_ghost_mode_active = active
+	sensor.monitoring = not active
+
+
 func reset_after_revive() -> void:
 	_reset_slide()
+	set_ghost_mode(false)
 	velocity = Vector2.ZERO
 	global_position.y = 560.0
 	sensor.monitoring = false
