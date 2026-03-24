@@ -10,14 +10,14 @@ const DEFAULT_PLAYER_NAME := ""
 const MIN_NAME_LENGTH := 1
 const MAX_NAME_LENGTH := 18
 const MAX_NAME_HISTORY := 64
-const INVALID_NAME_TOKENS := PackedStringArray([
+const INVALID_NAME_TOKENS := [
 	"fake",
 	"test",
 	"dummy",
 	"bot",
 	"npc",
 	"guest",
-])
+]
 
 var _config := ConfigFile.new()
 var _player_name: String = DEFAULT_PLAYER_NAME
