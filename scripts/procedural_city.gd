@@ -5,6 +5,7 @@ enum ZoneType { ROOFTOP, INDUSTRIAL, CYBERPUNK }
 
 const OBSTACLE_COLOR := Color(0.05, 0.05, 0.06)
 const BARREL_SIZE := Vector2(30.0, 40.0)
+const POWERUP_SIZE := Vector2(28.0, 28.0)
 
 @export var world_speed: float = 300.0
 @export var obstacle_spawn_distance := 420.0
@@ -35,6 +36,7 @@ var zone_obstacles := {
 }
 
 var _next_obstacle_spawn_x: float = 800.0
+var _next_powerup_spawn_x: float = 1200.0
 var _current_zone := -1
 var _zone_length := 3000.0
 var _current_zone_obstacles: Array[StringName] = []
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_current_zone = int(camera.global_position.x / _zone_length)
 	_change_background(_current_zone)
 	_set_current_zone_obstacles(_current_zone)
+	_ensure_powerup_container()
 
 
 func update_city(delta: float, current_world_speed: float) -> void:
@@ -59,6 +62,7 @@ func update_city(delta: float, current_world_speed: float) -> void:
 
 	_update_weather_position()
 	_spawn_obstacles_if_needed()
+	_spawn_powerups_if_needed()
 	_scroll_dynamic_nodes(delta)
 	_cleanup_offscreen_nodes()
 
@@ -117,6 +121,80 @@ func _assign_zone_obstacles(obstacles: Array) -> void:
 	_current_zone_obstacles = []
 	for obstacle in obstacles:
 		_current_zone_obstacles.append(StringName(obstacle))
+
+
+func _ensure_powerup_container() -> void:
+	if has_node("PowerUpObjects"):
+		return
+	var container := Node2D.new()
+	container.name = "PowerUpObjects"
+	add_child(container)
+
+
+func _spawn_powerups_if_needed() -> void:
+	if not has_node("PowerUpObjects"):
+		return
+
+	while _next_powerup_spawn_x < camera.global_position.x + 1900:
+		_spawn_random_powerup(_next_powerup_spawn_x)
+		_next_powerup_spawn_x += randf_range(520.0, 860.0)
+
+
+func _spawn_random_powerup(spawn_x: float) -> void:
+	var candidates := ShopSystem.get_spawnable_instant_items()
+	if candidates.is_empty():
+		return
+
+	if randf() > 0.62:
+		return
+
+	var item_id: String = candidates[randi() % candidates.size()]
+	var base_y := randf_range(obstacle_min_height - 140.0, obstacle_max_height - 120.0)
+	var powerup_area := _create_powerup_area(item_id, Vector2(spawn_x, base_y))
+	var container := get_node("PowerUpObjects") as Node2D
+	container.add_child(powerup_area)
+
+
+func _create_powerup_area(item_id: String, spawn_position: Vector2) -> Area2D:
+	var area := Area2D.new()
+	area.position = spawn_position
+	area.name = "PowerUp_%s" % item_id
+	area.collision_layer = 4
+	area.collision_mask = 4
+	area.set_meta("is_powerup", true)
+	area.set_meta("item_id", item_id)
+
+	var collision := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = POWERUP_SIZE
+	collision.shape = shape
+	area.add_child(collision)
+
+	var visual := Polygon2D.new()
+	visual.color = _get_powerup_color(item_id)
+	var half := POWERUP_SIZE * 0.5
+	visual.polygon = PackedVector2Array([
+		Vector2(0, -half.y),
+		Vector2(half.x, 0),
+		Vector2(0, half.y),
+		Vector2(-half.x, 0),
+	])
+	area.add_child(visual)
+	return area
+
+
+func _get_powerup_color(item_id: String) -> Color:
+	match item_id:
+		"shield":
+			return Color(0.31, 0.77, 1.0, 1.0)
+		"slowmo":
+			return Color(0.73, 0.51, 1.0, 1.0)
+		"magnet":
+			return Color(1.0, 0.82, 0.38, 1.0)
+		"ghost":
+			return Color(0.8, 0.94, 1.0, 1.0)
+		_:
+			return Color(0.91, 0.91, 0.91, 1.0)
 
 
 func _spawn_construction_ladder() -> void:
@@ -268,7 +346,10 @@ func _create_obstacle_body(spawn_position: Vector2, size: Vector2) -> StaticBody
 func _scroll_dynamic_nodes(delta: float) -> void:
 	var scroll_amount: float = world_speed * delta
 	_scroll_container(construction_objects, scroll_amount)
+	if has_node("PowerUpObjects"):
+		_scroll_container(get_node("PowerUpObjects") as Node2D, scroll_amount)
 	_next_obstacle_spawn_x -= scroll_amount
+	_next_powerup_spawn_x -= scroll_amount
 
 
 func _scroll_container(container: Node2D, distance: float) -> void:
@@ -279,6 +360,8 @@ func _scroll_container(container: Node2D, distance: float) -> void:
 
 func _cleanup_offscreen_nodes() -> void:
 	_cleanup_container_nodes(construction_objects)
+	if has_node("PowerUpObjects"):
+		_cleanup_container_nodes(get_node("PowerUpObjects") as Node2D)
 
 
 func _cleanup_container_nodes(container: Node2D) -> void:
@@ -291,4 +374,8 @@ func clear_obstacles_near_player(center_x: float, radius: float) -> void:
 	for child in construction_objects.get_children():
 		if child is Node2D and absf((child as Node2D).global_position.x - center_x) <= radius:
 			child.queue_free()
-
+	if has_node("PowerUpObjects"):
+		var powerup_objects := get_node("PowerUpObjects") as Node2D
+		for child in powerup_objects.get_children():
+			if child is Node2D and absf((child as Node2D).global_position.x - center_x) <= radius:
+				child.queue_free()

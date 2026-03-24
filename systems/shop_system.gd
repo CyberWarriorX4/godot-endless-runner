@@ -14,7 +14,10 @@ var inventory := {
 	"slowmo": 0,
 	"magnet": 0,
 	"ghost": 0,
+	"shield_level": 1,
+	"slowmo_level": 1,
 	"magnet_level": 1,
+	"ghost_level": 1,
 	"shield_slot": 1,
 	"revive_discount": 0,
 	"coin_gain": 0,
@@ -45,12 +48,33 @@ var catalog := {
 		"price": 500,
 		"description": "Premium panic button that phases through obstacles briefly.",
 	},
+	"shield_upgrade": {
+		"name": "Shield Upgrade",
+		"tab": UPGRADE_TAB,
+		"base_price": 900,
+		"max_level": 5,
+		"description": "Increases shield pickup strength and sustain quality.",
+	},
+	"slowmo_upgrade": {
+		"name": "Slow Motion Upgrade",
+		"tab": UPGRADE_TAB,
+		"base_price": 1300,
+		"max_level": 5,
+		"description": "Extends slow motion duration for safer obstacle windows.",
+	},
 	"magnet_upgrade": {
 		"name": "Magnet Upgrade",
 		"tab": UPGRADE_TAB,
 		"base_price": 2000,
 		"max_level": 5,
 		"description": "Increases magnet duration from 8s up to 16s.",
+	},
+	"ghost_upgrade": {
+		"name": "Ghost Upgrade",
+		"tab": UPGRADE_TAB,
+		"base_price": 2400,
+		"max_level": 5,
+		"description": "Increases ghost phase duration and emergency value.",
 	},
 	"shield_slot": {
 		"name": "Extra Shield Slot",
@@ -120,8 +144,14 @@ func get_item_type(item_id: String) -> String:
 
 func get_price(item_id: String) -> int:
 	match item_id:
+		"shield_upgrade":
+			return int(catalog[item_id]["base_price"]) + maxi(0, int(inventory["shield_level"]) - 1) * 500
+		"slowmo_upgrade":
+			return int(catalog[item_id]["base_price"]) + maxi(0, int(inventory["slowmo_level"]) - 1) * 650
 		"magnet_upgrade":
 			return int(catalog[item_id]["base_price"]) + maxi(0, int(inventory["magnet_level"]) - 1) * 700
+		"ghost_upgrade":
+			return int(catalog[item_id]["base_price"]) + maxi(0, int(inventory["ghost_level"]) - 1) * 900
 		"revive_discount":
 			return int(catalog[item_id]["base_price"]) + int(inventory["revive_discount"]) * 900
 		"coin_gain":
@@ -132,8 +162,14 @@ func get_price(item_id: String) -> int:
 
 func get_level(item_id: String) -> int:
 	match item_id:
+		"shield_upgrade":
+			return int(inventory["shield_level"])
+		"slowmo_upgrade":
+			return int(inventory["slowmo_level"])
 		"magnet_upgrade":
 			return int(inventory["magnet_level"])
+		"ghost_upgrade":
+			return int(inventory["ghost_level"])
 		"shield_slot":
 			return int(inventory["shield_slot"])
 		"revive_discount":
@@ -153,12 +189,63 @@ func get_max_level(item_id: String) -> int:
 	return int(item_data.get("max_level", 99))
 
 
+func get_upgrade_level_for_instant(item_id: String) -> int:
+	match item_id:
+		"shield":
+			return int(inventory["shield_level"])
+		"slowmo":
+			return int(inventory["slowmo_level"])
+		"magnet":
+			return int(inventory["magnet_level"])
+		"ghost":
+			return int(inventory["ghost_level"])
+		_:
+			return 1
+
+
+func get_spawnable_instant_items() -> Array[String]:
+	var result: Array[String] = []
+	for item_id in ["shield", "slowmo", "magnet", "ghost"]:
+		if int(inventory[item_id]) > 0:
+			result.append(item_id)
+	return result
+
+
+func consume_instant_item(item_id: String, amount: int = 1) -> bool:
+	if not inventory.has(item_id):
+		return false
+	if get_item_type(item_id) != "instant":
+		return false
+	var consume_amount := maxi(1, amount)
+	var current_stock := int(inventory[item_id])
+	if current_stock < consume_amount:
+		return false
+	inventory[item_id] = current_stock - consume_amount
+	_save_state()
+	inventory_changed.emit()
+	return true
+
+
+func get_powerup_duration(item_id: String) -> float:
+	var level := get_upgrade_level_for_instant(item_id)
+	match item_id:
+		"slowmo":
+			return 3.2 + float(level - 1) * 0.9
+		"magnet":
+			return float(get_magnet_duration())
+		"ghost":
+			return 2.2 + float(level - 1) * 0.6
+		"shield":
+			return 0.0
+		_:
+			return 0.0
+
+
 func buy_item(item_id: String) -> bool:
 	return buy_item_bulk(item_id, 1)
 
 
 func buy_item_bulk(item_id: String, quantity: int) -> bool:
-	print("BUYING:", item_id, quantity)
 	if not catalog.has(item_id):
 		purchase_failed.emit(item_id, "Item not found")
 		return false
@@ -181,7 +268,7 @@ func buy_item_bulk(item_id: String, quantity: int) -> bool:
 		"instant":
 			inventory[item_id] = int(inventory[item_id]) + sanitized_quantity
 		"upgrade":
-			inventory["magnet_level"] = mini(get_max_level(item_id), int(inventory["magnet_level"]) + sanitized_quantity)
+			_apply_upgrade_bulk_purchase(item_id, sanitized_quantity)
 		"utility":
 			_apply_utility_bulk_purchase(item_id, sanitized_quantity)
 		_:
@@ -204,6 +291,18 @@ func _get_max_bulk_quantity(item_id: String, item_type: String) -> int:
 			return 1
 		_:
 			return 0
+
+
+func _apply_upgrade_bulk_purchase(item_id: String, quantity: int) -> void:
+	match item_id:
+		"shield_upgrade":
+			inventory["shield_level"] = mini(get_max_level(item_id), int(inventory["shield_level"]) + quantity)
+		"slowmo_upgrade":
+			inventory["slowmo_level"] = mini(get_max_level(item_id), int(inventory["slowmo_level"]) + quantity)
+		"magnet_upgrade":
+			inventory["magnet_level"] = mini(get_max_level(item_id), int(inventory["magnet_level"]) + quantity)
+		"ghost_upgrade":
+			inventory["ghost_level"] = mini(get_max_level(item_id), int(inventory["ghost_level"]) + quantity)
 
 
 func _apply_utility_bulk_purchase(item_id: String, quantity: int) -> void:
