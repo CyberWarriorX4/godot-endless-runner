@@ -262,7 +262,7 @@ func _on_hit(_area: Area2D) -> void:
 		var item_id := str(_area.get_meta("item_id", ""))
 		if not item_id.is_empty():
 			powerup_collected.emit(item_id)
-		_area.queue_free()
+		_area.call_deferred("queue_free")
 		return
 
 	if _ghost_mode_active:
