@@ -3,14 +3,6 @@ extends Control
 const SAVE_PATH := "user://leaderboard.save"
 const MAX_ENTRIES := 10
 const ENTRY_SOURCE_PLAYER := "player"
-const DISALLOWED_NAME_TOKENS := [
-	"fake",
-	"test",
-	"dummy",
-	"bot",
-	"npc",
-	"guest",
-]
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const GAMEPLAY_SCENE := "res://gameplay.tscn"
 const TOP_RANK_REWARDS := {
@@ -160,17 +152,9 @@ func _sanitize_entry(entry: Dictionary) -> Dictionary:
 	var sanitized_name := PlayerProfile.sanitize_player_name(str(entry.get("name", "")))
 	if sanitized_name.is_empty() or sanitized_name.to_lower() == "player":
 		return {}
-	var lowered_name := sanitized_name.to_lower()
-	for blocked_token in DISALLOWED_NAME_TOKENS:
-		if lowered_name.contains(blocked_token):
-			return {}
 	var source := str(entry.get("source", ""))
 	if not source.is_empty() and source != ENTRY_SOURCE_PLAYER:
 		return {}
-
-
-
-
 
 	return {
 		"name": sanitized_name,
