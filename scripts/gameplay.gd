@@ -9,13 +9,7 @@ const PlayerScript := preload("res://scripts/player.gd")
 @onready var camera: Camera2D = $Camera2D
 @onready var score_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreLabel
 @onready var coin_label: Label = $UI/HUD/MarginContainer/HBoxContainer/CoinLabel
-@onready var game_over_panel: PanelContainer = $UI/GameOverPanel
-@onready var game_over_title: Label = $UI/GameOverPanel/MarginContainer/VBoxContainer/TitleLabel
-@onready var reward_label: Label = $UI/GameOverPanel/MarginContainer/VBoxContainer/RewardLabel
-@onready var revive_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ReviveButton
-@onready var retry_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/RetryButton
-@onready var menu_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/MenuButton
-@onready var leaderboard_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/LeaderboardButton
+@onready var game_over_popup: GameOverPopup = $UI/GameOverPopup
 
 var _score: float = 0.0
 var _run_coin_collected: int = 0
@@ -41,15 +35,15 @@ func _ready() -> void:
 		player.powerup_collected.connect(_on_player_powerup_collected)
 	if not player.run_coin_collected.is_connected(_on_player_run_coin_collected):
 		player.run_coin_collected.connect(_on_player_run_coin_collected)
-	if not revive_button.pressed.is_connected(_on_revive_pressed):
-		revive_button.pressed.connect(_on_revive_pressed)
-	if not retry_button.pressed.is_connected(_on_retry_pressed):
-		retry_button.pressed.connect(_on_retry_pressed)
-	if not menu_button.pressed.is_connected(_on_menu_pressed):
-		menu_button.pressed.connect(_on_menu_pressed)
-	if leaderboard_button and not leaderboard_button.pressed.is_connected(_on_leaderboard_pressed):
-		leaderboard_button.pressed.connect(_on_leaderboard_pressed)
-	game_over_panel.visible = false
+	if not game_over_popup.revive_requested.is_connected(_on_revive_pressed):
+		game_over_popup.revive_requested.connect(_on_revive_pressed)
+	if not game_over_popup.retry_requested.is_connected(_on_retry_pressed):
+		game_over_popup.retry_requested.connect(_on_retry_pressed)
+	if not game_over_popup.menu_requested.is_connected(_on_menu_pressed):
+		game_over_popup.menu_requested.connect(_on_menu_pressed)
+	if not game_over_popup.leaderboard_requested.is_connected(_on_leaderboard_pressed):
+		game_over_popup.leaderboard_requested.connect(_on_leaderboard_pressed)
+	game_over_popup.hide_popup()
 	_update_hud()
 
 
@@ -157,20 +151,20 @@ func _get_effective_world_speed() -> float:
 
 
 func _show_game_over_panel() -> void:
-	game_over_panel.visible = true
 	var revive_price := ShopSystem.get_revive_price(_revive_count + 1)
-	game_over_title.text = "Run Failed"
 	var reward_preview_lines := [
-		"Run coin collected: %d" % _run_coin_collected,
 		"Run coin and shop wallet coin are different.",
 		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_SCORE),
 		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_RUN_COIN),
 		"Revive %d cost: %d coin" % [_revive_count + 1, revive_price],
 		"Not enough? Buy 1000 coin RM4.90",
 	]
-	reward_label.text = "\n".join(reward_preview_lines)
-	revive_button.text = "Revive (%d coin)" % revive_price
-	revive_button.disabled = CurrencyManager.get_balance() < revive_price
+	game_over_popup.show_popup(
+		_run_coin_collected,
+		"\n".join(reward_preview_lines),
+		revive_price,
+		CurrencyManager.get_balance() >= revive_price
+	)
 
 
 func _on_revive_pressed() -> void:
@@ -180,7 +174,7 @@ func _on_revive_pressed() -> void:
 		return
 	_revive_count += 1
 	_is_game_over = false
-	game_over_panel.visible = false
+	game_over_popup.hide_popup()
 	procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
 	player.reset_after_revive()
 	_update_hud()

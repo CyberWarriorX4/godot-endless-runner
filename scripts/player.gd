@@ -36,12 +36,14 @@ signal run_coin_collected(amount: int)
 
 var _ghost_mode_active := false
 var _default_collision_mask := 0
+const OBSTACLE_COLLISION_MASK := 1 << 1
 
 
 func _ready() -> void:
 	_load_settings()
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
-	_default_collision_mask = collision_mask
+	_default_collision_mask = collision_mask | OBSTACLE_COLLISION_MASK
+	collision_mask = _default_collision_mask
 
 	if not sensor.area_entered.is_connected(_on_hit):
 		sensor.area_entered.connect(_on_hit)
@@ -282,8 +284,9 @@ func _on_hit(_area: Area2D) -> void:
 func set_ghost_mode(active: bool) -> void:
 	_ghost_mode_active = active
 	if active:
-		# Keep trigger collection active while phasing through world obstacles.
-		collision_mask = _default_collision_mask & ~1
+		# Keep trigger collection active while phasing through world obstacles only.
+		collision_mask = _default_collision_mask & ~OBSTACLE_COLLISION_MASK
+		velocity.y = maxf(velocity.y, 120.0)
 		front_ray.enabled = false
 	else:
 		collision_mask = _default_collision_mask
