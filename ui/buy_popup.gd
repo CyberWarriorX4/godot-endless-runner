@@ -147,6 +147,30 @@ func show_top_up_success(package_id: String, total_amount: int, bonus_amount: in
 	done_button.grab_focus()
 
 
+
+func show_daily_reward_success(amount: int) -> void:
+	if not is_inside_tree():
+		await tree_entered
+
+	_reset_state()
+	visible = true
+	dialog_panel.visible = true
+	_pending_item_id = "daily_reward"
+	title_label.text = "Daily Reward"
+	subtitle_label.text = "Hadiah harian berhasil diklaim."
+	item_name_label.text = "Daily Reward"
+	description_label.text = "Login harian kamu memberi bonus coin tambahan."
+	success_title_label.text = "Daily Reward Claimed"
+	success_body_label.text = "Kamu mendapatkan +%d coin hari ini.\n\nCome back besok untuk klaim lagi." % amount
+	success_tag_label.text = "STREAK BONUS"
+	price_chip_label.text = "+%d COIN" % amount
+	success_icon.text = "★"
+	done_button.text = "Nice"
+	highlight_panel.add_theme_stylebox_override("panel", _create_panel_style(PANEL_SUCCESS, Color(0.07, 0.17, 0.2, 1.0), 20, 2, Color(0.08, 0.34, 0.42, 0.3)))
+	price_chip_panel.add_theme_stylebox_override("panel", _create_chip_style(PANEL_SUCCESS, Color(0.07, 0.19, 0.23, 1.0)))
+	_show_success_view()
+	done_button.grab_focus()
+
 func close_popup() -> void:
 	if not visible and not dialog_panel.visible:
 		return

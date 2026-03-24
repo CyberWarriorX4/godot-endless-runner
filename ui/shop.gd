@@ -480,7 +480,8 @@ func _on_top_up_completed(package_id: String, total_amount: int, bonus_amount: i
 
 
 func _on_daily_reward_claimed(amount: int) -> void:
-	_show_notice("Daily Reward", "Claimed +%d coins" % amount)
+	_ensure_buy_popup()
+	_buy_popup.show_daily_reward_success(amount)
 	_refresh_view()
 
 
@@ -497,7 +498,8 @@ func _on_purchase_failed(_item_id: String, reason: String) -> void:
 
 
 func _on_DailyButton_pressed() -> void:
-	CurrencyManager.claim_daily_reward()
+	if not CurrencyManager.claim_daily_reward():
+		_show_notice("Daily Reward", "Belum bisa claim. Coba lagi dalam %s." % _format_seconds(CurrencyManager.get_daily_reward_remaining_seconds()))
 
 
 func _on_close_pressed() -> void:
