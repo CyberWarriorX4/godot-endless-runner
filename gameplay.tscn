@@ -1,11 +1,14 @@
 [gd_scene load_steps=11 format=3 uid="uid://b2vinf18w2q5o"]
 
-[ext_resource type="Script" uid="uid://cscnli837hybx" path="res://scripts/gameplay.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://davln5k6ndvo3" path="res://assets/background/Sky_Layer.png" id="2"]
-[ext_resource type="Texture2D" uid="uid://tai6x0cjt1h6" path="res://assets/background/far_buildings.png" id="3"]
-[ext_resource type="Texture2D" uid="uid://cem5yfbqif0ix" path="res://assets/background/near_buildings.png" id="4"]
-[ext_resource type="Script" uid="uid://pbxg6pjnntbj" path="res://scripts/procedural_city.gd" id="5"]
-[ext_resource type="PackedScene" uid="uid://b36chpab4oqkv" path="res://scenes/player.tscn" id="6"]
+
+
+[ext_resource path="res://scripts/gameplay.gd" type="Script" id=1]
+[ext_resource path="res://assets/background/Sky_Layer.png" type="Texture2D" id=2]
+[ext_resource path="res://assets/background/far_buildings.png" type="Texture2D" id=3]
+[ext_resource path="res://assets/background/near_buildings.png" type="Texture2D" id=4]
+[ext_resource path="res://scripts/procedural_city.gd" type="Script" id=5]
+[ext_resource path="res://scenes/player.tscn" type="PackedScene" id=6]
+[ext_resource path="res://ui/game_over_popup.tscn" type="PackedScene" id=7]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
 size = Vector2(2400, 120)
@@ -175,19 +178,6 @@ text = "Score: 0"
 layout_mode = 2
 text = "Run Coin: 0 | Wallet: 0"
 
-[node name="GameOverPanel" type="PanelContainer" parent="UI"]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -120.0
-offset_right = 220.0
-offset_bottom = 120.0
-grow_horizontal = 2
-grow_vertical = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="UI/GameOverPanel"]
 layout_mode = 2
@@ -232,3 +222,5 @@ text = "Leaderboard"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Menu"
+
+[node name="GameOverPopup" parent="UI" instance=ExtResource( 7 )]
