@@ -122,8 +122,8 @@ func save_run_result(score: int, run_coin: int, player_name: String = "") -> Dic
 	}
 	_refresh_view()
 
-	var score_result := _last_results.get(CATEGORY_SCORE, {})
-	var run_coin_result := _last_results.get(CATEGORY_RUN_COIN, {})
+	var score_result: Dictionary = _last_results.get(CATEGORY_SCORE, {})
+	var run_coin_result: Dictionary = _last_results.get(CATEGORY_RUN_COIN, {})
 	var total_reward := int(score_result.get("reward", 0)) + int(run_coin_result.get("reward", 0))
 	return {
 		"score": maxi(0, score),
@@ -300,7 +300,7 @@ func _refresh_view() -> void:
 		var card := _build_entry_card(index + 1, entries[index], _active_category)
 		leaderboard_list.add_child(card)
 
-	var result := _last_results.get(_active_category, _build_category_result(_active_category, entries, -1))
+	var result: Dictionary = _last_results.get(_active_category, _build_category_result(_active_category, entries, -1))
 	var current_value := int(result.get("value", 0))
 	if current_value <= 0:
 		for entry in entries:
