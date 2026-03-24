@@ -167,6 +167,11 @@ func _sanitize_entry(entry: Dictionary) -> Dictionary:
 	var source := str(entry.get("source", ""))
 	if not source.is_empty() and source != ENTRY_SOURCE_PLAYER:
 		return {}
+
+
+
+
+
 	return {
 		"name": sanitized_name,
 		"score": maxi(0, int(entry.get("score", 0))),
