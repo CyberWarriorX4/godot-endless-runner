@@ -18,7 +18,7 @@ const PlayerScript := preload("res://scripts/player.gd")
 @onready var leaderboard_button: Button = $UI/GameOverPanel/MarginContainer/VBoxContainer/ButtonRow/LeaderboardButton
 
 var _score: float = 0.0
-var _run_reward: int = 0
+var _run_coin_collected: int = 0
 var _revive_count := 0
 var _is_game_over := false
 var _pending_reward_claimed := false
@@ -37,6 +37,8 @@ func _ready() -> void:
 		player.player_hit.connect(_on_player_hit)
 	if not player.powerup_collected.is_connected(_on_player_powerup_collected):
 		player.powerup_collected.connect(_on_player_powerup_collected)
+	if not player.run_coin_collected.is_connected(_on_player_run_coin_collected):
+		player.run_coin_collected.connect(_on_player_run_coin_collected)
 	if not revive_button.pressed.is_connected(_on_revive_pressed):
 		revive_button.pressed.connect(_on_revive_pressed)
 	if not retry_button.pressed.is_connected(_on_retry_pressed):
@@ -54,18 +56,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_powerup_timers(delta)
+	if _magnet_time_left > 0.0:
+		procedural_city.apply_run_coin_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
 	procedural_city.update_city(delta, _get_effective_world_speed())
 	_score += delta * world_speed * 0.1
-	_run_reward = _calculate_run_reward()
 	_update_hud()
-
-
-func _calculate_run_reward() -> int:
-	var base_reward := 80 + int(floor(_score / 25.0))
-	var reward_multiplier := ShopSystem.get_coin_gain_multiplier()
-	if _magnet_time_left > 0.0:
-		reward_multiplier += 0.2 + float(ShopSystem.get_upgrade_level_for_instant("magnet") - 1) * 0.04
-	return int(round(float(base_reward) * reward_multiplier))
 
 
 func _update_hud() -> void:
@@ -82,7 +77,7 @@ func _update_hud() -> void:
 	var status_text := ""
 	if not status_tokens.is_empty():
 		status_text = " | %s" % ", ".join(status_tokens)
-	coin_label.text = "Run Coin: %d | Wallet: %d%s" % [_run_reward, CurrencyManager.get_balance(), status_text]
+	coin_label.text = "Run Coin: %d | Wallet: %d%s" % [_run_coin_collected, CurrencyManager.get_balance(), status_text]
 
 
 func _on_player_hit() -> void:
@@ -112,6 +107,10 @@ func _on_player_powerup_collected(item_id: String) -> void:
 			player.set_ghost_mode(true)
 
 
+func _on_player_run_coin_collected(amount: int) -> void:
+	_run_coin_collected += maxi(1, amount)
+
+
 func _update_powerup_timers(delta: float) -> void:
 	if _slowmo_time_left > 0.0:
 		_slowmo_time_left = maxf(0.0, _slowmo_time_left - delta)
@@ -135,7 +134,8 @@ func _show_game_over_panel() -> void:
 	var revive_price := ShopSystem.get_revive_price(_revive_count + 1)
 	game_over_title.text = "Run Failed"
 	var reward_preview_lines := [
-		"Run reward: %d coin" % _run_reward,
+		"Run coin collected: %d" % _run_coin_collected,
+		"Run coin and shop wallet coin are different.",
 		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_SCORE),
 		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_RUN_COIN),
 		"Revive %d cost: %d coin" % [_revive_count + 1, revive_price],
@@ -178,13 +178,13 @@ func _finalize_run_reward() -> void:
 	if _pending_reward_claimed:
 		return
 	_pending_reward_claimed = true
-	var leaderboard_result: Dictionary = Leaderboard.save_run_result(int(floor(_score)), _run_reward, PlayerProfile.get_player_name())
+	var leaderboard_result: Dictionary = Leaderboard.save_run_result(int(floor(_score)), _run_coin_collected, PlayerProfile.get_player_name())
 	_latest_rank = int(leaderboard_result.get("score_rank", -1))
 	_latest_rank_bonus = int(leaderboard_result.get("score_reward", 0))
 	_latest_run_coin_rank = int(leaderboard_result.get("run_coin_rank", -1))
 	_latest_run_coin_rank_bonus = int(leaderboard_result.get("run_coin_reward", 0))
 	var leaderboard_total_bonus := int(leaderboard_result.get("total_reward", 0))
-	CurrencyManager.add_coins(_run_reward + leaderboard_total_bonus)
+	CurrencyManager.add_coins(leaderboard_total_bonus)
 
 
 func _shake_camera() -> void:
