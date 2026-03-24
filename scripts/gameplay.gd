@@ -3,6 +3,7 @@ extends Node2D
 const PlayerScript := preload("res://scripts/player.gd")
 const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
 const GameOverPopupScene := preload("res://ui/game_over_popup.tscn")
+const REVIVE_COST := 10
 
 @export var world_speed: float = 300.0
 @export var offscreen_horizontal_margin: float = 120.0
@@ -200,14 +201,6 @@ func _get_effective_world_speed() -> float:
 
 
 func _show_game_over_panel() -> void:
-	var revive_price := ShopSystem.get_revive_price(_revive_count + 1)
-	var reward_preview_lines := [
-		"Run coin and shop wallet coin are different.",
-		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_SCORE),
-		Leaderboard.format_rank_reward_summary(Leaderboard.CATEGORY_RUN_COIN),
-		"Revive %d cost: %d coin" % [_revive_count + 1, revive_price],
-		"Not enough? Buy 1000 coin RM4.90",
-	]
 	var run_stats := {
 		"score": int(floor(_score)),
 		"run_coin": _run_coin_collected,
@@ -215,17 +208,11 @@ func _show_game_over_panel() -> void:
 		"revive_used": _revive_count,
 		"run_seconds": _run_time_seconds,
 	}
-	game_over_popup.show_popup(
-		run_stats,
-		"\n".join(reward_preview_lines),
-		revive_price,
-		CurrencyManager.get_balance() >= revive_price
-	)
+	game_over_popup.show_popup(run_stats, REVIVE_COST, CurrencyManager.get_balance() >= REVIVE_COST)
 
 
 func _on_revive_pressed() -> void:
-	var revive_price := ShopSystem.get_revive_price(_revive_count + 1)
-	if not CurrencyManager.spend_coins(revive_price):
+	if not CurrencyManager.spend_coins(REVIVE_COST):
 		_show_game_over_panel()
 		return
 	_revive_count += 1
