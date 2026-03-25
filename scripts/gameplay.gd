@@ -14,9 +14,12 @@ const REVIVE_COST := 10
 @onready var procedural_city: ProceduralCity = $ProceduralCity
 @onready var player: PlayerScript = $Player
 @onready var camera: Camera2D = $Camera2D
-@onready var score_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreLabel
-@onready var coin_label: Label = $UI/HUD/MarginContainer/HBoxContainer/CoinLabel
+@onready var score_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreCard/MarginContainer/LabelRow/Value
+@onready var run_coin_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/RunCoinCard/MarginContainer/LabelRow/Value
+@onready var wallet_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/WalletCard/MarginContainer/LabelRow/Value
+@onready var power_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/PowerCard/MarginContainer/LabelRow/Value
 @onready var ui_layer: CanvasLayer = $UI
+@onready var game_over_sfx: AudioStreamPlayer = $GameOverSFX
 @onready var game_over_popup: GameOverPopupScript = get_node_or_null("UI/GameOverPanel") as GameOverPopupScript
 
 var _score: float = 0.0
@@ -62,6 +65,8 @@ func _ready() -> void:
 		game_over_popup.menu_requested.connect(_on_menu_pressed)
 	if not game_over_popup.leaderboard_requested.is_connected(_on_leaderboard_pressed):
 		game_over_popup.leaderboard_requested.connect(_on_leaderboard_pressed)
+	_setup_hud_style()
+	_ensure_game_over_sfx_stream()
 	game_over_popup.hide_popup()
 	_update_hud()
 
@@ -81,7 +86,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	score_label.text = "Score: %d" % int(floor(_score))
+	score_value_label.text = str(int(floor(_score)))
 	var status_tokens: Array[String] = []
 	if _shield_charges > 0:
 		status_tokens.append("Shield x%d" % _shield_charges)
@@ -91,10 +96,9 @@ func _update_hud() -> void:
 		status_tokens.append("Magnet %.1fs" % _magnet_time_left)
 	if _ghost_time_left > 0.0:
 		status_tokens.append("Ghost %.1fs" % _ghost_time_left)
-	var status_text := ""
-	if not status_tokens.is_empty():
-		status_text = " | %s" % ", ".join(status_tokens)
-	coin_label.text = "Run Coin: %d | Wallet: %d%s" % [_run_coin_collected, CurrencyManager.get_balance(), status_text]
+	run_coin_value_label.text = str(_run_coin_collected)
+	wallet_value_label.text = str(CurrencyManager.get_balance())
+	power_value_label.text = "-" if status_tokens.is_empty() else ", ".join(status_tokens)
 
 
 func _on_player_hit() -> void:
@@ -102,9 +106,7 @@ func _on_player_hit() -> void:
 		return
 	if _consume_shield_charge():
 		return
-	_is_game_over = true
-	_shake_camera()
-	_show_game_over_panel()
+	_trigger_game_over()
 
 
 func _on_player_powerup_collected(item_id: String) -> void:
@@ -166,13 +168,13 @@ func _is_player_out_of_fail_zone() -> bool:
 
 func _resolve_player_out_frame() -> void:
 	_offscreen_time_seconds = 0.0
+	# Falling/leaving the screen should still end the run while normal power-ups are active.
+	# Only shield is allowed to prevent this fail state.
 	if _consume_shield_charge():
 		procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
 		player.reset_after_revive()
 		return
-	_is_game_over = true
-	_shake_camera()
-	_show_game_over_panel()
+	_trigger_game_over()
 
 
 func _consume_shield_charge() -> bool:
@@ -209,6 +211,71 @@ func _show_game_over_panel() -> void:
 		"run_seconds": _run_time_seconds,
 	}
 	game_over_popup.show_popup(run_stats, REVIVE_COST, CurrencyManager.get_balance() >= REVIVE_COST)
+
+
+func _trigger_game_over() -> void:
+	_is_game_over = true
+	_play_game_over_sfx()
+	_shake_camera()
+	_show_game_over_panel()
+
+
+func _play_game_over_sfx() -> void:
+	if game_over_sfx == null:
+		return
+	game_over_sfx.stop()
+	game_over_sfx.play()
+
+
+func _ensure_game_over_sfx_stream() -> void:
+	if game_over_sfx == null or game_over_sfx.stream != null:
+		return
+
+	var sample_rate := 44100
+	var duration := 0.34
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+
+	for i in sample_count:
+		var t := float(i) / float(sample_rate)
+		var freq := lerpf(520.0, 170.0, t / duration)
+		var envelope := 1.0 - (t / duration)
+		var sample := sin(TAU * freq * t) * envelope * 0.45
+		var sample_int := int(round(clampf(sample, -1.0, 1.0) * 32767.0))
+		pcm.encode_s16(i * 2, sample_int)
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = pcm
+	game_over_sfx.stream = wav
+
+
+func _setup_hud_style() -> void:
+	var cards := [
+		$UI/HUD/MarginContainer/HBoxContainer/ScoreCard,
+		$UI/HUD/MarginContainer/HBoxContainer/RunCoinCard,
+		$UI/HUD/MarginContainer/HBoxContainer/WalletCard,
+		$UI/HUD/MarginContainer/HBoxContainer/PowerCard
+	]
+
+	for card in cards:
+		if card == null:
+			continue
+		var panel_style := StyleBoxFlat.new()
+		panel_style.bg_color = Color(0.03, 0.08, 0.14, 0.84)
+		panel_style.corner_radius_top_left = 10
+		panel_style.corner_radius_top_right = 10
+		panel_style.corner_radius_bottom_right = 10
+		panel_style.corner_radius_bottom_left = 10
+		panel_style.border_width_left = 2
+		panel_style.border_width_top = 2
+		panel_style.border_width_right = 2
+		panel_style.border_width_bottom = 2
+		panel_style.border_color = Color(0.35, 0.92, 1.0, 0.92)
+		card.add_theme_stylebox_override("panel", panel_style)
 
 
 func _on_revive_pressed() -> void:
