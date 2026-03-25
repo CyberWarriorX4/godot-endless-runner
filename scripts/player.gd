@@ -18,12 +18,18 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var jump_dust: GPUParticles2D = $Effects/JumpDust
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
 @onready var hit_particles: GPUParticles2D = $Effects/HitParticles
+@onready var visual_root: Node2D = $Visual
+@onready var body_line: Line2D = $Visual/Body
+@onready var arms_line: Line2D = $Visual/Arms
+@onready var left_leg_line: Line2D = $Visual/LeftLeg
+@onready var right_leg_line: Line2D = $Visual/RightLeg
 
 var _is_sliding := false
 var _is_climbing := false
 var _slide_time_left := 0.0
 var _climb_target_y := 0.0
 var _base_shape_size: Vector2
+var _run_cycle_time := 0.0
 
 var control_mode: String = "touch"
 
@@ -52,6 +58,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _is_climbing:
 		_process_climb(delta)
+		_update_visual_pose(delta)
 		return
 
 	_handle_input()
@@ -59,6 +66,7 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
+	_update_visual_pose(delta)
 
 
 # =========================
@@ -239,6 +247,44 @@ func _reset_slide() -> void:
 	player_shape.position = Vector2.ZERO
 
 
+func _update_visual_pose(delta: float) -> void:
+	if arms_line == null or body_line == null or left_leg_line == null or right_leg_line == null:
+		return
+
+	_run_cycle_time += delta * clampf(6.0 + absf(velocity.y) * 0.01, 4.0, 10.0)
+	var cycle := sin(_run_cycle_time)
+
+	if _is_climbing:
+		visual_root.position.y = lerpf(visual_root.position.y, -6.0, 0.25)
+		body_line.points = PackedVector2Array([Vector2(0, -10), Vector2(0, 22)])
+		arms_line.points = PackedVector2Array([Vector2(-10, -10), Vector2(0, -26), Vector2(10, -10)])
+		left_leg_line.points = PackedVector2Array([Vector2(0, 22), Vector2(-10, 42)])
+		right_leg_line.points = PackedVector2Array([Vector2(0, 22), Vector2(10, 42)])
+		return
+
+	if _is_sliding:
+		visual_root.position.y = lerpf(visual_root.position.y, 8.0, 0.35)
+		body_line.points = PackedVector2Array([Vector2(0, 4), Vector2(0, 20)])
+		arms_line.points = PackedVector2Array([Vector2(-18, 10), Vector2(0, 16), Vector2(18, 8)])
+		left_leg_line.points = PackedVector2Array([Vector2(0, 20), Vector2(-18, 30)])
+		right_leg_line.points = PackedVector2Array([Vector2(0, 20), Vector2(18, 26)])
+		return
+
+	visual_root.position.y = lerpf(visual_root.position.y, 0.0, 0.2)
+	var airborne_lift := -6.0 if not is_on_floor() else 0.0
+	var arm_swing := cycle * 6.0
+	var leg_swing := cycle * 8.0
+
+	body_line.points = PackedVector2Array([Vector2(0, -8 + airborne_lift), Vector2(0, 24 + airborne_lift)])
+	arms_line.points = PackedVector2Array([
+		Vector2(-14, 3 + arm_swing * 0.45 + airborne_lift),
+		Vector2(0, 10 + airborne_lift),
+		Vector2(14, 3 - arm_swing * 0.45 + airborne_lift)
+	])
+	left_leg_line.points = PackedVector2Array([Vector2(0, 24 + airborne_lift), Vector2(-12, 44 - leg_swing * 0.35 + airborne_lift)])
+	right_leg_line.points = PackedVector2Array([Vector2(0, 24 + airborne_lift), Vector2(12, 44 + leg_swing * 0.35 + airborne_lift)])
+
+
 # =========================
 # EFFECTS
 # =========================
@@ -295,6 +341,7 @@ func set_ghost_mode(active: bool) -> void:
 
 func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 	_reset_slide()
+	_is_climbing = false
 	set_ghost_mode(false)
 	velocity = Vector2.ZERO
 	if is_finite(revive_position.x) and is_finite(revive_position.y):

@@ -6,18 +6,18 @@ const GameOverPopupScene := preload("res://ui/game_over_popup.tscn")
 const REVIVE_COST := 10
 
 @export var world_speed: float = 300.0
-@export var offscreen_horizontal_margin: float = 120.0
-@export var offscreen_top_margin: float = 140.0
-@export var offscreen_bottom_margin: float = 180.0
-@export var offscreen_grace_seconds: float = 0.45
+@export var offscreen_horizontal_margin: float = 24.0
+@export var offscreen_top_margin: float = 24.0
+@export var offscreen_bottom_margin: float = 24.0
+@export var offscreen_grace_seconds: float = 0.12
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
 @onready var player: PlayerScript = $Player
 @onready var camera: Camera2D = $Camera2D
-@onready var score_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/ScoreCard/MarginContainer/LabelRow/Value
-@onready var run_coin_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/RunCoinCard/MarginContainer/LabelRow/Value
-@onready var wallet_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/WalletCard/MarginContainer/LabelRow/Value
-@onready var power_value_label: Label = $UI/HUD/MarginContainer/HBoxContainer/PowerCard/MarginContainer/LabelRow/Value
+@onready var score_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/ScoreValue
+@onready var run_coin_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/RunCoinValue
+@onready var wallet_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/WalletValue
+@onready var power_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/PowerValue
 @onready var ui_layer: CanvasLayer = $UI
 @onready var game_over_sfx: AudioStreamPlayer = $GameOverSFX
 @onready var game_over_popup: GameOverPopupScript = get_node_or_null("UI/GameOverPanel") as GameOverPopupScript
@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
-	score_value_label.text = str(int(floor(_score)))
+	score_value_label.text = "Score: %d" % int(floor(_score))
 	var status_tokens: Array[String] = []
 	if _shield_charges > 0:
 		status_tokens.append("Shield x%d" % _shield_charges)
@@ -96,9 +96,9 @@ func _update_hud() -> void:
 		status_tokens.append("Magnet %.1fs" % _magnet_time_left)
 	if _ghost_time_left > 0.0:
 		status_tokens.append("Ghost %.1fs" % _ghost_time_left)
-	run_coin_value_label.text = str(_run_coin_collected)
-	wallet_value_label.text = str(CurrencyManager.get_balance())
-	power_value_label.text = "-" if status_tokens.is_empty() else ", ".join(status_tokens)
+	run_coin_value_label.text = "Run Coin: %d" % _run_coin_collected
+	wallet_value_label.text = "Wallet: %d" % CurrencyManager.get_balance()
+	power_value_label.text = "Power: -" if status_tokens.is_empty() else "Power: %s" % ", ".join(status_tokens)
 
 
 func _on_player_hit() -> void:
@@ -254,28 +254,19 @@ func _ensure_game_over_sfx_stream() -> void:
 
 
 func _setup_hud_style() -> void:
-	var cards := [
-		$UI/HUD/MarginContainer/HBoxContainer/ScoreCard,
-		$UI/HUD/MarginContainer/HBoxContainer/RunCoinCard,
-		$UI/HUD/MarginContainer/HBoxContainer/WalletCard,
-		$UI/HUD/MarginContainer/HBoxContainer/PowerCard
+	var value_labels := [
+		score_value_label,
+		run_coin_value_label,
+		wallet_value_label,
+		power_value_label
 	]
 
-	for card in cards:
-		if card == null:
+	for hud_label in value_labels:
+		if hud_label == null:
 			continue
-		var panel_style := StyleBoxFlat.new()
-		panel_style.bg_color = Color(0.03, 0.08, 0.14, 0.84)
-		panel_style.corner_radius_top_left = 10
-		panel_style.corner_radius_top_right = 10
-		panel_style.corner_radius_bottom_right = 10
-		panel_style.corner_radius_bottom_left = 10
-		panel_style.border_width_left = 2
-		panel_style.border_width_top = 2
-		panel_style.border_width_right = 2
-		panel_style.border_width_bottom = 2
-		panel_style.border_color = Color(0.35, 0.92, 1.0, 0.92)
-		card.add_theme_stylebox_override("panel", panel_style)
+		hud_label.add_theme_color_override("font_color", Color(0.88, 0.98, 1.0, 1.0))
+		hud_label.add_theme_color_override("font_outline_color", Color(0.0, 0.17, 0.3, 0.95))
+		hud_label.add_theme_constant_override("outline_size", 3)
 
 
 func _on_revive_pressed() -> void:
