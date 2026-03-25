@@ -1,7 +1,7 @@
 extends Control
 
 const SAVE_PATH := "user://leaderboard.save"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const MAX_ENTRIES := 10
 const ENTRY_SOURCE_PLAYER := "player"
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
@@ -9,9 +9,11 @@ const GAMEPLAY_SCENE := "res://gameplay.tscn"
 
 const CATEGORY_SCORE := "score"
 const CATEGORY_RUN_COIN := "run_coin"
+const CATEGORY_DURATION := "duration"
 const CATEGORY_ORDER := [
 	CATEGORY_SCORE,
 	CATEGORY_RUN_COIN,
+	CATEGORY_DURATION,
 ]
 
 const TOP_RANK_REWARDS := {
@@ -39,20 +41,33 @@ const TOP_RANK_REWARDS := {
 		9: 165,
 		10: 140,
 	},
+	CATEGORY_DURATION: {
+		1: 1000,
+		2: 800,
+		3: 650,
+		4: 540,
+		5: 440,
+		6: 360,
+		7: 300,
+		8: 240,
+		9: 190,
+		10: 150,
+	},
 }
 
 const CATEGORY_LABELS := {
 	CATEGORY_SCORE: "Score",
 	CATEGORY_RUN_COIN: "Run Coin",
+	CATEGORY_DURATION: "Duration",
 }
 
 @onready var title_label: Label = get_node_or_null("RootMargin/MainVBox/Header/Title")
 @onready var back_button: Button = get_node_or_null("RootMargin/MainVBox/Header/BackButton")
 @onready var score_tab_button: Button = get_node_or_null("RootMargin/MainVBox/TabRow/ScoreTabButton")
 @onready var run_coin_tab_button: Button = get_node_or_null("RootMargin/MainVBox/TabRow/RunCoinTabButton")
+@onready var duration_tab_button: Button = get_node_or_null("RootMargin/MainVBox/TabRow/DurationTabButton")
 @onready var best_score_label: Label = get_node_or_null("RootMargin/MainVBox/TopHighlight/HighlightMargin/HighlightVBox/ScoreLabel")
 @onready var best_rank_label: Label = get_node_or_null("RootMargin/MainVBox/TopHighlight/HighlightMargin/HighlightVBox/RankLabel")
-@onready var reward_summary_label: Label = get_node_or_null("RootMargin/MainVBox/TopHighlight/HighlightMargin/HighlightVBox/RewardSummaryLabel")
 @onready var leaderboard_list: VBoxContainer = get_node_or_null("RootMargin/MainVBox/ListPanel/ScrollContainer/LeaderboardList")
 @onready var empty_state_label: Label = get_node_or_null("RootMargin/MainVBox/ListPanel/ScrollContainer/LeaderboardList/EmptyStateLabel")
 @onready var play_again_button: Button = get_node_or_null("RootMargin/MainVBox/BottomBar/PlayAgainButton")
@@ -69,6 +84,7 @@ func _ready() -> void:
 	_connect_button(play_again_button, _on_play_again_pressed)
 	_connect_button(score_tab_button, _on_score_tab_pressed)
 	_connect_button(run_coin_tab_button, _on_run_coin_tab_pressed)
+	_connect_button(duration_tab_button, _on_duration_tab_pressed)
 	_setup_button_feedback(back_button)
 	_setup_button_feedback(play_again_button)
 	_setup_tab_button_state()
@@ -86,11 +102,12 @@ func save_score(score: int, player_name: String = "") -> Dictionary:
 	}
 
 
-func save_run_result(score: int, run_coin: int, player_name: String = "") -> Dictionary:
+func save_run_result(score: int, run_coin: int, player_name: String = "", duration_seconds: int = 0) -> Dictionary:
 	var sanitized_name := PlayerProfile.sanitize_player_name(player_name)
 	var all_entries := _load_all_entries()
 	var score_entries := all_entries.get(CATEGORY_SCORE, []) as Array[Dictionary]
 	var run_coin_entries := all_entries.get(CATEGORY_RUN_COIN, []) as Array[Dictionary]
+	var duration_entries := all_entries.get(CATEGORY_DURATION, []) as Array[Dictionary]
 
 	if not sanitized_name.is_empty():
 		var now_timestamp := Time.get_unix_time_from_system()
@@ -108,30 +125,44 @@ func save_run_result(score: int, run_coin: int, player_name: String = "") -> Dic
 			"source": ENTRY_SOURCE_PLAYER,
 			"timestamp": now_timestamp,
 		})
+		duration_entries.append({
+			"name": sanitized_name,
+			"value": maxi(0, duration_seconds),
+			"is_player": true,
+			"source": ENTRY_SOURCE_PLAYER,
+			"timestamp": now_timestamp,
+		})
 
 	score_entries = _prepare_entries(score_entries)
 	run_coin_entries = _prepare_entries(run_coin_entries)
+	duration_entries = _prepare_entries(duration_entries)
 	all_entries[CATEGORY_SCORE] = score_entries
 	all_entries[CATEGORY_RUN_COIN] = run_coin_entries
+	all_entries[CATEGORY_DURATION] = duration_entries
 	_store_all_entries(all_entries)
 
 	_current_entries = all_entries
 	_last_results = {
 		CATEGORY_SCORE: _build_category_result(CATEGORY_SCORE, score_entries, score),
 		CATEGORY_RUN_COIN: _build_category_result(CATEGORY_RUN_COIN, run_coin_entries, run_coin),
+		CATEGORY_DURATION: _build_category_result(CATEGORY_DURATION, duration_entries, duration_seconds),
 	}
 	_refresh_view()
 
 	var score_result: Dictionary = _last_results.get(CATEGORY_SCORE, {})
 	var run_coin_result: Dictionary = _last_results.get(CATEGORY_RUN_COIN, {})
-	var total_reward := int(score_result.get("reward", 0)) + int(run_coin_result.get("reward", 0))
+	var duration_result: Dictionary = _last_results.get(CATEGORY_DURATION, {})
+	var total_reward := int(score_result.get("reward", 0)) + int(run_coin_result.get("reward", 0)) + int(duration_result.get("reward", 0))
 	return {
 		"score": maxi(0, score),
 		"run_coin": maxi(0, run_coin),
+		"duration": maxi(0, duration_seconds),
 		"score_rank": int(score_result.get("rank", -1)),
 		"score_reward": int(score_result.get("reward", 0)),
 		"run_coin_rank": int(run_coin_result.get("rank", -1)),
 		"run_coin_reward": int(run_coin_result.get("reward", 0)),
+		"duration_rank": int(duration_result.get("rank", -1)),
+		"duration_reward": int(duration_result.get("reward", 0)),
 		"total_reward": total_reward,
 	}
 
@@ -157,13 +188,6 @@ func get_top_rank_rewards(category: String = CATEGORY_SCORE) -> Dictionary:
 	return category_rewards.duplicate(true)
 
 
-func format_rank_reward_summary(category: String = CATEGORY_SCORE) -> String:
-	var lines: Array[String] = []
-	for rank in range(1, MAX_ENTRIES + 1):
-		lines.append("#%d +%d" % [rank, get_reward_for_rank(rank, category)])
-	return "%s rewards: %s" % [_get_category_label(category), " | ".join(lines)]
-
-
 func _load_all_entries() -> Dictionary:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if file == null:
@@ -176,6 +200,7 @@ func _load_all_entries() -> Dictionary:
 		# Backward compatibility from old single leaderboard format.
 		all_entries[CATEGORY_SCORE] = _sanitize_entries(raw_data)
 		all_entries[CATEGORY_RUN_COIN] = []
+		all_entries[CATEGORY_DURATION] = []
 		return all_entries
 
 	if raw_data is Dictionary:
@@ -309,7 +334,7 @@ func _refresh_view() -> void:
 				break
 
 	if best_score_label:
-		best_score_label.text = "%s: %d" % [_get_category_label(_active_category), current_value]
+		best_score_label.text = "%s: %s" % [_get_category_label(_active_category), _format_value_for_category(_active_category, current_value)]
 
 	var rank := int(result.get("rank", -1))
 	var reward := int(result.get("reward", 0))
@@ -320,9 +345,6 @@ func _refresh_view() -> void:
 			best_rank_label.text = "Leaderboard kosong • Belum ada pemain"
 		else:
 			best_rank_label.text = "No player entry yet • Top 10 rewards ready"
-
-	if reward_summary_label:
-		reward_summary_label.text = format_rank_reward_summary(_active_category)
 
 	if scroll_container:
 		var tween := create_tween()
@@ -412,7 +434,7 @@ func _build_entry_card(rank: int, entry: Dictionary, category: String) -> PanelC
 
 	var value_label := Label.new()
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value_label.text = "%d" % int(entry.get("value", 0))
+	value_label.text = _format_value_for_category(category, int(entry.get("value", 0)))
 	value_label.add_theme_font_size_override("font_size", 24 if rank <= 3 else 20)
 	value_label.modulate = Color("#39f3ff") if bool(entry.get("is_player", false)) else Color("#d9e3ff")
 	top_row.add_child(value_label)
@@ -431,6 +453,7 @@ func _create_empty_entries() -> Dictionary:
 	return {
 		CATEGORY_SCORE: [],
 		CATEGORY_RUN_COIN: [],
+		CATEGORY_DURATION: [],
 	}
 
 
@@ -459,6 +482,9 @@ func _setup_tab_button_state() -> void:
 	if run_coin_tab_button:
 		run_coin_tab_button.disabled = _active_category == CATEGORY_RUN_COIN
 		run_coin_tab_button.text = "RUN COIN ✓" if _active_category == CATEGORY_RUN_COIN else "RUN COIN"
+	if duration_tab_button:
+		duration_tab_button.disabled = _active_category == CATEGORY_DURATION
+		duration_tab_button.text = "DURATION ✓" if _active_category == CATEGORY_DURATION else "DURATION"
 
 
 func _on_button_hovered(button: Button) -> void:
@@ -497,3 +523,17 @@ func _on_score_tab_pressed() -> void:
 func _on_run_coin_tab_pressed() -> void:
 	_active_category = CATEGORY_RUN_COIN
 	_refresh_view()
+
+
+func _on_duration_tab_pressed() -> void:
+	_active_category = CATEGORY_DURATION
+	_refresh_view()
+
+
+func _format_value_for_category(category: String, raw_value: int) -> String:
+	if category == CATEGORY_DURATION:
+		var total_seconds := maxi(0, raw_value)
+		var minutes := int(total_seconds / 60)
+		var seconds := total_seconds % 60
+		return "%02d:%02d" % [minutes, seconds]
+	return str(maxi(0, raw_value))
