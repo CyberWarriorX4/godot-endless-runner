@@ -219,9 +219,27 @@ func _on_revive_pressed() -> void:
 	_is_game_over = false
 	_offscreen_time_seconds = 0.0
 	game_over_popup.hide_popup()
-	procedural_city.clear_obstacles_near_player(player.global_position.x, 260.0)
-	player.reset_after_revive()
+	var revive_position := _get_revive_position_inside_screen()
+	procedural_city.clear_obstacles_near_player(revive_position.x, 260.0)
+	player.reset_after_revive(revive_position)
 	_update_hud()
+
+
+func _get_revive_position_inside_screen() -> Vector2:
+	if camera == null or get_viewport() == null:
+		return Vector2(player.global_position.x, 560.0)
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var half_world_size := (viewport_size * camera.zoom) * 0.5
+	var min_world := camera.global_position - half_world_size
+	var max_world := camera.global_position + half_world_size
+
+	var safe_margin_x := 100.0
+	var safe_margin_y := 80.0
+	var clamped_x := clampf(player.global_position.x, min_world.x + safe_margin_x, max_world.x - safe_margin_x)
+	var clamped_y := clampf(player.global_position.y, min_world.y + safe_margin_y, max_world.y - safe_margin_y)
+	clamped_y = minf(clamped_y, _fall_recovery_floor_y - 60.0)
+	return Vector2(clamped_x, clamped_y)
 
 
 func _on_retry_pressed() -> void:

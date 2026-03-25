@@ -293,11 +293,14 @@ func set_ghost_mode(active: bool) -> void:
 		front_ray.enabled = true
 
 
-func reset_after_revive() -> void:
+func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 	_reset_slide()
 	set_ghost_mode(false)
 	velocity = Vector2.ZERO
-	global_position.y = 560.0
+	if is_finite(revive_position.x) and is_finite(revive_position.y):
+		global_position = revive_position
+	else:
+		global_position.y = 560.0
 	sensor.set_deferred("monitoring", false)
 	var timer := get_tree().create_timer(0.75)
 	await timer.timeout
