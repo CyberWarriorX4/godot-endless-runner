@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	_update_powerup_timers(delta)
 	_check_player_fail_bounds(delta)
 	if _magnet_time_left > 0.0:
-		procedural_city.apply_run_coin_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
+		procedural_city.apply_collection_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
 	procedural_city.update_city(delta, _get_effective_world_speed())
 	_score += delta * world_speed * 0.1
 	_update_hud()
@@ -319,7 +319,7 @@ func _finalize_run_reward() -> void:
 	if _pending_reward_claimed:
 		return
 	_pending_reward_claimed = true
-	var leaderboard_result: Dictionary = Leaderboard.save_run_result(int(floor(_score)), _run_coin_collected, PlayerProfile.get_player_name())
+	var leaderboard_result: Dictionary = Leaderboard.save_run_result(int(floor(_score)), _run_coin_collected, PlayerProfile.get_player_name(), int(round(_run_time_seconds)))
 	_latest_rank = int(leaderboard_result.get("score_rank", -1))
 	_latest_rank_bonus = int(leaderboard_result.get("score_reward", 0))
 	_latest_run_coin_rank = int(leaderboard_result.get("run_coin_rank", -1))
