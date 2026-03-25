@@ -442,23 +442,28 @@ func _cleanup_offscreen_nodes() -> void:
 		_cleanup_container_nodes(get_node("RunCoinObjects") as Node2D)
 
 
-func apply_run_coin_magnet(player_position: Vector2, radius: float, pull_strength: float, delta: float) -> void:
-	if not has_node("RunCoinObjects"):
-		return
-	var container := get_node("RunCoinObjects") as Node2D
+func apply_collection_magnet(player_position: Vector2, radius: float, pull_strength: float, delta: float) -> void:
 	var radius_squared := radius * radius
+	var pull_velocity := pull_strength * delta
+	_pull_collection_container("RunCoinObjects", player_position, radius_squared, pull_velocity)
+	_pull_collection_container("PowerUpObjects", player_position, radius_squared, pull_velocity)
+
+
+func _pull_collection_container(container_name: String, player_position: Vector2, radius_squared: float, pull_velocity: float) -> void:
+	if not has_node(container_name):
+		return
+	var container := get_node(container_name) as Node2D
 	for child in container.get_children():
 		if child is not Area2D:
 			continue
-		var coin := child as Area2D
-		var offset := player_position - coin.global_position
+		var collectible := child as Area2D
+		var offset := player_position - collectible.global_position
 		var distance_squared := offset.length_squared()
 		if distance_squared > radius_squared:
 			continue
 		if distance_squared <= 0.01:
 			continue
-		var pull_velocity := pull_strength * delta
-		coin.global_position += offset.normalized() * pull_velocity
+		collectible.global_position += offset.normalized() * pull_velocity
 
 
 func _cleanup_container_nodes(container: Node2D) -> void:
