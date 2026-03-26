@@ -62,6 +62,11 @@ const OBSTACLE_COLLISION_MASK := 1 << 1
 @export var vault_animation_duration := 0.34
 @export var roll_animation_duration := 0.36
 @export var grapple_animation_duration := 0.42
+@export var landing_roll_velocity_threshold := 220.0
+
+var _vault_anim_total_duration := 0.34
+var _roll_anim_total_duration := 0.36
+var _grapple_anim_total_duration := 0.42
 
 
 func _ready() -> void:
@@ -73,10 +78,15 @@ func _ready() -> void:
 
 	if not sensor.area_entered.is_connected(_on_hit):
 		sensor.area_entered.connect(_on_hit)
+	_vault_anim_total_duration = vault_animation_duration
+	_roll_anim_total_duration = roll_animation_duration
+	_grapple_anim_total_duration = grapple_animation_duration
 
 
 func _physics_process(delta: float) -> void:
 	_update_animation_action_timers(delta)
+	var started_on_floor := is_on_floor()
+	var pre_move_vertical_velocity := velocity.y
 	if _is_climbing:
 		_process_climb(delta)
 		_update_visuals(delta)
@@ -87,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
+	_handle_landing_roll(started_on_floor, pre_move_vertical_velocity)
 	_update_visuals(delta)
 
 
@@ -231,6 +242,7 @@ func _start_climb(target_y: float) -> void:
 	_is_climbing = true
 	_climb_target_y = target_y
 	velocity = Vector2.ZERO
+	trigger_vault_animation()
 
 
 func _process_climb(delta: float) -> void:
@@ -417,53 +429,96 @@ func _draw_climb_pose() -> void:
 
 
 func _draw_vault_pose() -> void:
-	var shoulder := Vector2(-8.0, -9.0)
-	var hip := Vector2(-3.0, 11.0)
-	_draw_head(shoulder + Vector2(-8.0, -9.0) + _visual_jitter * 0.25, 7.2)
-	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
-	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-18.0, 7.0) + _visual_jitter,
-		shoulder + Vector2(0.0, 1.0) + _visual_jitter,
-		shoulder + Vector2(22.0, -8.0) + _visual_jitter
+	var progress := _get_animation_progress(_vault_anim_time_left, _vault_anim_total_duration)
+	var shoulder := Vector2(-9.0 + 12.0 * progress, -10.0 + 7.0 * progress)
+	var hip := Vector2(-6.0 + 13.0 * progress, 10.0 + 2.0 * sin(progress * PI))
+	var lean := lerpf(-14.0, -47.0, sin(progress * PI))
+	_draw_head(shoulder + Vector2(-8.0, -9.0 + 1.2 * progress) + _visual_jitter * 0.25, 7.2)
+	body_line.points = PackedVector2Array([
+		hip + Vector2(-1.0, 0.0) + _visual_jitter,
+		shoulder + Vector2(6.0 * progress, -3.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-11.0, 17.0) + _visual_jitter])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0) + _visual_jitter, hip + Vector2(27.0, 8.0) + _visual_jitter])
+
+	var push_phase := clampf(progress / 0.5, 0.0, 1.0)
+	var reach_phase := clampf((progress - 0.42) / 0.58, 0.0, 1.0)
+	var left_hand := shoulder + Vector2(-20.0 + 6.0 * push_phase, 4.0 + 17.0 * push_phase)
+	var right_hand := shoulder + Vector2(7.0 + 27.0 * reach_phase, 7.0 - 25.0 * reach_phase)
+	arms_line.points = PackedVector2Array([
+		left_hand + _visual_jitter,
+		shoulder + Vector2(2.0, 2.0) + _visual_jitter,
+		right_hand + _visual_jitter
+	])
+
+	var tuck_phase := sin(progress * PI)
+	var extend_phase := clampf((progress - 0.62) / 0.38, 0.0, 1.0)
+	left_leg_line.points = PackedVector2Array([
+		hip + Vector2(-1.0, 0.0) + _visual_jitter,
+		hip + Vector2(-9.0 + 8.0 * extend_phase, 15.0 - 6.0 * tuck_phase) + _visual_jitter
+	])
+	right_leg_line.points = PackedVector2Array([
+		hip + Vector2(2.0, 1.0) + _visual_jitter,
+		hip + Vector2(12.0 + 18.0 * extend_phase, 13.0 - 9.0 * tuck_phase) + _visual_jitter
+	])
 	_update_trails(0.14)
 	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.6)
-	visual.rotation = deg_to_rad(-28.0)
+	visual.rotation = deg_to_rad(lean)
 
 
 func _draw_roll_pose() -> void:
-	var center := Vector2(0.0, 9.0)
-	_draw_head(center + Vector2(3.0, -8.0) + _visual_jitter * 0.2, 5.7)
-	body_line.points = PackedVector2Array([center + Vector2(-8.0, 0.0) + _visual_jitter, center + Vector2(10.0, 2.0) + _visual_jitter])
-	arms_line.points = PackedVector2Array([
-		center + Vector2(-6.0, 9.0) + _visual_jitter,
-		center + Vector2(1.0, 2.0) + _visual_jitter,
-		center + Vector2(11.0, 8.0) + _visual_jitter
+	var progress := _get_animation_progress(_roll_anim_time_left, _roll_anim_total_duration)
+	var roll_spin := sin(progress * PI)
+	var recover := smoothstep(0.48, 1.0, progress)
+	var center := Vector2(2.0 + 8.0 * progress, 10.0 - 2.5 * recover)
+	_draw_head(center + Vector2(3.0, -8.0 + 2.0 * recover) + _visual_jitter * 0.2, lerpf(5.4, 6.8, recover))
+	body_line.points = PackedVector2Array([
+		center + Vector2(-8.0 + 2.0 * recover, -1.0 + 2.0 * roll_spin) + _visual_jitter,
+		center + Vector2(8.0 + 8.0 * recover, 2.0 - 3.5 * roll_spin) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 1.0) + _visual_jitter, center + Vector2(8.0, 11.0) + _visual_jitter])
-	right_leg_line.points = PackedVector2Array([center + Vector2(-5.0, 2.0) + _visual_jitter, center + Vector2(5.0, 14.0) + _visual_jitter])
-	_update_trails(0.08)
+	arms_line.points = PackedVector2Array([
+		center + Vector2(-7.0, 7.0 - 2.0 * roll_spin) + _visual_jitter,
+		center + Vector2(-1.0 + 3.0 * recover, 2.0 - 2.0 * roll_spin) + _visual_jitter,
+		center + Vector2(8.0 + 12.0 * recover, 7.0 - 5.0 * recover) + _visual_jitter
+	])
+	left_leg_line.points = PackedVector2Array([
+		center + Vector2(-4.0 + 1.0 * recover, 1.0) + _visual_jitter,
+		center + Vector2(5.0 + 13.0 * recover, 10.0 - 3.0 * roll_spin) + _visual_jitter
+	])
+	right_leg_line.points = PackedVector2Array([
+		center + Vector2(-5.0 + 2.0 * recover, 2.0) + _visual_jitter,
+		center + Vector2(4.0 + 11.0 * recover, 13.0 - 4.0 * roll_spin) + _visual_jitter
+	])
+	_update_trails(0.1)
 	_update_eye(center + Vector2(3.0, -8.0), 0.35)
-	visual.rotation = deg_to_rad(8.0)
+	visual.rotation = deg_to_rad(lerpf(64.0, -18.0, recover) * sin(progress * PI * 0.9))
 
 
 func _draw_grapple_pose() -> void:
-	var shoulder := Vector2(-11.0, -12.0)
-	var hip := Vector2(-5.0, 10.0)
+	var progress := _get_animation_progress(_grapple_anim_time_left, _grapple_anim_total_duration)
+	var swing := sin(progress * PI * 1.35)
+	var delayed_swing := sin(maxf(progress - 0.18, 0.0) * PI * 1.35)
+	var shoulder := Vector2(-11.0 + 4.0 * swing, -14.0 + 3.0 * swing)
+	var hip := Vector2(-6.0 + 11.0 * swing, 11.0 + 1.8 * delayed_swing)
 	_draw_head(shoulder + Vector2(-8.0, -9.0) + _visual_jitter * 0.3, 7.5)
-	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
-	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-10.0, -21.0) + _visual_jitter,
-		shoulder + Vector2(-1.0, -1.0) + _visual_jitter,
-		shoulder + Vector2(24.0, -14.0) + _visual_jitter
+	body_line.points = PackedVector2Array([
+		hip + Vector2(-2.0, 0.0) + _visual_jitter,
+		shoulder + Vector2(2.0 * swing, -2.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-14.0, 21.0) + _visual_jitter])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0) + _visual_jitter, hip + Vector2(19.0, 17.0) + _visual_jitter])
+	arms_line.points = PackedVector2Array([
+		shoulder + Vector2(-4.0, -31.0) + _visual_jitter, # grapple arm up
+		shoulder + Vector2(-1.0, -1.0) + _visual_jitter,
+		shoulder + Vector2(20.0 + 12.0 * swing, -6.0 + 9.0 * delayed_swing) + _visual_jitter
+	])
+	left_leg_line.points = PackedVector2Array([
+		hip + Vector2(-1.0, 0.0) + _visual_jitter,
+		hip + Vector2(-16.0 + 9.0 * delayed_swing, 21.0 - 5.0 * delayed_swing) + _visual_jitter
+	])
+	right_leg_line.points = PackedVector2Array([
+		hip + Vector2(2.0, 0.0) + _visual_jitter,
+		hip + Vector2(17.0 + 11.0 * delayed_swing, 18.0 - 4.5 * delayed_swing) + _visual_jitter
+	])
 	_update_trails(0.12)
 	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.55)
-	visual.rotation = deg_to_rad(-23.0)
+	visual.rotation = deg_to_rad(-30.0 + 22.0 * swing)
 
 
 func _draw_head(center: Vector2, radius: float) -> void:
@@ -503,6 +558,20 @@ func _update_animation_action_timers(delta: float) -> void:
 		_roll_anim_time_left = maxf(0.0, _roll_anim_time_left - delta)
 	if _grapple_anim_time_left > 0.0:
 		_grapple_anim_time_left = maxf(0.0, _grapple_anim_time_left - delta)
+
+
+func _handle_landing_roll(started_on_floor: bool, pre_move_vertical_velocity: float) -> void:
+	if _is_climbing or _is_sliding:
+		return
+	var landed := not started_on_floor and is_on_floor()
+	if landed and pre_move_vertical_velocity > landing_roll_velocity_threshold:
+		trigger_roll_animation()
+
+
+func _get_animation_progress(time_left: float, total_duration: float) -> float:
+	if total_duration <= 0.001:
+		return 1.0
+	return clampf(1.0 - (time_left / total_duration), 0.0, 1.0)
 
 
 # =========================
@@ -578,12 +647,15 @@ func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 
 
 func trigger_vault_animation(duration: float = vault_animation_duration) -> void:
-	_vault_anim_time_left = maxf(duration, 0.01)
+	_vault_anim_total_duration = maxf(duration, 0.01)
+	_vault_anim_time_left = _vault_anim_total_duration
 
 
 func trigger_roll_animation(duration: float = roll_animation_duration) -> void:
-	_roll_anim_time_left = maxf(duration, 0.01)
+	_roll_anim_total_duration = maxf(duration, 0.01)
+	_roll_anim_time_left = _roll_anim_total_duration
 
 
 func trigger_grapple_animation(duration: float = grapple_animation_duration) -> void:
-	_grapple_anim_time_left = maxf(duration, 0.01)
+	_grapple_anim_total_duration = maxf(duration, 0.01)
+	_grapple_anim_time_left = _grapple_anim_total_duration
