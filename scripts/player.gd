@@ -19,20 +19,12 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
 @onready var hit_particles: GPUParticles2D = $Effects/HitParticles
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
-@onready var visual_root: Node2D = $Visual
-@onready var head_line: Line2D = $Visual/Head
-@onready var body_line: Line2D = $Visual/Body
-@onready var arms_line: Line2D = $Visual/Arms
-@onready var left_leg_line: Line2D = $Visual/LeftLeg
-@onready var right_leg_line: Line2D = $Visual/RightLeg
 
 var _is_sliding := false
 var _is_climbing := false
 var _slide_time_left := 0.0
 var _climb_target_y := 0.0
 var _base_shape_size: Vector2
-var _run_cycle_time := 0.0
-var _use_sprite_animation := false
 var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
@@ -272,80 +264,11 @@ func _reset_slide() -> void:
 	player_shape.position = Vector2.ZERO
 
 
-func _update_visual_pose(delta: float) -> void:
-	if head_line == null or arms_line == null or body_line == null or left_leg_line == null or right_leg_line == null:
-		return
-
-	_run_cycle_time += delta * clampf(6.8 + absf(velocity.y) * 0.01, 4.5, 11.5)
-	var cycle := sin(_run_cycle_time)
-	var opposite_cycle := sin(_run_cycle_time + PI)
-
-	if _is_climbing:
-		visual_root.position.y = lerpf(visual_root.position.y, -8.0, 0.3)
-		head_line.points = PackedVector2Array([
-			Vector2(7, -34), Vector2(15, -32), Vector2(18, -24), Vector2(14, -16),
-			Vector2(6, -14), Vector2(1, -19), Vector2(1, -28)
-		])
-		body_line.points = PackedVector2Array([Vector2(2, -10), Vector2(10, 20)])
-		# Parkour climb: one arm extended to grab obstacle, one arm pushing body up.
-		arms_line.points = PackedVector2Array([Vector2(1, -8), Vector2(14, -28), Vector2(22, -39), Vector2(8, -3), Vector2(15, 6)])
-		left_leg_line.points = PackedVector2Array([Vector2(10, 20), Vector2(1, 34), Vector2(9, 45)])
-		right_leg_line.points = PackedVector2Array([Vector2(10, 20), Vector2(20, 33), Vector2(27, 44)])
-		return
-
-	if _is_sliding:
-		visual_root.position.y = lerpf(visual_root.position.y, 9.0, 0.35)
-		head_line.points = PackedVector2Array([
-			Vector2(9, -20), Vector2(16, -18), Vector2(18, -12), Vector2(15, -6),
-			Vector2(9, -4), Vector2(4, -7), Vector2(4, -15)
-		])
-		# Football tackle slide silhouette.
-		body_line.points = PackedVector2Array([Vector2(-2, 10), Vector2(20, 16)])
-		arms_line.points = PackedVector2Array([Vector2(0, 9), Vector2(16, 15), Vector2(26, 19), Vector2(10, 8), Vector2(23, 11)])
-		left_leg_line.points = PackedVector2Array([Vector2(20, 16), Vector2(34, 21), Vector2(42, 26)])
-		right_leg_line.points = PackedVector2Array([Vector2(19, 16), Vector2(8, 24), Vector2(0, 29)])
-		return
-
-	visual_root.position.y = lerpf(visual_root.position.y, 0.0, 0.22)
-	var airborne_lift := -6.0 if not is_on_floor() else 0.0
-	var arm_swing := cycle * 7.8
-	var leg_swing := cycle * 10.5
-	var torso_tilt := 2.0 + cycle * 1.1
-
-	head_line.points = PackedVector2Array([
-		Vector2(7, -34 + airborne_lift), Vector2(15, -32 + airborne_lift), Vector2(18, -24 + airborne_lift),
-		Vector2(14, -16 + airborne_lift), Vector2(6, -14 + airborne_lift), Vector2(1, -19 + airborne_lift),
-		Vector2(1, -28 + airborne_lift)
-	])
-	body_line.points = PackedVector2Array([
-		Vector2(1, -9 + airborne_lift),
-		Vector2(9 + torso_tilt, 22 + airborne_lift)
-	])
-	arms_line.points = PackedVector2Array([
-		Vector2(2, -2 + airborne_lift),
-		Vector2(12 + arm_swing * 0.45, 8 + airborne_lift),
-		Vector2(20 + arm_swing * 0.55, 15 + airborne_lift),
-		Vector2(9, 3 + airborne_lift),
-		Vector2(18 + opposite_cycle * 0.5, 12 + airborne_lift)
-	])
-	left_leg_line.points = PackedVector2Array([
-		Vector2(9 + torso_tilt, 22 + airborne_lift),
-		Vector2(2 + leg_swing * 0.45, 35 + airborne_lift),
-		Vector2(10 + leg_swing * 0.6, 46 + airborne_lift)
-	])
-	right_leg_line.points = PackedVector2Array([
-		Vector2(9 + torso_tilt, 22 + airborne_lift),
-		Vector2(18 - leg_swing * 0.4, 35 + airborne_lift),
-		Vector2(26 - leg_swing * 0.55, 46 + airborne_lift)
-	])
-
-
 func _setup_visual_mode() -> void:
-	_use_sprite_animation = _can_use_sprite_animation()
-	visual_root.visible = not _use_sprite_animation
-	anim_sprite.visible = _use_sprite_animation
-	if _use_sprite_animation:
-		_update_animation()
+	anim_sprite.visible = true
+	if not _can_use_sprite_animation():
+		push_warning("Player AnimatedSprite2D is active but some required animations/frames are missing.")
+	_update_animation()
 
 
 func _can_use_sprite_animation() -> bool:
@@ -367,10 +290,8 @@ func _can_use_sprite_animation() -> bool:
 		var frame_size := first_frame.get_size()
 		if frame_size.x > expected_max_width or frame_size.y > expected_max_height:
 			push_warning("Animation '%s' frame size %s looks unsliced. Use Add frames from sprite sheet in SpriteFrames." % [animation_name, str(frame_size)])
-			return false
 		if _looks_like_unsliced_sheet(first_frame):
 			push_warning("Animation '%s' first frame appears to contain multiple poses. Slice the sprite sheet into per-pose frames." % animation_name)
-			return false
 	return true
 
 
@@ -428,11 +349,8 @@ func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
 	return false
 
 
-func _update_visuals(delta: float) -> void:
-	if _use_sprite_animation:
-		_update_animation()
-		return
-	_update_visual_pose(delta)
+func _update_visuals(_delta: float) -> void:
+	_update_animation()
 
 
 func _update_animation_action_timers(delta: float) -> void:
