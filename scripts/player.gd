@@ -50,6 +50,13 @@ var _ghost_mode_active := false
 var _default_collision_mask := 0
 const OBSTACLE_COLLISION_MASK := 1 << 1
 const BASE_ANIMATIONS := ["idle", "run", "jump", "slide", "climb"]
+const ANIMATION_MIN_FRAMES := {
+	"idle": 1,
+	"run": 2,
+	"jump": 1,
+	"slide": 1,
+	"climb": 1
+}
 const FALL_ANIMATION := "fall"
 const VAULT_ANIMATION := "vault"
 const ROLL_ANIMATION := "roll"
@@ -346,6 +353,20 @@ func _can_use_sprite_animation() -> bool:
 		return false
 	for animation_name in BASE_ANIMATIONS:
 		if not anim_sprite.sprite_frames.has_animation(animation_name):
+			return false
+		var frame_count := anim_sprite.sprite_frames.get_frame_count(animation_name)
+		if frame_count < int(ANIMATION_MIN_FRAMES.get(animation_name, 1)):
+			push_warning("Animation '%s' has too few frames (%d)." % [animation_name, frame_count])
+			return false
+		var first_frame := anim_sprite.sprite_frames.get_frame_texture(animation_name, 0)
+		if first_frame == null:
+			push_warning("Animation '%s' is missing its first texture frame." % animation_name)
+			return false
+		var expected_max_width := _base_shape_size.x * 4.0
+		var expected_max_height := _base_shape_size.y * 4.0
+		var frame_size := first_frame.get_size()
+		if frame_size.x > expected_max_width or frame_size.y > expected_max_height:
+			push_warning("Animation '%s' frame size %s looks unsliced. Use Add frames from sprite sheet in SpriteFrames." % [animation_name, str(frame_size)])
 			return false
 	return true
 
