@@ -3,6 +3,8 @@ class_name Player
 
 const SWIPE_THRESHOLD := 90.0
 const SETTINGS_PATH := "user://settings.cfg"
+const STICKMAN_COLOR := Color.BLACK
+const STICKMAN_WIDTH := 4.0
 
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
@@ -15,10 +17,16 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var sensor: Area2D = $Sensor
 @onready var front_ray: RayCast2D = $FrontRay
 
+@onready var visual: Node2D = $Visual
+@onready var head_line: Line2D = $Visual/Head
+@onready var body_line: Line2D = $Visual/Body
+@onready var arms_line: Line2D = $Visual/Arms
+@onready var left_leg_line: Line2D = $Visual/LeftLeg
+@onready var right_leg_line: Line2D = $Visual/RightLeg
+
 @onready var jump_dust: GPUParticles2D = $Effects/JumpDust
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
 @onready var hit_particles: GPUParticles2D = $Effects/HitParticles
-@onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 var _is_sliding := false
 var _is_climbing := false
@@ -28,6 +36,7 @@ var _base_shape_size: Vector2
 var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
+var _run_cycle_time := 0.0
 
 var control_mode: String = "touch"
 
@@ -41,20 +50,7 @@ signal run_coin_collected(amount: int)
 var _ghost_mode_active := false
 var _default_collision_mask := 0
 const OBSTACLE_COLLISION_MASK := 1 << 1
-const BASE_ANIMATIONS := ["idle", "run", "jump", "slide", "climb"]
-const ANIMATION_MIN_FRAMES := {
-	"idle": 1,
-	"run": 2,
-	"jump": 1,
-	"slide": 1,
-	"climb": 1
-}
-const FALL_ANIMATION := "fall"
-const VAULT_ANIMATION := "vault"
-const ROLL_ANIMATION := "roll"
-const GRAPPLE_ANIMATION := "grapple"
 
-@export var auto_run_animation := true
 @export var vault_animation_duration := 0.34
 @export var roll_animation_duration := 0.36
 @export var grapple_animation_duration := 0.42
@@ -265,92 +261,161 @@ func _reset_slide() -> void:
 
 
 func _setup_visual_mode() -> void:
-	anim_sprite.visible = true
-	if not _can_use_sprite_animation():
-		push_warning("Player AnimatedSprite2D is active but some required animations/frames are missing.")
-	_update_animation()
+	for line in [head_line, body_line, arms_line, left_leg_line, right_leg_line]:
+		line.default_color = STICKMAN_COLOR
+		line.width = STICKMAN_WIDTH
+		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		line.end_cap_mode = Line2D.LINE_CAP_ROUND
+		line.joint_mode = Line2D.LINE_JOINT_ROUND
+
+	_update_visuals(0.0)
 
 
-func _can_use_sprite_animation() -> bool:
-	if anim_sprite == null or anim_sprite.sprite_frames == null:
-		return false
-	for animation_name in BASE_ANIMATIONS:
-		if not anim_sprite.sprite_frames.has_animation(animation_name):
-			return false
-		var frame_count := anim_sprite.sprite_frames.get_frame_count(animation_name)
-		if frame_count < int(ANIMATION_MIN_FRAMES.get(animation_name, 1)):
-			push_warning("Animation '%s' has too few frames (%d)." % [animation_name, frame_count])
-			return false
-		var first_frame := anim_sprite.sprite_frames.get_frame_texture(animation_name, 0)
-		if first_frame == null:
-			push_warning("Animation '%s' is missing its first texture frame." % animation_name)
-			return false
-		var expected_max_width := _base_shape_size.x * 4.0
-		var expected_max_height := _base_shape_size.y * 4.0
-		var frame_size := first_frame.get_size()
-		if frame_size.x > expected_max_width or frame_size.y > expected_max_height:
-			push_warning("Animation '%s' frame size %s looks unsliced. Use Add frames from sprite sheet in SpriteFrames." % [animation_name, str(frame_size)])
-		if _looks_like_unsliced_sheet(first_frame):
-			push_warning("Animation '%s' first frame appears to contain multiple poses. Slice the sprite sheet into per-pose frames." % animation_name)
-	return true
+func _update_visuals(delta: float) -> void:
+	var velocity_factor := clampf(absf(velocity.x) / 240.0, 0.0, 1.4)
+	_run_cycle_time += delta * (8.8 + velocity_factor * 3.1)
+
+	if _grapple_anim_time_left > 0.0:
+		_draw_grapple_pose()
+		return
+	if _vault_anim_time_left > 0.0:
+		_draw_vault_pose()
+		return
+	if _roll_anim_time_left > 0.0:
+		_draw_roll_pose()
+		return
+	if _is_climbing:
+		_draw_climb_pose()
+		return
+	if _is_sliding:
+		_draw_slide_pose()
+		return
+	if not is_on_floor():
+		_draw_jump_pose()
+		return
+	_draw_run_pose(velocity_factor)
 
 
-func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
-	var image := texture.get_image()
-	if image == null or image.is_empty():
-		return false
-	image.decompress()
-	if image.get_format() == Image.FORMAT_L8 or image.get_format() == Image.FORMAT_LA8:
-		# Luminance images may not preserve alpha in a reliable way for blob checks.
-		return false
-	var size := image.get_size()
-	if size.x <= 0 or size.y <= 0:
-		return false
+func _draw_run_pose(velocity_factor: float) -> void:
+	var cycle := _run_cycle_time
+	var stride := 13.0 + velocity_factor * 4.2
+	var leg_lift := 10.5 + velocity_factor * 2.6
+	var hip := Vector2(-7.5, 9.5)
+	var shoulder := Vector2(-10.5, -15.5)
+	var head_center := shoulder + Vector2(-8.0, -10.5)
 
-	var visited := PackedByteArray()
-	visited.resize(size.x * size.y)
-	var stack: Array[Vector2i] = []
-	var significant_components := 0
-	var alpha_threshold := 0.1
-	var min_component_pixels := maxi(10, int(size.x * size.y * 0.01))
-	var directions: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+	var body_curve := sin(cycle * 0.6) * 1.2
+	_draw_head(head_center, 8.0)
+	body_line.points = PackedVector2Array([hip + Vector2(0.0, 2.0), shoulder + Vector2(body_curve, -1.0)])
 
-	for y in range(size.y):
-		for x in range(size.x):
-			var idx: int = y * size.x + x
-			if visited[idx] != 0:
-				continue
-			visited[idx] = 1
-			if image.get_pixel(x, y).a <= alpha_threshold:
-				continue
+	var front_foot := hip + Vector2(stride * sin(cycle), 32.0 - leg_lift * absf(sin(cycle)))
+	var back_foot := hip + Vector2(-stride * sin(cycle), 32.0 - leg_lift * absf(sin(cycle + PI)))
+	left_leg_line.points = PackedVector2Array([hip + Vector2(-1.0, 0.0), front_foot])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(3.0, 1.0), back_foot])
 
-			var component_pixels := 0
-			stack.append(Vector2i(x, y))
-			while not stack.is_empty():
-				var p: Vector2i = stack.pop_back()
-				component_pixels += 1
-				for direction in directions:
-					var nx: int = p.x + direction.x
-					var ny: int = p.y + direction.y
-					if nx < 0 or ny < 0 or nx >= size.x or ny >= size.y:
-						continue
-					var n_idx: int = ny * size.x + nx
-					if visited[n_idx] != 0:
-						continue
-					visited[n_idx] = 1
-					if image.get_pixel(nx, ny).a > alpha_threshold:
-						stack.append(Vector2i(nx, ny))
-
-			if component_pixels >= min_component_pixels:
-				significant_components += 1
-				if significant_components > 1:
-					return true
-
-	return false
+	var left_hand := shoulder + Vector2(-11.0 - stride * 0.65 * sin(cycle + PI * 0.25), 18.0 + 4.0 * sin(cycle * 1.5))
+	var right_hand := shoulder + Vector2(18.0 + stride * 0.5 * sin(cycle + PI + 0.9), 14.0 - 6.0 * sin(cycle * 1.25 + 0.4))
+	arms_line.points = PackedVector2Array([left_hand, shoulder + Vector2(-2.0, 2.0), right_hand])
+	visual.rotation = deg_to_rad(-13.5 + 1.3 * sin(cycle * 0.5))
 
 
-func _update_visuals(_delta: float) -> void:
-	_update_animation()
+func _draw_jump_pose() -> void:
+	var upward := velocity.y < 0.0
+	var shoulder := Vector2(-9.0, upward ? -17.0 : -14.0)
+	var hip := Vector2(-4.0, upward ? 8.0 : 12.0)
+	_draw_head(shoulder + Vector2(-7.0, -9.0), 8.0)
+	body_line.points = PackedVector2Array([hip, shoulder])
+	arms_line.points = PackedVector2Array([
+		shoulder + Vector2(-16.0, upward ? -4.0 : 4.0),
+		shoulder + Vector2(-2.0, 1.0),
+		shoulder + Vector2(13.0, upward ? 8.0 : 2.0)
+	])
+	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-14.0, 20.0)])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(18.0, upward ? 16.0 : 24.0)])
+	visual.rotation = deg_to_rad(-18.0 if upward else -10.0)
+
+
+func _draw_slide_pose() -> void:
+	var center := Vector2(-2.0, 13.0)
+	_draw_head(center + Vector2(-15.0, -3.0), 6.5)
+	body_line.points = PackedVector2Array([center + Vector2(-8.0, 2.0), center + Vector2(18.0, -2.0)])
+	arms_line.points = PackedVector2Array([
+		center + Vector2(-10.0, 10.0),
+		center + Vector2(4.0, 4.0),
+		center + Vector2(16.0, 9.0)
+	])
+	left_leg_line.points = PackedVector2Array([center + Vector2(1.0, 2.0), center + Vector2(24.0, 14.0)])
+	right_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 3.0), center + Vector2(15.0, 18.0)])
+	visual.rotation = deg_to_rad(-6.0)
+
+
+func _draw_climb_pose() -> void:
+	var reach := sin(_run_cycle_time * 3.0)
+	var shoulder := Vector2(-7.0, -14.0)
+	var hip := Vector2(-6.0, 12.0)
+	_draw_head(shoulder + Vector2(-6.0, -10.0), 7.0)
+	body_line.points = PackedVector2Array([hip, shoulder])
+	arms_line.points = PackedVector2Array([
+		shoulder + Vector2(-6.0, -26.0 - 3.0 * reach),
+		shoulder + Vector2(-1.0, -2.0),
+		shoulder + Vector2(14.0, 14.0)
+	])
+	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-11.0, 19.0)])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0), hip + Vector2(12.0, 11.0)])
+	visual.rotation = deg_to_rad(-7.5)
+
+
+func _draw_vault_pose() -> void:
+	var shoulder := Vector2(-5.0, -8.0)
+	var hip := Vector2(-1.0, 11.0)
+	_draw_head(shoulder + Vector2(-8.0, -9.0), 7.2)
+	body_line.points = PackedVector2Array([hip, shoulder])
+	arms_line.points = PackedVector2Array([
+		shoulder + Vector2(-16.0, 6.0),
+		shoulder + Vector2(0.0, 1.0),
+		shoulder + Vector2(19.0, -7.0)
+	])
+	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-10.0, 15.0)])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0), hip + Vector2(24.0, 9.0)])
+	visual.rotation = deg_to_rad(-23.0)
+
+
+func _draw_roll_pose() -> void:
+	var center := Vector2(0.0, 9.0)
+	_draw_head(center + Vector2(3.0, -8.0), 5.7)
+	body_line.points = PackedVector2Array([center + Vector2(-8.0, 0.0), center + Vector2(10.0, 2.0)])
+	arms_line.points = PackedVector2Array([
+		center + Vector2(-6.0, 9.0),
+		center + Vector2(1.0, 2.0),
+		center + Vector2(11.0, 8.0)
+	])
+	left_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 1.0), center + Vector2(8.0, 11.0)])
+	right_leg_line.points = PackedVector2Array([center + Vector2(-5.0, 2.0), center + Vector2(5.0, 14.0)])
+	visual.rotation = deg_to_rad(8.0)
+
+
+func _draw_grapple_pose() -> void:
+	var shoulder := Vector2(-9.0, -12.0)
+	var hip := Vector2(-4.0, 10.0)
+	_draw_head(shoulder + Vector2(-8.0, -9.0), 7.5)
+	body_line.points = PackedVector2Array([hip, shoulder])
+	arms_line.points = PackedVector2Array([
+		shoulder + Vector2(-9.0, -20.0),
+		shoulder + Vector2(-1.0, -1.0),
+		shoulder + Vector2(22.0, -13.0)
+	])
+	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-13.0, 20.0)])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(17.0, 16.0)])
+	visual.rotation = deg_to_rad(-19.0)
+
+
+func _draw_head(center: Vector2, radius: float) -> void:
+	var points := PackedVector2Array()
+	var segments := 12
+	for i in range(segments + 1):
+		var angle := TAU * (float(i) / float(segments))
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	head_line.points = points
 
 
 func _update_animation_action_timers(delta: float) -> void:
@@ -360,44 +425,6 @@ func _update_animation_action_timers(delta: float) -> void:
 		_roll_anim_time_left = maxf(0.0, _roll_anim_time_left - delta)
 	if _grapple_anim_time_left > 0.0:
 		_grapple_anim_time_left = maxf(0.0, _grapple_anim_time_left - delta)
-
-
-func _update_animation() -> void:
-	if anim_sprite == null:
-		return
-	if _grapple_anim_time_left > 0.0 and _play_if_exists(GRAPPLE_ANIMATION):
-		return
-	if _vault_anim_time_left > 0.0 and _play_if_exists(VAULT_ANIMATION):
-		return
-	if _roll_anim_time_left > 0.0 and _play_if_exists(ROLL_ANIMATION):
-		return
-	if _is_climbing and _play_if_exists("climb"):
-		return
-	if _is_sliding and _play_if_exists("slide"):
-		return
-	if not is_on_floor():
-		if velocity.y > 70.0 and _play_if_exists(FALL_ANIMATION):
-			return
-		_play_if_exists("jump")
-		return
-	if auto_run_animation:
-		_play_if_exists("run")
-		return
-	if absf(velocity.x) > 5.0:
-		_play_if_exists("run")
-	else:
-		_play_if_exists("idle")
-
-
-func _play_if_exists(animation_name: String) -> bool:
-	if anim_sprite.sprite_frames == null:
-		return false
-	if not anim_sprite.sprite_frames.has_animation(animation_name):
-		return false
-	if anim_sprite.animation == animation_name and anim_sprite.is_playing():
-		return true
-	anim_sprite.play(animation_name)
-	return true
 
 
 # =========================
