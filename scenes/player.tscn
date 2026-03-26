@@ -66,6 +66,10 @@ position = Vector2(0, 6)
 default_color = Color(0, 0, 0, 1)
 width = 4.0
 
+[node name="EyeDot" type="Line2D" parent="Visual"]
+default_color = Color(1, 0.215686, 0.180392, 0.921569)
+width = 2.6
+
 [node name="Body" type="Line2D" parent="Visual"]
 default_color = Color(0, 0, 0, 1)
 width = 4.0
@@ -74,13 +78,25 @@ width = 4.0
 default_color = Color(0, 0, 0, 1)
 width = 4.0
 
+[node name="ArmsTrail" type="Line2D" parent="Visual"]
+default_color = Color(0.94902, 0.219608, 0.219608, 0.239216)
+width = 3.0
+
 [node name="LeftLeg" type="Line2D" parent="Visual"]
 default_color = Color(0, 0, 0, 1)
 width = 4.0
 
+[node name="LeftLegTrail" type="Line2D" parent="Visual"]
+default_color = Color(0.94902, 0.219608, 0.219608, 0.239216)
+width = 3.0
+
 [node name="RightLeg" type="Line2D" parent="Visual"]
 default_color = Color(0, 0, 0, 1)
 width = 4.0
+
+[node name="RightLegTrail" type="Line2D" parent="Visual"]
+default_color = Color(0.94902, 0.219608, 0.219608, 0.239216)
+width = 3.0
 
 [node name="Effects" type="Node2D" parent="."]
 
