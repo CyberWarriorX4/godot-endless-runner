@@ -1,7 +1,5 @@
 extends Node2D
 
-const PlayerScript := preload("res://scripts/player.gd")
-const GameOverPopupScript := preload("res://ui/game_over_popup.gd")
 const GameOverPopupScene := preload("res://ui/game_over_popup.tscn")
 const REVIVE_COST := 10
 
@@ -12,15 +10,15 @@ const REVIVE_COST := 10
 @export var offscreen_grace_seconds: float = 0.12
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
-@onready var player: PlayerScript = $Player
+@onready var player: Player = $Player
 @onready var camera: Camera2D = $Camera2D
 @onready var score_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/ScoreValue
 @onready var run_coin_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/RunCoinValue
 @onready var wallet_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/WalletValue
 @onready var power_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/PowerValue
-@onready var ui_layer: CanvasLayer = $UI
+@onready var ui_layer: CanvasLayer = get_node_or_null("UI") as CanvasLayer
 @onready var game_over_sfx: AudioStreamPlayer = $GameOverSFX
-@onready var game_over_popup: GameOverPopupScript = get_node_or_null("UI/GameOverPanel") as GameOverPopupScript
+@onready var game_over_popup: GameOverPopup = get_node_or_null("UI/GameOverPanel") as GameOverPopup
 
 var _score: float = 0.0
 var _run_coin_collected: int = 0
@@ -43,15 +41,21 @@ var _offscreen_time_seconds := 0.0
 
 
 func _ready() -> void:
+	if ui_layer == null:
+		push_error("UI layer is missing in gameplay scene.")
+		return
 	if game_over_popup == null:
 		var popup_instance := GameOverPopupScene.instantiate()
-		if popup_instance is GameOverPopupScript:
-			game_over_popup = popup_instance as GameOverPopupScript
+		if popup_instance is GameOverPopup:
+			game_over_popup = popup_instance as GameOverPopup
 			game_over_popup.name = "GameOverPanel"
 			ui_layer.add_child(game_over_popup)
 		else:
 			push_error("Failed to instantiate game over popup scene.")
 			return
+	if player == null:
+		push_error("Player node is missing in gameplay scene.")
+		return
 	if not player.player_hit.is_connected(_on_player_hit):
 		player.player_hit.connect(_on_player_hit)
 	if not player.powerup_collected.is_connected(_on_player_powerup_collected):
