@@ -367,10 +367,8 @@ func _can_use_sprite_animation() -> bool:
 		var frame_size := first_frame.get_size()
 		if frame_size.x > expected_max_width or frame_size.y > expected_max_height:
 			push_warning("Animation '%s' frame size %s looks unsliced. Use Add frames from sprite sheet in SpriteFrames." % [animation_name, str(frame_size)])
-			return false
 		if _looks_like_unsliced_sheet(first_frame):
 			push_warning("Animation '%s' first frame appears to contain multiple poses. Slice the sprite sheet into per-pose frames." % animation_name)
-			return false
 	return true
 
 
