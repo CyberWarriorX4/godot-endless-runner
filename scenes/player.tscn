@@ -143,53 +143,10 @@ shape = SubResource("RectangleShape2D_sensor")
 target_position = Vector2(40, 0)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-visible = false
+visible = true
 position = Vector2(0, 6)
 sprite_frames = SubResource("SpriteFrames_player")
 animation = &"idle"
-
-[node name="Visual" type="Node2D" parent="."]
-
-[node name="Head" type="Line2D" parent="Visual"]
-points = PackedVector2Array(0, -36, 9, -32, 12, -23, 9, -14, 0, -10, -9, -14, -12, -23, -9, -32)
-closed = true
-width = 4.0
-default_color = Color(0.956863, 0.980392, 1, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-
-[node name="Body" type="Line2D" parent="Visual"]
-points = PackedVector2Array(0, -8, 0, 24)
-width = 4.0
-default_color = Color(0.956863, 0.980392, 1, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-
-[node name="Arms" type="Line2D" parent="Visual"]
-points = PackedVector2Array(-16, 3, 0, 10, 16, 3)
-width = 4.0
-default_color = Color(0.203922, 0.839216, 1, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-
-[node name="LeftLeg" type="Line2D" parent="Visual"]
-points = PackedVector2Array(0, 24, -12, 44)
-width = 4.0
-default_color = Color(0.960784, 0.419608, 0.462745, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-
-[node name="RightLeg" type="Line2D" parent="Visual"]
-points = PackedVector2Array(0, 24, 12, 44)
-width = 4.0
-default_color = Color(0.960784, 0.419608, 0.462745, 1)
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
 
 [node name="Effects" type="Node2D" parent="."]
 
