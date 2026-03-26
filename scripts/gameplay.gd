@@ -10,7 +10,7 @@ const REVIVE_COST := 10
 @export var offscreen_grace_seconds: float = 0.12
 
 @onready var procedural_city: ProceduralCity = $ProceduralCity
-@onready var player: Player = $Player
+@onready var player: Player = $Player as Player
 @onready var camera: Camera2D = $Camera2D
 @onready var score_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/ScoreValue
 @onready var run_coin_value_label: Label = $UI/HUD/MarginContainer/VBoxContainer/RunCoinValue
@@ -92,6 +92,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	if score_value_label == null or run_coin_value_label == null or wallet_value_label == null or power_value_label == null:
+		return
 	score_value_label.text = "Score: %d" % int(floor(_score))
 	var status_tokens: Array[String] = []
 	if _shield_charges > 0:
@@ -146,6 +148,8 @@ func _check_player_fail_bounds(delta: float) -> void:
 
 
 func _is_player_out_of_fail_zone() -> bool:
+	if player == null:
+		return false
 	if player.global_position.y < _out_frame_top_y:
 		return true
 	if player.global_position.y > _fall_recovery_floor_y:
