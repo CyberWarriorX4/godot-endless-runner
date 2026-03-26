@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://d2lxv2rquf4y3"]
+[gd_scene load_steps=4 format=3 uid="uid://d2lxv2rquf4y3"]
 
 [ext_resource type="Script" uid="uid://bcngfeb76ikby" path="res://ui/main_menu.gd" id="1_35asg"]
-[ext_resource type="Texture2D" uid="uid://0cxm2dhromll" path="res://icon.svg" id="2_4f3h8"]
+[ext_resource type="Texture2D" uid="uid://ddehsnrvlt111" path="res://assets/ChatGPT Image Mar 26, 2026, 10_19_28 AM.png" id="2_wk0pr"]
+[ext_resource type="AudioStream" uid="uid://6klvtmhalibd" path="res://In the silence before the fight begins.mp3" id="3_wk0pr"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -21,7 +22,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_4f3h8")
+texture = ExtResource("2_wk0pr")
 expand_mode = 1
 stretch_mode = 6
 
@@ -121,5 +122,6 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_wk0pr")
 
 [node name="ButtonSFX" type="AudioStreamPlayer" parent="."]
