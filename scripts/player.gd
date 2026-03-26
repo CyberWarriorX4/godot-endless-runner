@@ -50,6 +50,13 @@ var _ghost_mode_active := false
 var _default_collision_mask := 0
 const OBSTACLE_COLLISION_MASK := 1 << 1
 const BASE_ANIMATIONS := ["idle", "run", "jump", "slide", "climb"]
+const ANIMATION_MIN_FRAMES := {
+	"idle": 1,
+	"run": 2,
+	"jump": 1,
+	"slide": 1,
+	"climb": 1
+}
 const FALL_ANIMATION := "fall"
 const VAULT_ANIMATION := "vault"
 const ROLL_ANIMATION := "roll"
@@ -347,7 +354,78 @@ func _can_use_sprite_animation() -> bool:
 	for animation_name in BASE_ANIMATIONS:
 		if not anim_sprite.sprite_frames.has_animation(animation_name):
 			return false
+		var frame_count := anim_sprite.sprite_frames.get_frame_count(animation_name)
+		if frame_count < int(ANIMATION_MIN_FRAMES.get(animation_name, 1)):
+			push_warning("Animation '%s' has too few frames (%d)." % [animation_name, frame_count])
+			return false
+		var first_frame := anim_sprite.sprite_frames.get_frame_texture(animation_name, 0)
+		if first_frame == null:
+			push_warning("Animation '%s' is missing its first texture frame." % animation_name)
+			return false
+		var expected_max_width := _base_shape_size.x * 4.0
+		var expected_max_height := _base_shape_size.y * 4.0
+		var frame_size := first_frame.get_size()
+		if frame_size.x > expected_max_width or frame_size.y > expected_max_height:
+			push_warning("Animation '%s' frame size %s looks unsliced. Use Add frames from sprite sheet in SpriteFrames." % [animation_name, str(frame_size)])
+			return false
+		if _looks_like_unsliced_sheet(first_frame):
+			push_warning("Animation '%s' first frame appears to contain multiple poses. Slice the sprite sheet into per-pose frames." % animation_name)
+			return false
 	return true
+
+
+func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return false
+	image.decompress()
+	if image.get_format() == Image.FORMAT_L8 or image.get_format() == Image.FORMAT_LA8:
+		# Luminance images may not preserve alpha in a reliable way for blob checks.
+		return false
+	var size := image.get_size()
+	if size.x <= 0 or size.y <= 0:
+		return false
+
+	var visited := PackedByteArray()
+	visited.resize(size.x * size.y)
+	var stack: Array[Vector2i] = []
+	var significant_components := 0
+	var alpha_threshold := 0.1
+	var min_component_pixels := maxi(10, int(size.x * size.y * 0.01))
+	var directions := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+
+	for y in size.y:
+		for x in size.x:
+			var idx := y * size.x + x
+			if visited[idx] != 0:
+				continue
+			visited[idx] = 1
+			if image.get_pixel(x, y).a <= alpha_threshold:
+				continue
+
+			var component_pixels := 0
+			stack.append(Vector2i(x, y))
+			while not stack.is_empty():
+				var p := stack.pop_back()
+				component_pixels += 1
+				for direction in directions:
+					var nx := p.x + direction.x
+					var ny := p.y + direction.y
+					if nx < 0 or ny < 0 or nx >= size.x or ny >= size.y:
+						continue
+					var n_idx := ny * size.x + nx
+					if visited[n_idx] != 0:
+						continue
+					visited[n_idx] = 1
+					if image.get_pixel(nx, ny).a > alpha_threshold:
+						stack.append(Vector2i(nx, ny))
+
+			if component_pixels >= min_component_pixels:
+				significant_components += 1
+				if significant_components > 1:
+					return true
+
+	return false
 
 
 func _update_visuals(delta: float) -> void:
