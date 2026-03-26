@@ -392,11 +392,11 @@ func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
 	var significant_components := 0
 	var alpha_threshold := 0.1
 	var min_component_pixels := maxi(10, int(size.x * size.y * 0.01))
-	var directions := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+	var directions: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
-	for y in size.y:
-		for x in size.x:
-			var idx := y * size.x + x
+	for y in range(size.y):
+		for x in range(size.x):
+			var idx: int = y * size.x + x
 			if visited[idx] != 0:
 				continue
 			visited[idx] = 1
@@ -409,11 +409,11 @@ func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
 				var p := stack.pop_back()
 				component_pixels += 1
 				for direction in directions:
-					var nx := p.x + direction.x
-					var ny := p.y + direction.y
+					var nx: int = p.x + direction.x
+					var ny: int = p.y + direction.y
 					if nx < 0 or ny < 0 or nx >= size.x or ny >= size.y:
 						continue
-					var n_idx := ny * size.x + nx
+					var n_idx: int = ny * size.x + nx
 					if visited[n_idx] != 0:
 						continue
 					visited[n_idx] = 1
