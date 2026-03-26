@@ -1,12 +1,95 @@
-[gd_scene load_steps=8 format=3 uid="uid://b36chpab4oqkv"]
+[gd_scene load_steps=16 format=3 uid="uid://b36chpab4oqkv"]
 
 [ext_resource type="Script" uid="uid://bgkaw5kg7ohq5" path="res://scripts/player.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cl6ludhpoa5l2" path="res://assets/background/climb.png" id="2_ur7pv"]
+[ext_resource type="Texture2D" uid="uid://dykyaayma0fwx" path="res://assets/background/roll landing.png" id="3_y4r1p"]
+[ext_resource type="Texture2D" uid="uid://c0iv8io6bc8yr" path="res://assets/background/grapping.png" id="4_d2wvv"]
+[ext_resource type="Texture2D" uid="uid://ceo1borg4hrvh" path="res://assets/background/Screenshot_2026-03-26_8.40.55_PM-removebg-preview.png" id="5_3v2ag"]
+[ext_resource type="Texture2D" uid="uid://c04380ubp7spp" path="res://assets/background/jump.png" id="6_jej6c"]
+[ext_resource type="Texture2D" uid="uid://bihuwu6ycl1ss" path="res://assets/background/run.png" id="7_f1ej7"]
+[ext_resource type="Texture2D" uid="uid://di14onlkri66u" path="res://assets/background/sliding1.png" id="8_oprun"]
+[ext_resource type="Texture2D" uid="uid://dbgkc7g4oxgg8" path="res://assets/background/vault.png" id="9_a8ls1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(38, 88)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sensor"]
 size = Vector2(34, 82)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_player"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_ur7pv")
+}],
+"loop": true,
+"name": &"climb",
+"speed": 11.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_y4r1p")
+}],
+"loop": false,
+"name": &"fall",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_d2wvv")
+}],
+"loop": false,
+"name": &"grapple",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_3v2ag")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("6_jej6c")
+}],
+"loop": false,
+"name": &"jump",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_y4r1p")
+}],
+"loop": false,
+"name": &"roll",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_f1ej7")
+}],
+"loop": true,
+"name": &"run",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_oprun")
+}],
+"loop": true,
+"name": &"slide",
+"speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_a8ls1")
+}],
+"loop": false,
+"name": &"vault",
+"speed": 14.0
+}]
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_jump"]
 emission_shape = 1
@@ -40,54 +123,6 @@ gravity = Vector3(0, 320, 0)
 scale_min = 0.6
 scale_max = 1.4
 color = Color(1, 0.309804, 0.309804, 0.8)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_player"]
-animations = [{
-"frames": [],
-"loop": true,
-"name": &"idle",
-"speed": 9.0
-}, {
-"frames": [],
-"loop": true,
-"name": &"run",
-"speed": 12.0
-}, {
-"frames": [],
-"loop": false,
-"name": &"jump",
-"speed": 12.0
-}, {
-"frames": [],
-"loop": false,
-"name": &"fall",
-"speed": 12.0
-}, {
-"frames": [],
-"loop": true,
-"name": &"slide",
-"speed": 14.0
-}, {
-"frames": [],
-"loop": true,
-"name": &"climb",
-"speed": 11.0
-}, {
-"frames": [],
-"loop": false,
-"name": &"vault",
-"speed": 14.0
-}, {
-"frames": [],
-"loop": false,
-"name": &"roll",
-"speed": 14.0
-}, {
-"frames": [],
-"loop": false,
-"name": &"grapple",
-"speed": 14.0
-}]
 
 [node name="Player" type="CharacterBody2D"]
 position = Vector2(240, 560)
