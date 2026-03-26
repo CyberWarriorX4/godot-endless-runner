@@ -18,6 +18,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 @onready var jump_dust: GPUParticles2D = $Effects/JumpDust
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
 @onready var hit_particles: GPUParticles2D = $Effects/HitParticles
+@onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var visual_root: Node2D = $Visual
 @onready var head_line: Line2D = $Visual/Head
 @onready var body_line: Line2D = $Visual/Body
@@ -31,6 +32,10 @@ var _slide_time_left := 0.0
 var _climb_target_y := 0.0
 var _base_shape_size: Vector2
 var _run_cycle_time := 0.0
+var _use_sprite_animation := false
+var _vault_anim_time_left := 0.0
+var _roll_anim_time_left := 0.0
+var _grapple_anim_time_left := 0.0
 
 var control_mode: String = "touch"
 
@@ -44,6 +49,16 @@ signal run_coin_collected(amount: int)
 var _ghost_mode_active := false
 var _default_collision_mask := 0
 const OBSTACLE_COLLISION_MASK := 1 << 1
+const BASE_ANIMATIONS := ["idle", "run", "jump", "slide", "climb"]
+const FALL_ANIMATION := "fall"
+const VAULT_ANIMATION := "vault"
+const ROLL_ANIMATION := "roll"
+const GRAPPLE_ANIMATION := "grapple"
+
+@export var auto_run_animation := true
+@export var vault_animation_duration := 0.34
+@export var roll_animation_duration := 0.36
+@export var grapple_animation_duration := 0.42
 
 
 func _ready() -> void:
@@ -51,15 +66,17 @@ func _ready() -> void:
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
 	_default_collision_mask = collision_mask | OBSTACLE_COLLISION_MASK
 	collision_mask = _default_collision_mask
+	_setup_visual_mode()
 
 	if not sensor.area_entered.is_connected(_on_hit):
 		sensor.area_entered.connect(_on_hit)
 
 
 func _physics_process(delta: float) -> void:
+	_update_animation_action_timers(delta)
 	if _is_climbing:
 		_process_climb(delta)
-		_update_visual_pose(delta)
+		_update_visuals(delta)
 		return
 
 	_handle_input()
@@ -67,7 +84,7 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
-	_update_visual_pose(delta)
+	_update_visuals(delta)
 
 
 # =========================
@@ -316,6 +333,77 @@ func _update_visual_pose(delta: float) -> void:
 	])
 
 
+func _setup_visual_mode() -> void:
+	_use_sprite_animation = _can_use_sprite_animation()
+	visual_root.visible = not _use_sprite_animation
+	anim_sprite.visible = _use_sprite_animation
+	if _use_sprite_animation:
+		_update_animation()
+
+
+func _can_use_sprite_animation() -> bool:
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return false
+	for animation_name in BASE_ANIMATIONS:
+		if not anim_sprite.sprite_frames.has_animation(animation_name):
+			return false
+	return true
+
+
+func _update_visuals(delta: float) -> void:
+	if _use_sprite_animation:
+		_update_animation()
+		return
+	_update_visual_pose(delta)
+
+
+func _update_animation_action_timers(delta: float) -> void:
+	if _vault_anim_time_left > 0.0:
+		_vault_anim_time_left = maxf(0.0, _vault_anim_time_left - delta)
+	if _roll_anim_time_left > 0.0:
+		_roll_anim_time_left = maxf(0.0, _roll_anim_time_left - delta)
+	if _grapple_anim_time_left > 0.0:
+		_grapple_anim_time_left = maxf(0.0, _grapple_anim_time_left - delta)
+
+
+func _update_animation() -> void:
+	if anim_sprite == null:
+		return
+	if _grapple_anim_time_left > 0.0 and _play_if_exists(GRAPPLE_ANIMATION):
+		return
+	if _vault_anim_time_left > 0.0 and _play_if_exists(VAULT_ANIMATION):
+		return
+	if _roll_anim_time_left > 0.0 and _play_if_exists(ROLL_ANIMATION):
+		return
+	if _is_climbing and _play_if_exists("climb"):
+		return
+	if _is_sliding and _play_if_exists("slide"):
+		return
+	if not is_on_floor():
+		if velocity.y > 70.0 and _play_if_exists(FALL_ANIMATION):
+			return
+		_play_if_exists("jump")
+		return
+	if auto_run_animation:
+		_play_if_exists("run")
+		return
+	if absf(velocity.x) > 5.0:
+		_play_if_exists("run")
+	else:
+		_play_if_exists("idle")
+
+
+func _play_if_exists(animation_name: String) -> bool:
+	if anim_sprite.sprite_frames == null:
+		return false
+	if not anim_sprite.sprite_frames.has_animation(animation_name):
+		return false
+	if anim_sprite.animation == animation_name and anim_sprite.is_playing():
+		return true
+	anim_sprite.play(animation_name)
+	return true
+
+
 # =========================
 # EFFECTS
 # =========================
@@ -373,6 +461,9 @@ func set_ghost_mode(active: bool) -> void:
 func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 	_reset_slide()
 	_is_climbing = false
+	_vault_anim_time_left = 0.0
+	_roll_anim_time_left = 0.0
+	_grapple_anim_time_left = 0.0
 	set_ghost_mode(false)
 	velocity = Vector2.ZERO
 	if is_finite(revive_position.x) and is_finite(revive_position.y):
@@ -383,3 +474,15 @@ func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 	var timer := get_tree().create_timer(0.75)
 	await timer.timeout
 	sensor.set_deferred("monitoring", true)
+
+
+func trigger_vault_animation(duration: float = vault_animation_duration) -> void:
+	_vault_anim_time_left = maxf(duration, 0.01)
+
+
+func trigger_roll_animation(duration: float = roll_animation_duration) -> void:
+	_roll_anim_time_left = maxf(duration, 0.01)
+
+
+func trigger_grapple_animation(duration: float = grapple_animation_duration) -> void:
+	_grapple_anim_time_left = maxf(duration, 0.01)
