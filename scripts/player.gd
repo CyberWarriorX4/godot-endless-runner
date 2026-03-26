@@ -5,6 +5,7 @@ const SWIPE_THRESHOLD := 90.0
 const SETTINGS_PATH := "user://settings.cfg"
 const STICKMAN_COLOR := Color.BLACK
 const STICKMAN_WIDTH := 4.0
+const TRAIL_ALPHA := 0.24
 
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
@@ -23,6 +24,10 @@ const STICKMAN_WIDTH := 4.0
 @onready var arms_line: Line2D = $Visual/Arms
 @onready var left_leg_line: Line2D = $Visual/LeftLeg
 @onready var right_leg_line: Line2D = $Visual/RightLeg
+@onready var eye_dot: Line2D = $Visual/EyeDot
+@onready var arms_trail_line: Line2D = $Visual/ArmsTrail
+@onready var left_leg_trail_line: Line2D = $Visual/LeftLegTrail
+@onready var right_leg_trail_line: Line2D = $Visual/RightLegTrail
 
 @onready var jump_dust: GPUParticles2D = $Effects/JumpDust
 @onready var slide_dust: GPUParticles2D = $Effects/SlideDust
@@ -37,6 +42,9 @@ var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
 var _run_cycle_time := 0.0
+var _visual_jitter := Vector2.ZERO
+var _left_arm_swing_offset := 0.0
+var _right_arm_swing_offset := PI * 0.62
 
 var control_mode: String = "touch"
 
@@ -261,19 +269,39 @@ func _reset_slide() -> void:
 
 
 func _setup_visual_mode() -> void:
-	for line in [head_line, body_line, arms_line, left_leg_line, right_leg_line]:
+	for line in [head_line, body_line, arms_line, left_leg_line, right_leg_line, eye_dot]:
 		line.default_color = STICKMAN_COLOR
 		line.width = STICKMAN_WIDTH
-		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-		line.end_cap_mode = Line2D.LINE_CAP_ROUND
-		line.joint_mode = Line2D.LINE_JOINT_ROUND
+		line.begin_cap_mode = Line2D.LINE_CAP_NONE
+		line.end_cap_mode = Line2D.LINE_CAP_NONE
+		line.joint_mode = Line2D.LINE_JOINT_SHARP
+
+	eye_dot.default_color = Color(1.0, 0.22, 0.18, 0.92)
+	eye_dot.width = 2.6
+
+	for trail in [arms_trail_line, left_leg_trail_line, right_leg_trail_line]:
+		trail.width = STICKMAN_WIDTH - 1.0
+		trail.default_color = Color(0.95, 0.22, 0.22, TRAIL_ALPHA)
+		trail.begin_cap_mode = Line2D.LINE_CAP_NONE
+		trail.end_cap_mode = Line2D.LINE_CAP_NONE
+		trail.joint_mode = Line2D.LINE_JOINT_SHARP
+		trail.visible = true
 
 	_update_visuals(0.0)
 
 
 func _update_visuals(delta: float) -> void:
 	var velocity_factor := clampf(absf(velocity.x) / 240.0, 0.0, 1.4)
-	_run_cycle_time += delta * (8.8 + velocity_factor * 3.1)
+	var cycle_speed := 10.4 + velocity_factor * 4.8
+	_run_cycle_time += delta * cycle_speed
+
+	var jitter_strength := 0.7 + velocity_factor * 1.3
+	if not is_on_floor():
+		jitter_strength += 0.4
+	_visual_jitter = Vector2(
+		randf_range(-jitter_strength, jitter_strength),
+		randf_range(-jitter_strength, jitter_strength)
+	)
 
 	if _grapple_anim_time_left > 0.0:
 		_draw_grapple_pose()
@@ -298,124 +326,174 @@ func _update_visuals(delta: float) -> void:
 
 func _draw_run_pose(velocity_factor: float) -> void:
 	var cycle := _run_cycle_time
-	var stride := 13.0 + velocity_factor * 4.2
-	var leg_lift := 10.5 + velocity_factor * 2.6
-	var hip := Vector2(-7.5, 9.5)
-	var shoulder := Vector2(-10.5, -15.5)
-	var head_center := shoulder + Vector2(-8.0, -10.5)
+	var stride := 17.0 + velocity_factor * 7.8
+	var leg_lift := 14.0 + velocity_factor * 4.4
+	var hip := Vector2(-10.0, 10.0)
+	var shoulder := Vector2(-20.0, -17.0)
+	var head_center := shoulder + Vector2(-6.0, -11.5)
+	var panic := 0.7 + velocity_factor * 0.85
+	var bob := sin(cycle * 2.2) * (1.0 + velocity_factor * 1.1)
 
-	var body_curve := sin(cycle * 0.6) * 1.2
-	_draw_head(head_center, 8.0)
-	body_line.points = PackedVector2Array([hip + Vector2(0.0, 2.0), shoulder + Vector2(body_curve, -1.0)])
+	hip.y += bob
+	shoulder.y += bob * 1.2
+	var body_curve := sin(cycle * 0.95 + 0.4) * 0.9
+	_draw_head(head_center + _visual_jitter * 0.45, 7.2)
+	body_line.points = PackedVector2Array([
+		hip + _visual_jitter,
+		shoulder + Vector2(body_curve, -2.0) + _visual_jitter
+	])
 
-	var front_foot := hip + Vector2(stride * sin(cycle), 32.0 - leg_lift * absf(sin(cycle)))
-	var back_foot := hip + Vector2(-stride * sin(cycle), 32.0 - leg_lift * absf(sin(cycle + PI)))
-	left_leg_line.points = PackedVector2Array([hip + Vector2(-1.0, 0.0), front_foot])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(3.0, 1.0), back_foot])
+	var leg_phase_a := sin(cycle * 1.25)
+	var leg_phase_b := sin(cycle * 1.25 + PI)
+	var front_foot := hip + Vector2(stride * leg_phase_a, 34.0 - leg_lift * absf(leg_phase_a))
+	var back_foot := hip + Vector2(-stride * 0.9 * leg_phase_a, 37.0 - (leg_lift * 0.68) * absf(leg_phase_b))
+	var front_knee := hip + Vector2(stride * 0.42 * leg_phase_a, 20.0 - leg_lift * 0.48)
+	var back_knee := hip + Vector2(-stride * 0.3 * leg_phase_a, 24.0 - leg_lift * 0.22)
+	left_leg_line.points = PackedVector2Array([hip + Vector2(-2.5, 0.0) + _visual_jitter, front_knee + _visual_jitter * 0.7, front_foot + _visual_jitter * 0.35])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.6, 1.2) + _visual_jitter, back_knee + _visual_jitter * 0.8, back_foot + _visual_jitter * 0.35])
 
-	var left_hand := shoulder + Vector2(-11.0 - stride * 0.65 * sin(cycle + PI * 0.25), 18.0 + 4.0 * sin(cycle * 1.5))
-	var right_hand := shoulder + Vector2(18.0 + stride * 0.5 * sin(cycle + PI + 0.9), 14.0 - 6.0 * sin(cycle * 1.25 + 0.4))
-	arms_line.points = PackedVector2Array([left_hand, shoulder + Vector2(-2.0, 2.0), right_hand])
-	visual.rotation = deg_to_rad(-13.5 + 1.3 * sin(cycle * 0.5))
+	var left_hand := shoulder + Vector2(-17.0 - stride * 0.78 * sin(cycle * 1.75 + _left_arm_swing_offset), 12.0 + 5.0 * sin(cycle * 1.05))
+	var right_hand := shoulder + Vector2(26.0 + stride * 0.46 * sin(cycle * 1.36 + _right_arm_swing_offset), 18.0 - 7.5 * sin(cycle * 1.2 + 0.2))
+	arms_line.points = PackedVector2Array([
+		left_hand + _visual_jitter,
+		shoulder + Vector2(-2.0, 2.5) + _visual_jitter,
+		right_hand + _visual_jitter * 0.7
+	])
+	_update_trails(0.24)
+	_update_eye(head_center, panic)
+	visual.rotation = deg_to_rad(-21.5 - 3.3 * panic + 1.8 * sin(cycle * 1.9))
 
 
 func _draw_jump_pose() -> void:
 	var upward := velocity.y < 0.0
-	var shoulder := Vector2(-9.0, -17.0 if upward else -14.0)
-	var hip := Vector2(-4.0, 8.0 if upward else 12.0)
-	_draw_head(shoulder + Vector2(-7.0, -9.0), 8.0)
-	body_line.points = PackedVector2Array([hip, shoulder])
+	var shoulder := Vector2(-13.0, -17.0 if upward else -13.0)
+	var hip := Vector2(-8.0, 9.0 if upward else 13.5)
+	_draw_head(shoulder + Vector2(-7.0, -10.0) + _visual_jitter * 0.3, 7.2)
+	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-16.0, -4.0 if upward else 4.0),
-		shoulder + Vector2(-2.0, 1.0),
-		shoulder + Vector2(13.0, 8.0 if upward else 2.0)
+		shoulder + Vector2(-20.0, -7.0 if upward else 6.0) + _visual_jitter,
+		shoulder + Vector2(-2.0, 1.0) + _visual_jitter,
+		shoulder + Vector2(15.0, 9.0 if upward else 3.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-14.0, 20.0)])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(18.0, 16.0 if upward else 24.0)])
-	visual.rotation = deg_to_rad(-18.0 if upward else -10.0)
+	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-16.0, 23.0) + _visual_jitter * 0.45])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0) + _visual_jitter, hip + Vector2(22.0, 17.0 if upward else 26.0) + _visual_jitter * 0.45])
+	_update_trails(0.12)
+	_update_eye(shoulder + Vector2(-7.0, -10.0), 0.5)
+	visual.rotation = deg_to_rad(-24.0 if upward else -14.0)
 
 
 func _draw_slide_pose() -> void:
-	var center := Vector2(-2.0, 13.0)
-	_draw_head(center + Vector2(-15.0, -3.0), 6.5)
-	body_line.points = PackedVector2Array([center + Vector2(-8.0, 2.0), center + Vector2(18.0, -2.0)])
+	var center := Vector2(-3.0, 13.0)
+	_draw_head(center + Vector2(-15.0, -3.0) + _visual_jitter * 0.2, 6.5)
+	body_line.points = PackedVector2Array([center + Vector2(-9.0, 2.0) + _visual_jitter, center + Vector2(20.0, -3.0) + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		center + Vector2(-10.0, 10.0),
-		center + Vector2(4.0, 4.0),
-		center + Vector2(16.0, 9.0)
+		center + Vector2(-11.0, 10.0) + _visual_jitter,
+		center + Vector2(4.0, 4.0) + _visual_jitter,
+		center + Vector2(17.0, 9.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([center + Vector2(1.0, 2.0), center + Vector2(24.0, 14.0)])
-	right_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 3.0), center + Vector2(15.0, 18.0)])
-	visual.rotation = deg_to_rad(-6.0)
+	left_leg_line.points = PackedVector2Array([center + Vector2(1.0, 2.0) + _visual_jitter, center + Vector2(25.0, 13.0) + _visual_jitter])
+	right_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 3.0) + _visual_jitter, center + Vector2(16.0, 19.0) + _visual_jitter])
+	_update_trails(0.1)
+	_update_eye(center + Vector2(-15.0, -3.0), 0.4)
+	visual.rotation = deg_to_rad(-8.0)
 
 
 func _draw_climb_pose() -> void:
 	var reach := sin(_run_cycle_time * 3.0)
-	var shoulder := Vector2(-7.0, -14.0)
-	var hip := Vector2(-6.0, 12.0)
-	_draw_head(shoulder + Vector2(-6.0, -10.0), 7.0)
-	body_line.points = PackedVector2Array([hip, shoulder])
+	var shoulder := Vector2(-9.0, -14.0)
+	var hip := Vector2(-8.0, 12.0)
+	_draw_head(shoulder + Vector2(-6.0, -10.0) + _visual_jitter * 0.3, 7.0)
+	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-6.0, -26.0 - 3.0 * reach),
-		shoulder + Vector2(-1.0, -2.0),
-		shoulder + Vector2(14.0, 14.0)
+		shoulder + Vector2(-7.0, -27.0 - 3.0 * reach) + _visual_jitter,
+		shoulder + Vector2(-1.0, -2.0) + _visual_jitter,
+		shoulder + Vector2(15.0, 15.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-11.0, 19.0)])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0), hip + Vector2(12.0, 11.0)])
-	visual.rotation = deg_to_rad(-7.5)
+	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-12.0, 20.0) + _visual_jitter])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0) + _visual_jitter, hip + Vector2(13.0, 10.0) + _visual_jitter])
+	_update_trails(0.14)
+	_update_eye(shoulder + Vector2(-6.0, -10.0), 0.45)
+	visual.rotation = deg_to_rad(-11.0)
 
 
 func _draw_vault_pose() -> void:
-	var shoulder := Vector2(-5.0, -8.0)
-	var hip := Vector2(-1.0, 11.0)
-	_draw_head(shoulder + Vector2(-8.0, -9.0), 7.2)
-	body_line.points = PackedVector2Array([hip, shoulder])
+	var shoulder := Vector2(-8.0, -9.0)
+	var hip := Vector2(-3.0, 11.0)
+	_draw_head(shoulder + Vector2(-8.0, -9.0) + _visual_jitter * 0.25, 7.2)
+	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-16.0, 6.0),
-		shoulder + Vector2(0.0, 1.0),
-		shoulder + Vector2(19.0, -7.0)
+		shoulder + Vector2(-18.0, 7.0) + _visual_jitter,
+		shoulder + Vector2(0.0, 1.0) + _visual_jitter,
+		shoulder + Vector2(22.0, -8.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-10.0, 15.0)])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0), hip + Vector2(24.0, 9.0)])
-	visual.rotation = deg_to_rad(-23.0)
+	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-11.0, 17.0) + _visual_jitter])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0) + _visual_jitter, hip + Vector2(27.0, 8.0) + _visual_jitter])
+	_update_trails(0.14)
+	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.6)
+	visual.rotation = deg_to_rad(-28.0)
 
 
 func _draw_roll_pose() -> void:
 	var center := Vector2(0.0, 9.0)
-	_draw_head(center + Vector2(3.0, -8.0), 5.7)
-	body_line.points = PackedVector2Array([center + Vector2(-8.0, 0.0), center + Vector2(10.0, 2.0)])
+	_draw_head(center + Vector2(3.0, -8.0) + _visual_jitter * 0.2, 5.7)
+	body_line.points = PackedVector2Array([center + Vector2(-8.0, 0.0) + _visual_jitter, center + Vector2(10.0, 2.0) + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		center + Vector2(-6.0, 9.0),
-		center + Vector2(1.0, 2.0),
-		center + Vector2(11.0, 8.0)
+		center + Vector2(-6.0, 9.0) + _visual_jitter,
+		center + Vector2(1.0, 2.0) + _visual_jitter,
+		center + Vector2(11.0, 8.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 1.0), center + Vector2(8.0, 11.0)])
-	right_leg_line.points = PackedVector2Array([center + Vector2(-5.0, 2.0), center + Vector2(5.0, 14.0)])
+	left_leg_line.points = PackedVector2Array([center + Vector2(-3.0, 1.0) + _visual_jitter, center + Vector2(8.0, 11.0) + _visual_jitter])
+	right_leg_line.points = PackedVector2Array([center + Vector2(-5.0, 2.0) + _visual_jitter, center + Vector2(5.0, 14.0) + _visual_jitter])
+	_update_trails(0.08)
+	_update_eye(center + Vector2(3.0, -8.0), 0.35)
 	visual.rotation = deg_to_rad(8.0)
 
 
 func _draw_grapple_pose() -> void:
-	var shoulder := Vector2(-9.0, -12.0)
-	var hip := Vector2(-4.0, 10.0)
-	_draw_head(shoulder + Vector2(-8.0, -9.0), 7.5)
-	body_line.points = PackedVector2Array([hip, shoulder])
+	var shoulder := Vector2(-11.0, -12.0)
+	var hip := Vector2(-5.0, 10.0)
+	_draw_head(shoulder + Vector2(-8.0, -9.0) + _visual_jitter * 0.3, 7.5)
+	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-9.0, -20.0),
-		shoulder + Vector2(-1.0, -1.0),
-		shoulder + Vector2(22.0, -13.0)
+		shoulder + Vector2(-10.0, -21.0) + _visual_jitter,
+		shoulder + Vector2(-1.0, -1.0) + _visual_jitter,
+		shoulder + Vector2(24.0, -14.0) + _visual_jitter
 	])
-	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-13.0, 20.0)])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(17.0, 16.0)])
-	visual.rotation = deg_to_rad(-19.0)
+	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-14.0, 21.0) + _visual_jitter])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0) + _visual_jitter, hip + Vector2(19.0, 17.0) + _visual_jitter])
+	_update_trails(0.12)
+	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.55)
+	visual.rotation = deg_to_rad(-23.0)
 
 
 func _draw_head(center: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
-	var segments := 12
+	var segments := 8
 	for i in range(segments + 1):
 		var angle := TAU * (float(i) / float(segments))
 		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
 	head_line.points = points
+
+
+func _update_eye(head_center: Vector2, intensity: float) -> void:
+	var eye_offset := Vector2(3.0 + intensity, -0.8)
+	var p := head_center + eye_offset + _visual_jitter * 0.35
+	eye_dot.points = PackedVector2Array([p, p + Vector2(0.8, 0.0)])
+
+
+func _update_trails(trail_mix: float) -> void:
+	arms_trail_line.points = _mix_points(arms_trail_line.points, arms_line.points, trail_mix)
+	left_leg_trail_line.points = _mix_points(left_leg_trail_line.points, left_leg_line.points, trail_mix)
+	right_leg_trail_line.points = _mix_points(right_leg_trail_line.points, right_leg_line.points, trail_mix)
+
+
+func _mix_points(previous: PackedVector2Array, current: PackedVector2Array, mix_ratio: float) -> PackedVector2Array:
+	if previous.size() != current.size():
+		return current
+	var output := PackedVector2Array()
+	for i in range(current.size()):
+		output.append(previous[i].lerp(current[i], clampf(mix_ratio, 0.01, 1.0)))
+	return output
 
 
 func _update_animation_action_timers(delta: float) -> void:
