@@ -406,7 +406,7 @@ func _looks_like_unsliced_sheet(texture: Texture2D) -> bool:
 			var component_pixels := 0
 			stack.append(Vector2i(x, y))
 			while not stack.is_empty():
-				var p := stack.pop_back()
+				var p: Vector2i = stack.pop_back()
 				component_pixels += 1
 				for direction in directions:
 					var nx: int = p.x + direction.x
