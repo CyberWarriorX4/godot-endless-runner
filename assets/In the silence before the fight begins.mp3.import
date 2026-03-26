@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://br7xy8vymhogn"
+path="res://.godot/imported/In the silence before the fight begins.mp3-e41c3d16c43544354a63202a75493bc1.mp3str"
+
+[deps]
+
+source_file="res://assets/In the silence before the fight begins.mp3"
+dest_files=["res://.godot/imported/In the silence before the fight begins.mp3-e41c3d16c43544354a63202a75493bc1.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
