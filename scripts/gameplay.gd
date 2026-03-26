@@ -34,6 +34,7 @@ var _latest_run_coin_rank: int = -1
 var _slowmo_time_left := 0.0
 var _magnet_time_left := 0.0
 var _ghost_time_left := 0.0
+var _ghost_charges := 0
 var _shield_charges := 0
 var _fall_recovery_floor_y := 860.0
 var _out_frame_top_y := -180.0
@@ -77,6 +78,7 @@ func _physics_process(delta: float) -> void:
 
 	_run_time_seconds += delta
 	_update_powerup_timers(delta)
+	_handle_powerup_activation_input()
 	_check_player_fail_bounds(delta)
 	if _magnet_time_left > 0.0:
 		procedural_city.apply_collection_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
@@ -96,6 +98,8 @@ func _update_hud() -> void:
 		status_tokens.append("Magnet %.1fs" % _magnet_time_left)
 	if _ghost_time_left > 0.0:
 		status_tokens.append("Ghost %.1fs" % _ghost_time_left)
+	elif _ghost_charges > 0:
+		status_tokens.append("Ghost Ready x%d (Press E)" % _ghost_charges)
 	run_coin_value_label.text = "Run Coin: %d" % _run_coin_collected
 	wallet_value_label.text = "Wallet: %d" % CurrencyManager.get_balance()
 	power_value_label.text = "Power: -" if status_tokens.is_empty() else "Power: %s" % ", ".join(status_tokens)
@@ -121,8 +125,7 @@ func _on_player_powerup_collected(item_id: String) -> void:
 		"magnet":
 			_magnet_time_left = maxf(_magnet_time_left, ShopSystem.get_powerup_duration("magnet"))
 		"ghost":
-			_ghost_time_left = maxf(_ghost_time_left, ShopSystem.get_powerup_duration("ghost"))
-			player.set_ghost_mode(true)
+			_ghost_charges += 1
 
 
 func _on_player_run_coin_collected(amount: int) -> void:
@@ -193,6 +196,16 @@ func _update_powerup_timers(delta: float) -> void:
 		_ghost_time_left = maxf(0.0, _ghost_time_left - delta)
 		if _ghost_time_left <= 0.0:
 			player.set_ghost_mode(false)
+
+
+func _handle_powerup_activation_input() -> void:
+	if _ghost_time_left > 0.0 or _ghost_charges <= 0:
+		return
+	if not Input.is_action_just_pressed("activate_ghost"):
+		return
+	_ghost_charges -= 1
+	_ghost_time_left = ShopSystem.get_powerup_duration("ghost")
+	player.set_ghost_mode(true)
 
 
 func _get_effective_world_speed() -> float:
