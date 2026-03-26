@@ -321,17 +321,17 @@ func _draw_run_pose(velocity_factor: float) -> void:
 
 func _draw_jump_pose() -> void:
 	var upward := velocity.y < 0.0
-	var shoulder := Vector2(-9.0, upward ? -17.0 : -14.0)
-	var hip := Vector2(-4.0, upward ? 8.0 : 12.0)
+	var shoulder := Vector2(-9.0, -17.0 if upward else -14.0)
+	var hip := Vector2(-4.0, 8.0 if upward else 12.0)
 	_draw_head(shoulder + Vector2(-7.0, -9.0), 8.0)
 	body_line.points = PackedVector2Array([hip, shoulder])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-16.0, upward ? -4.0 : 4.0),
+		shoulder + Vector2(-16.0, -4.0 if upward else 4.0),
 		shoulder + Vector2(-2.0, 1.0),
-		shoulder + Vector2(13.0, upward ? 8.0 : 2.0)
+		shoulder + Vector2(13.0, 8.0 if upward else 2.0)
 	])
 	left_leg_line.points = PackedVector2Array([hip, hip + Vector2(-14.0, 20.0)])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(18.0, upward ? 16.0 : 24.0)])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0), hip + Vector2(18.0, 16.0 if upward else 24.0)])
 	visual.rotation = deg_to_rad(-18.0 if upward else -10.0)
 
 
