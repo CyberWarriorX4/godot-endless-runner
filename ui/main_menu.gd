@@ -4,6 +4,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
 const SHOP_SCENE := preload("res://ui/shop.tscn")
 const PLAYER_NAME_PROMPT_SCENE := "res://ui/player_name_prompt.tscn"
+const BACKGROUND_MUSIC_RESTART_DELAY_SECONDS := 60.0
 
 @onready var title_label: Label = get_node_or_null("CanvasLayer/VBoxContainer/TitleLabel")
 @onready var play_button: Button = get_node_or_null("CanvasLayer/VBoxContainer/PlayButton")
@@ -16,6 +17,7 @@ const PLAYER_NAME_PROMPT_SCENE := "res://ui/player_name_prompt.tscn"
 @onready var shop_content: MarginContainer = get_node_or_null("CanvasLayer/ShopPanel/ShopContent")
 
 @onready var background_music: AudioStreamPlayer = get_node_or_null("BackgroundMusic")
+@onready var background_music_restart_timer: Timer = get_node_or_null("BackgroundMusicRestartTimer")
 @onready var button_sfx: AudioStreamPlayer = get_node_or_null("ButtonSFX")
 
 var _button_tweens: Dictionary = {}
@@ -42,6 +44,7 @@ func _ready() -> void:
 	if shop_panel:
 		shop_panel.visible = false
 
+	_setup_background_music_loop_if_present()
 	_load_audio_settings()
 	_play_background_music()
 	_redirect_to_name_prompt_if_needed()
@@ -115,7 +118,29 @@ func _load_audio_settings() -> void:
 
 func _play_background_music() -> void:
 	if background_music and not background_music.playing and background_music.stream != null:
+		if background_music_restart_timer:
+			background_music_restart_timer.stop()
 		background_music.play()
+
+
+func _setup_background_music_loop_if_present() -> void:
+	if background_music and not background_music.finished.is_connected(_on_background_music_finished):
+		background_music.finished.connect(_on_background_music_finished)
+
+	if background_music_restart_timer:
+		background_music_restart_timer.wait_time = BACKGROUND_MUSIC_RESTART_DELAY_SECONDS
+		background_music_restart_timer.one_shot = true
+		if not background_music_restart_timer.timeout.is_connected(_on_background_music_restart_timeout):
+			background_music_restart_timer.timeout.connect(_on_background_music_restart_timeout)
+
+
+func _on_background_music_finished() -> void:
+	if background_music_restart_timer:
+		background_music_restart_timer.start(BACKGROUND_MUSIC_RESTART_DELAY_SECONDS)
+
+
+func _on_background_music_restart_timeout() -> void:
+	_play_background_music()
 
 
 func _setup_button_feedback(button: Button) -> void:
