@@ -10,6 +10,8 @@ const STICKMAN_WIDTH := 11.0
 const STICKMAN_OUTLINE_WIDTH := 2.6
 const ACCENT_COLOR := Color(0.30, 0.95, 1.0, 1.0)
 const STABLE_JITTER_BLEND_SPEED := 12.0
+const JUMP_CUE_DURATION := 0.16
+const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 
 
 @export var gravity: float = 2100.0
@@ -58,6 +60,7 @@ var _run_cycle_time := 0.0
 var _left_arm_swing_offset := 0.0
 var _right_arm_swing_offset := PI
 var _visual_jitter := Vector2.ZERO
+var _jump_cue_time_left := 0.0
 
 var control_mode: String = "touch"
 
@@ -181,6 +184,7 @@ func _jump() -> void:
 
 	if is_on_floor():
 		velocity.y = jump_velocity
+		_jump_cue_time_left = JUMP_CUE_DURATION
 		_play_jump_fx()
 
 
@@ -478,9 +482,9 @@ func _draw_jump_pose() -> void:
 	var upward := velocity.y < 0.0
 	var shoulder := Vector2(-13.0, -17.0 if upward else -13.0)
 	var hip := Vector2(-8.0, 9.0 if upward else 13.5)
-	var shadow_alpha := 0.22 if upward else 0.32
-	back_arm_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, shadow_alpha)
-	back_leg_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, shadow_alpha)
+	# Hide the gray back-limb shadows while airborne to avoid a double-image look.
+	back_arm_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, 0.0)
+	back_leg_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, 0.0)
 	_draw_head(shoulder + Vector2(-7.0, -10.0) + _visual_jitter * 0.3, 7.2)
 	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
@@ -488,16 +492,10 @@ func _draw_jump_pose() -> void:
 		shoulder + Vector2(-2.0, 1.0) + _visual_jitter,
 		shoulder + Vector2(15.0, 9.0 if upward else 3.0) + _visual_jitter
 	])
-	back_arm_line.points = PackedVector2Array([
-		shoulder + Vector2(-1.0, 1.0) + _visual_jitter * 0.25,
-		shoulder + Vector2(8.0, 14.0) + _visual_jitter * 0.18
-	])
+	back_arm_line.points = PackedVector2Array()
 	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-16.0, 23.0) + _visual_jitter * 0.45])
 	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 0.0) + _visual_jitter, hip + Vector2(22.0, 17.0 if upward else 26.0) + _visual_jitter * 0.45])
-	back_leg_line.points = PackedVector2Array([
-		hip + Vector2(1.0, 1.0) + _visual_jitter * 0.3,
-		hip + Vector2(10.0, 19.0 if upward else 22.0) + _visual_jitter * 0.2
-	])
+	back_leg_line.points = PackedVector2Array()
 	_apply_limb_length_adjustment()
 	_set_weapon_pose(shoulder + Vector2(15.0, 8.0 if upward else 4.0), Vector2(12.0, -21.0 if upward else -8.0))
 	_update_trails(0.12)
@@ -728,7 +726,10 @@ func _update_eye(head_center: Vector2, intensity: float) -> void:
 
 	var eye_offset := Vector2(2.4 + intensity * 0.8, -1.0)
 	var p := head_center + eye_offset + _visual_jitter * 0.22
-	eye_dot.points = PackedVector2Array([p, p + Vector2(6.4 + intensity * 0.8, -0.6)])
+	var jump_cue_mix := clampf(_jump_cue_time_left / JUMP_CUE_DURATION, 0.0, 1.0)
+	eye_dot.default_color = ACCENT_COLOR.lerp(JUMP_CUE_EYE_COLOR, jump_cue_mix)
+	eye_dot.width = lerpf(3.8, 5.2, jump_cue_mix)
+	eye_dot.points = PackedVector2Array([p, p + Vector2(6.4 + intensity * 0.8 + jump_cue_mix * 1.4, -0.6)])
 
 
 func _set_weapon_pose(_hand_anchor: Vector2, _forward_offset: Vector2) -> void:
@@ -752,6 +753,8 @@ func _mix_points(previous: PackedVector2Array, current: PackedVector2Array, mix_
 
 
 func _update_animation_action_timers(delta: float) -> void:
+	if _jump_cue_time_left > 0.0:
+		_jump_cue_time_left = maxf(0.0, _jump_cue_time_left - delta)
 	if _vault_anim_time_left > 0.0:
 		_vault_anim_time_left = maxf(0.0, _vault_anim_time_left - delta)
 	if _roll_anim_time_left > 0.0:
