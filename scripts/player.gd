@@ -273,7 +273,8 @@ func _update_front_ray_for_jump_state() -> void:
 	target.y = 0.0
 	if not is_on_floor():
 		target.x += auto_jump_front_detection_boost
-		target.y = clampf(18.0 + velocity.y * 0.045, -18.0, 40.0)
+		target.y = clampf(maxf(14.0, velocity.y * 0.045), -18.0, 38.0)
+
 	front_ray.target_position = target
 
 
