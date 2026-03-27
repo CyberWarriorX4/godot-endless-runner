@@ -3,9 +3,8 @@ class_name Player
 
 const SWIPE_THRESHOLD := 90.0
 const SETTINGS_PATH := "user://settings.cfg"
-const STICKMAN_COLOR := Color.BLACK
-const STICKMAN_WIDTH := 4.0
-const TRAIL_ALPHA := 0.24
+const STICKMAN_COLOR := Color(0.0, 0.0, 0.0, 1.0)
+const STICKMAN_WIDTH := 6.0
 
 @export var gravity: float = 2100.0
 @export var jump_velocity: float = -760.0
@@ -43,8 +42,6 @@ var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
 var _run_cycle_time := 0.0
 var _visual_jitter := Vector2.ZERO
-var _left_arm_swing_offset := 0.0
-var _right_arm_swing_offset := PI * 0.62
 
 var control_mode: String = "touch"
 
@@ -62,7 +59,6 @@ const OBSTACLE_COLLISION_MASK := 1 << 1
 @export var vault_animation_duration := 0.34
 @export var roll_animation_duration := 0.36
 @export var grapple_animation_duration := 0.42
-@export var landing_roll_velocity_threshold := 220.0
 
 var _vault_anim_total_duration := 0.34
 var _roll_anim_total_duration := 0.36
@@ -85,8 +81,6 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_animation_action_timers(delta)
-	var started_on_floor := is_on_floor()
-	var pre_move_vertical_velocity := velocity.y
 	if _is_climbing:
 		_process_climb(delta)
 		_update_visuals(delta)
@@ -97,7 +91,6 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
-	_handle_landing_roll(started_on_floor, pre_move_vertical_velocity)
 	_update_visuals(delta)
 
 
@@ -288,16 +281,11 @@ func _setup_visual_mode() -> void:
 		line.end_cap_mode = Line2D.LINE_CAP_NONE
 		line.joint_mode = Line2D.LINE_JOINT_SHARP
 
-	eye_dot.default_color = Color(1.0, 0.22, 0.18, 0.92)
+	eye_dot.default_color = Color(1.0, 0.22, 0.22, 0.95)
 	eye_dot.width = 2.6
 
 	for trail in [arms_trail_line, left_leg_trail_line, right_leg_trail_line]:
-		trail.width = STICKMAN_WIDTH - 1.0
-		trail.default_color = Color(0.95, 0.22, 0.22, TRAIL_ALPHA)
-		trail.begin_cap_mode = Line2D.LINE_CAP_NONE
-		trail.end_cap_mode = Line2D.LINE_CAP_NONE
-		trail.joint_mode = Line2D.LINE_JOINT_SHARP
-		trail.visible = true
+		trail.visible = false
 
 	_update_visuals(0.0)
 
@@ -311,8 +299,8 @@ func _update_visuals(delta: float) -> void:
 	if not is_on_floor():
 		jitter_strength += 0.4
 	_visual_jitter = Vector2(
-		randf_range(-jitter_strength, jitter_strength),
-		randf_range(-jitter_strength, jitter_strength)
+		randf_range(-jitter_strength * 0.3, jitter_strength * 0.3),
+		randf_range(-jitter_strength * 0.2, jitter_strength * 0.2)
 	)
 
 	if _grapple_anim_time_left > 0.0:
@@ -338,42 +326,39 @@ func _update_visuals(delta: float) -> void:
 
 func _draw_run_pose(velocity_factor: float) -> void:
 	var cycle := _run_cycle_time
-	var stride := 17.0 + velocity_factor * 7.8
-	var leg_lift := 14.0 + velocity_factor * 4.4
-	var hip := Vector2(-10.0, 10.0)
-	var shoulder := Vector2(-20.0, -17.0)
-	var head_center := shoulder + Vector2(-6.0, -11.5)
-	var panic := 0.7 + velocity_factor * 0.85
-	var bob := sin(cycle * 2.2) * (1.0 + velocity_factor * 1.1)
+	var stride := 16.0 + velocity_factor * 4.8
+	var leg_lift := 11.0 + velocity_factor * 2.5
+	var hip := Vector2(-10.0, 8.5)
+	var shoulder := Vector2(-10.0, -16.0)
+	var head_center := shoulder + Vector2(0.0, -11.5)
+	var bob := sin(cycle * 2.0) * (0.8 + velocity_factor * 0.6)
 
 	hip.y += bob
-	shoulder.y += bob * 1.2
-	var body_curve := sin(cycle * 0.95 + 0.4) * 0.9
-	_draw_head(head_center + _visual_jitter * 0.45, 7.2)
+	shoulder.y += bob
+	_draw_head(head_center + _visual_jitter * 0.35, 7.6)
 	body_line.points = PackedVector2Array([
 		hip + _visual_jitter,
-		shoulder + Vector2(body_curve, -2.0) + _visual_jitter
+		shoulder + _visual_jitter
 	])
 
-	var leg_phase_a := sin(cycle * 1.25)
-	var leg_phase_b := sin(cycle * 1.25 + PI)
-	var front_foot := hip + Vector2(stride * leg_phase_a, 34.0 - leg_lift * absf(leg_phase_a))
-	var back_foot := hip + Vector2(-stride * 0.9 * leg_phase_a, 37.0 - (leg_lift * 0.68) * absf(leg_phase_b))
-	var front_knee := hip + Vector2(stride * 0.42 * leg_phase_a, 20.0 - leg_lift * 0.48)
-	var back_knee := hip + Vector2(-stride * 0.3 * leg_phase_a, 24.0 - leg_lift * 0.22)
-	left_leg_line.points = PackedVector2Array([hip + Vector2(-2.5, 0.0) + _visual_jitter, front_knee + _visual_jitter * 0.7, front_foot + _visual_jitter * 0.35])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.6, 1.2) + _visual_jitter, back_knee + _visual_jitter * 0.8, back_foot + _visual_jitter * 0.35])
+	var leg_phase := sin(cycle * 1.35)
+	var left_knee := hip + Vector2(stride * 0.3 * leg_phase, 15.0 - leg_lift * 0.35)
+	var right_knee := hip + Vector2(-stride * 0.3 * leg_phase, 15.0 - leg_lift * 0.28)
+	var left_foot := hip + Vector2(stride * leg_phase, 34.0 - leg_lift * absf(leg_phase))
+	var right_foot := hip + Vector2(-stride * leg_phase, 34.0 - leg_lift * absf(-leg_phase))
+	left_leg_line.points = PackedVector2Array([hip + Vector2(-1.5, 0.0) + _visual_jitter, left_knee + _visual_jitter * 0.6, left_foot + _visual_jitter * 0.3])
+	right_leg_line.points = PackedVector2Array([hip + Vector2(1.5, 0.0) + _visual_jitter, right_knee + _visual_jitter * 0.6, right_foot + _visual_jitter * 0.3])
 
-	var left_hand := shoulder + Vector2(-17.0 - stride * 0.78 * sin(cycle * 1.75 + _left_arm_swing_offset), 12.0 + 5.0 * sin(cycle * 1.05))
-	var right_hand := shoulder + Vector2(26.0 + stride * 0.46 * sin(cycle * 1.36 + _right_arm_swing_offset), 18.0 - 7.5 * sin(cycle * 1.2 + 0.2))
+	var left_hand := shoulder + Vector2(-18.0 - stride * 0.5 * sin(cycle * 1.35), 13.0)
+	var right_hand := shoulder + Vector2(18.0 + stride * 0.5 * sin(cycle * 1.35), 13.0)
 	arms_line.points = PackedVector2Array([
 		left_hand + _visual_jitter,
-		shoulder + Vector2(-2.0, 2.5) + _visual_jitter,
-		right_hand + _visual_jitter * 0.7
+		shoulder + Vector2(0.0, 2.0) + _visual_jitter,
+		right_hand + _visual_jitter
 	])
-	_update_trails(0.24)
-	_update_eye(head_center, panic)
-	visual.rotation = deg_to_rad(-21.5 - 3.3 * panic + 1.8 * sin(cycle * 1.9))
+	_update_trails(0.0)
+	_update_eye(head_center, 0.8)
+	visual.rotation = deg_to_rad(-8.0 + 1.4 * sin(cycle * 1.8))
 
 
 func _draw_jump_pose() -> void:
@@ -523,7 +508,7 @@ func _draw_grapple_pose() -> void:
 
 func _draw_head(center: Vector2, radius: float) -> void:
 	var points := PackedVector2Array()
-	var segments := 8
+	var segments := 14
 	for i in range(segments + 1):
 		var angle := TAU * (float(i) / float(segments))
 		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
@@ -531,9 +516,9 @@ func _draw_head(center: Vector2, radius: float) -> void:
 
 
 func _update_eye(head_center: Vector2, intensity: float) -> void:
-	var eye_offset := Vector2(3.0 + intensity, -0.8)
+	var eye_offset := Vector2(2.8 + intensity * 0.7, -0.8)
 	var p := head_center + eye_offset + _visual_jitter * 0.35
-	eye_dot.points = PackedVector2Array([p, p + Vector2(0.8, 0.0)])
+	eye_dot.points = PackedVector2Array([p, p + Vector2(2.8 + intensity, 0.0)])
 
 
 func _update_trails(trail_mix: float) -> void:
@@ -558,14 +543,6 @@ func _update_animation_action_timers(delta: float) -> void:
 		_roll_anim_time_left = maxf(0.0, _roll_anim_time_left - delta)
 	if _grapple_anim_time_left > 0.0:
 		_grapple_anim_time_left = maxf(0.0, _grapple_anim_time_left - delta)
-
-
-func _handle_landing_roll(started_on_floor: bool, pre_move_vertical_velocity: float) -> void:
-	if _is_climbing or _is_sliding:
-		return
-	var landed := not started_on_floor and is_on_floor()
-	if landed and pre_move_vertical_velocity > landing_roll_velocity_threshold:
-		trigger_roll_animation()
 
 
 func _get_animation_progress(time_left: float, total_duration: float) -> float:
