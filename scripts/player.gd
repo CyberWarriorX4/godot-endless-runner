@@ -20,6 +20,11 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export var climb_height_min := 40.0
 @export var climb_height_max := 140.0
 @export var climb_speed := 520.0
+@export var auto_vault_height_max := 62.0
+@export var auto_vault_floor_tolerance := 22.0
+@export var auto_grapple_min_gap := 92.0
+@export var auto_parkour_cooldown := 0.28
+@export var parkour_collision_ignore_duration := 0.22
 @export var stable_pose_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var stable_pose_jitter_multiplier: float = 0.18
 @export_range(1.0, 1.4, 0.01) var stickman_height_scale: float = 1.2
@@ -64,6 +69,9 @@ var _left_arm_swing_offset := 0.0
 var _right_arm_swing_offset := PI
 var _visual_jitter := Vector2.ZERO
 var _jump_cue_time_left := 0.0
+var _parkour_action_cooldown_left := 0.0
+var _parkour_collision_ignore_time_left := 0.0
+var _parkour_collision_override_active := false
 
 var control_mode: String = "touch"
 
@@ -109,7 +117,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_handle_input()
-	_check_auto_climb()
+	_check_auto_parkour()
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
@@ -210,11 +218,8 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y += gravity * delta
 
 
-func _check_auto_climb() -> void:
-	if _is_climbing or _is_sliding:
-		return
-
-	if not is_on_floor():
+func _check_auto_parkour() -> void:
+	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
 		return
 
 	front_ray.force_raycast_update()
@@ -225,24 +230,108 @@ func _check_auto_climb() -> void:
 	if collider == null or not collider is CollisionObject2D:
 		return
 
-	var obstacle_top := _get_collider_top(collider as CollisionObject2D)
-	if is_nan(obstacle_top):
+	var obstacle := _get_obstacle_profile(collider as CollisionObject2D)
+	if obstacle.is_empty():
 		return
 
-	var height_diff := _get_player_feet_y() - obstacle_top
-	if height_diff > climb_height_min and height_diff < climb_height_max:
-		_start_climb(obstacle_top - _get_player_half_height())
+	if is_on_floor():
+		if _should_auto_vault(obstacle):
+			_start_auto_vault()
+			return
+		if _should_auto_climb(obstacle):
+			_start_climb(float(obstacle["top"]) - _get_player_half_height())
+		return
+
+	if _should_airborne_climb(obstacle):
+		_start_climb(float(obstacle["top"]) - _get_player_half_height())
+		return
+
+	if _should_auto_grapple(obstacle):
+		_start_auto_grapple()
 
 
-func _get_collider_top(collider: CollisionObject2D) -> float:
+func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 	for child in collider.get_children():
 		if child is CollisionShape2D:
 			var collision_shape := child as CollisionShape2D
 			if collision_shape.shape is RectangleShape2D:
 				var rectangle := collision_shape.shape as RectangleShape2D
-				return collision_shape.global_position.y - rectangle.size.y * 0.5
+				var top := collision_shape.global_position.y - rectangle.size.y * 0.5
+				var bottom := collision_shape.global_position.y + rectangle.size.y * 0.5
+				return {
+					"top": top,
+					"bottom": bottom,
+					"height": rectangle.size.y,
+					"width": rectangle.size.x
+				}
 
-	return NAN
+	return {}
+
+
+func _should_auto_climb(obstacle: Dictionary) -> bool:
+	var height_diff := _get_player_feet_y() - float(obstacle["top"])
+	return height_diff > climb_height_min and height_diff < climb_height_max
+
+
+func _should_auto_vault(obstacle: Dictionary) -> bool:
+	var obstacle_height := float(obstacle["height"])
+	if obstacle_height > auto_vault_height_max:
+		return false
+	var feet_to_top := absf(_get_player_feet_y() - float(obstacle["top"]))
+	return feet_to_top <= auto_vault_floor_tolerance
+
+
+func _should_airborne_climb(obstacle: Dictionary) -> bool:
+	if is_on_floor():
+		return false
+	if velocity.y < -80.0:
+		return false
+	var height_diff := _get_player_feet_y() - float(obstacle["top"])
+	return height_diff > climb_height_min * 0.72 and height_diff < climb_height_max * 1.2
+
+
+func _should_auto_grapple(obstacle: Dictionary) -> bool:
+	if is_on_floor() or velocity.y < -80.0:
+		return false
+	var player_head_y := global_position.y - _get_player_half_height()
+	var top_gap := player_head_y - float(obstacle["top"])
+	return top_gap > auto_grapple_min_gap
+
+
+func _start_auto_vault() -> void:
+	trigger_vault_animation()
+	velocity.y = minf(velocity.y, jump_velocity * 0.58)
+	_set_parkour_cooldown()
+	_set_parkour_collision_ignore(parkour_collision_ignore_duration)
+
+
+func _start_auto_grapple() -> void:
+	trigger_grapple_animation()
+	velocity.y = minf(velocity.y, jump_velocity * 0.86)
+	_set_parkour_cooldown()
+	_set_parkour_collision_ignore(parkour_collision_ignore_duration + 0.06)
+
+
+func _set_parkour_cooldown() -> void:
+	_parkour_action_cooldown_left = auto_parkour_cooldown
+
+
+func _set_parkour_collision_ignore(duration: float) -> void:
+	_parkour_collision_ignore_time_left = maxf(_parkour_collision_ignore_time_left, duration)
+	if _parkour_collision_override_active:
+		return
+	_parkour_collision_override_active = true
+	_refresh_collision_mask()
+
+
+func _refresh_collision_mask() -> void:
+	if _ghost_mode_active:
+		collision_mask = _default_collision_mask & ~OBSTACLE_COLLISION_MASK
+		return
+	if _parkour_collision_override_active:
+		collision_mask = _default_collision_mask & ~OBSTACLE_COLLISION_MASK
+		return
+	collision_mask = _default_collision_mask
 
 
 func _get_player_half_height() -> float:
@@ -799,6 +888,13 @@ func _mix_points(previous: PackedVector2Array, current: PackedVector2Array, mix_
 
 
 func _update_animation_action_timers(delta: float) -> void:
+	if _parkour_action_cooldown_left > 0.0:
+		_parkour_action_cooldown_left = maxf(0.0, _parkour_action_cooldown_left - delta)
+	if _parkour_collision_ignore_time_left > 0.0:
+		_parkour_collision_ignore_time_left = maxf(0.0, _parkour_collision_ignore_time_left - delta)
+		if _parkour_collision_ignore_time_left <= 0.0 and _parkour_collision_override_active:
+			_parkour_collision_override_active = false
+			_refresh_collision_mask()
 	if _jump_cue_time_left > 0.0:
 		_jump_cue_time_left = maxf(0.0, _jump_cue_time_left - delta)
 	if _vault_anim_time_left > 0.0:
@@ -861,11 +957,11 @@ func set_ghost_mode(active: bool) -> void:
 	_ghost_mode_active = active
 	if active:
 		# Keep trigger collection active while phasing through world obstacles only.
-		collision_mask = _default_collision_mask & ~OBSTACLE_COLLISION_MASK
+		_refresh_collision_mask()
 		velocity.y = maxf(velocity.y, 120.0)
 		front_ray.enabled = false
 	else:
-		collision_mask = _default_collision_mask
+		_refresh_collision_mask()
 		front_ray.enabled = true
 
 
@@ -875,6 +971,9 @@ func reset_after_revive(revive_position: Vector2 = Vector2.INF) -> void:
 	_vault_anim_time_left = 0.0
 	_roll_anim_time_left = 0.0
 	_grapple_anim_time_left = 0.0
+	_parkour_collision_override_active = false
+	_parkour_collision_ignore_time_left = 0.0
+	_parkour_action_cooldown_left = 0.0
 	set_ghost_mode(false)
 	velocity = Vector2.ZERO
 	if is_finite(revive_position.x) and is_finite(revive_position.y):
