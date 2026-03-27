@@ -20,6 +20,8 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export var climb_height_min := 40.0
 @export var climb_height_max := 140.0
 @export var climb_speed := 520.0
+@export var climb_descent_speed := 640.0
+@export var climb_exit_forward_clearance := 24.0
 @export var auto_vault_height_max := 62.0
 @export var auto_vault_floor_tolerance := 22.0
 @export var auto_grapple_min_gap := 92.0
@@ -34,6 +36,7 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export_range(1.0, 1.4, 0.01) var torso_length_scale: float = 1.16
 @export_range(0.0, 0.3, 0.01) var arm_curve_strength: float = 0.1
 @export_range(0.0, 0.35, 0.01) var leg_curve_strength: float = 0.14
+@export_range(1.0, 1.8, 0.01) var climb_arm_reach_scale: float = 1.34
 
 @onready var player_shape: CollisionShape2D = $CollisionShape2D
 @onready var sensor: Area2D = $Sensor
@@ -63,6 +66,9 @@ var _is_climbing := false
 var _slide_time_left := 0.0
 var _climb_target_y := 0.0
 var _climb_target_x := 0.0
+var _climb_landing_y := 0.0
+var _climb_exit_x := 0.0
+var _climb_phase := 0
 var _base_shape_size: Vector2
 var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
@@ -97,6 +103,9 @@ const OBSTACLE_COLLISION_MASK := 1 << 1
 var _vault_anim_total_duration := 0.34
 var _roll_anim_total_duration := 0.36
 var _grapple_anim_total_duration := 0.42
+
+const CLIMB_PHASE_ASCEND := 0
+const CLIMB_PHASE_DESCEND := 1
 
 
 func _ready() -> void:
@@ -239,7 +248,7 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
-	if _should_auto_climb(obstacle):
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 		_start_climb(obstacle)
 		return
 
@@ -259,8 +268,10 @@ func _check_auto_parkour() -> void:
 func _update_front_ray_for_jump_state() -> void:
 	var target := front_ray.target_position
 	target.x = 40.0
+	target.y = 0.0
 	if not is_on_floor():
 		target.x += auto_jump_front_detection_boost
+		target.y = clampf(maxf(14.0, velocity.y * 0.045), -18.0, 38.0)
 	front_ray.target_position = target
 
 
@@ -330,7 +341,18 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
-	return _should_auto_climb(obstacle)
+	if is_on_floor() or obstacle.is_empty():
+		return false
+	var obstacle_top := float(obstacle["top"])
+	var feet_y := _get_player_feet_y()
+	var head_y := global_position.y - _get_player_half_height()
+	var reach_min_y := head_y - 28.0
+	var reach_max_y := feet_y + 18.0
+	if obstacle_top < reach_min_y or obstacle_top > reach_max_y:
+		return false
+	var climb_target := obstacle_top - _get_player_half_height()
+	var climb_distance := absf(global_position.y - climb_target)
+	return climb_distance <= climb_height_max * 2.1
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
@@ -393,32 +415,54 @@ func _get_player_feet_y() -> float:
 
 func _start_climb(obstacle: Dictionary) -> void:
 	_is_climbing = true
+	_climb_phase = CLIMB_PHASE_ASCEND
+	_climb_landing_y = global_position.y
 	_climb_target_y = float(obstacle["top"]) - _get_player_half_height()
 	_climb_target_x = global_position.x
 	if obstacle.has("width"):
 		var target_offset_x := float(obstacle["width"]) * 0.5 + _get_player_half_width() + climb_forward_clearance
 		_climb_target_x += target_offset_x
+	_climb_exit_x = _climb_target_x + climb_exit_forward_clearance + _get_player_half_width() * 0.35
 	velocity = Vector2.ZERO
 	trigger_vault_animation()
+	_set_parkour_collision_ignore(maxf(parkour_collision_ignore_duration, 0.42))
 
 
 func _process_climb(delta: float) -> void:
 	var target_position := Vector2(_climb_target_x, _climb_target_y)
+	var climb_phase_speed := climb_speed
+	if _climb_phase == CLIMB_PHASE_DESCEND:
+		target_position = Vector2(_climb_exit_x, _climb_landing_y)
+		climb_phase_speed = climb_descent_speed
+
 	var to_target := target_position - global_position
 	if to_target.length_squared() <= 0.01:
-		_finish_climb()
+		if _climb_phase == CLIMB_PHASE_ASCEND:
+			_begin_climb_descent()
+		else:
+			_finish_climb()
 		return
 
-	velocity = to_target.normalized() * climb_speed
+	velocity = to_target.normalized() * climb_phase_speed
 	move_and_slide()
 
-	if global_position.distance_to(target_position) < maxf(6.0, climb_speed * delta):
+	if global_position.distance_to(target_position) < maxf(6.0, climb_phase_speed * delta):
 		global_position = target_position
-		_finish_climb()
+		if _climb_phase == CLIMB_PHASE_ASCEND:
+			_begin_climb_descent()
+		else:
+			_finish_climb()
+
+
+func _begin_climb_descent() -> void:
+	_climb_phase = CLIMB_PHASE_DESCEND
+	velocity = Vector2.ZERO
+	_set_parkour_collision_ignore(maxf(_parkour_collision_ignore_time_left, 0.2))
 
 
 func _finish_climb() -> void:
 	_is_climbing = false
+	_climb_phase = CLIMB_PHASE_ASCEND
 	velocity = Vector2.ZERO
 	_set_parkour_cooldown()
 	_set_parkour_collision_ignore(0.1)
@@ -719,13 +763,13 @@ func _draw_climb_pose() -> void:
 	_draw_head(shoulder + Vector2(-6.0, -10.0) + _visual_jitter * 0.3, 7.0)
 	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-7.0, -27.0 - 3.0 * reach) + _visual_jitter,
+		shoulder + Vector2(-12.0, -30.0 - 5.0 * reach) + _visual_jitter,
 		shoulder + Vector2(-1.0, -2.0) + _visual_jitter,
-		shoulder + Vector2(15.0, 15.0) + _visual_jitter
+		shoulder + Vector2(19.0, -22.0 + 4.0 * reach) + _visual_jitter
 	])
 	back_arm_line.points = PackedVector2Array([
-		shoulder + Vector2(0.0, -2.0) + _visual_jitter * 0.25,
-		shoulder + Vector2(10.0, 9.0) + _visual_jitter * 0.2
+		shoulder + Vector2(-0.2, -2.4) + _visual_jitter * 0.25,
+		shoulder + Vector2(12.0, -13.0 + 2.2 * reach) + _visual_jitter * 0.2
 	])
 	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-12.0, 20.0) + _visual_jitter])
 	right_leg_line.points = PackedVector2Array([hip + Vector2(2.0, 1.0) + _visual_jitter, hip + Vector2(13.0, 10.0) + _visual_jitter])
@@ -734,6 +778,7 @@ func _draw_climb_pose() -> void:
 		hip + Vector2(9.0, 16.0) + _visual_jitter * 0.25
 	])
 	_apply_limb_length_adjustment()
+	_apply_climb_arm_reach()
 	_set_weapon_pose(shoulder + Vector2(14.0, 15.0), Vector2(13.0, -18.0))
 	_update_trails(0.14)
 	_update_eye(shoulder + Vector2(-6.0, -10.0), 0.45)
@@ -935,6 +980,14 @@ func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> Pa
 	for i in range(1, points.size()):
 		output.append(anchor + (points[i] - anchor) * scale_factor)
 	return output
+
+
+func _apply_climb_arm_reach() -> void:
+	var scale := maxf(1.0, climb_arm_reach_scale)
+	if is_equal_approx(scale, 1.0):
+		return
+	arms_line.points = _stretch_line_points(arms_line.points, scale)
+	back_arm_line.points = _stretch_line_points(back_arm_line.points, scale)
 
 
 func _apply_joint_curve_refinement(apply_arm_curve: bool = true, apply_leg_curve: bool = true) -> void:
