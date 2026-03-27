@@ -83,7 +83,8 @@ var _parkour_action_cooldown_left := 0.0
 var _parkour_collision_ignore_time_left := 0.0
 var _parkour_collision_override_active := false
 var _air_parkour_ready := false
-var _air_parkour_ready_time_left := 0.0
+
+
 
 var control_mode: String = "touch"
 
@@ -139,11 +140,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		_air_parkour_ready = false
-		_air_parkour_ready_time_left = 0.0
-	elif _air_parkour_ready_time_left > 0.0:
-		_air_parkour_ready_time_left = maxf(0.0, _air_parkour_ready_time_left - delta)
-		if _air_parkour_ready_time_left <= 0.0:
-			_air_parkour_ready = false
+
+
 	_update_visuals(delta)
 
 
@@ -220,17 +218,16 @@ func _jump() -> void:
 		if _try_jump_triggered_vault():
 			return
 		_air_parkour_ready = true
-		_air_parkour_ready_time_left = AIR_PARKOUR_INPUT_WINDOW
+
 		velocity.y = jump_velocity
 		_jump_cue_time_left = JUMP_CUE_DURATION
 		_play_jump_fx()
 		return
 
-	if _air_parkour_ready and _air_parkour_ready_time_left > 0.0:
-		if _try_jump_triggered_air_parkour():
-			return
-		if is_on_wall_only():
-			velocity.y = minf(velocity.y, jump_velocity * 0.82)
+
+	if _air_parkour_ready:
+		_try_jump_triggered_air_parkour()
+
 
 
 func _slide() -> void:
@@ -247,11 +244,10 @@ func _slide() -> void:
 	_play_slide_fx()
 
 
-func _get_front_obstacle_profile(prefer_ground_scan: bool = false) -> Dictionary:
-	if prefer_ground_scan:
-		front_ray.target_position = Vector2(64.0, 14.0)
-	else:
-		_update_front_ray_for_jump_state()
+
+func _get_front_obstacle_profile() -> Dictionary:
+	_update_front_ray_for_jump_state()
+
 	front_ray.force_raycast_update()
 	if not front_ray.is_colliding():
 		return {}
@@ -262,43 +258,12 @@ func _get_front_obstacle_profile(prefer_ground_scan: bool = false) -> Dictionary
 	return _get_obstacle_profile(collider as CollisionObject2D)
 
 
-func _get_contact_obstacle_profile() -> Dictionary:
-	if get_slide_collision_count() <= 0:
-		return {}
-	for i in range(get_slide_collision_count()):
-		var collision := get_slide_collision(i)
-		if collision == null:
-			continue
-		var collider := collision.get_collider()
-		if collider == null or not collider is CollisionObject2D:
-			continue
-		var obstacle := _get_obstacle_profile(collider as CollisionObject2D)
-		if not obstacle.is_empty():
-			return obstacle
-	return {}
-
 
 func _try_jump_triggered_vault() -> bool:
 	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
 		return false
-	var obstacle := _get_contact_obstacle_profile()
-	if obstacle.is_empty():
-		return false
-	if not is_on_floor():
-		return false
-	var feet_to_top := absf(_get_player_feet_y() - float(obstacle.get("top", global_position.y)))
-	if feet_to_top > auto_vault_floor_tolerance:
-		return false
-	var obstacle_height := float(obstacle.get("height", 999.0))
-	if obstacle_height > auto_vault_height_max:
-		return false
-	var front_scan := _get_front_obstacle_profile(true)
-	if front_scan.is_empty():
-		return false
-	var height_delta := absf(float(front_scan.get("top", 0.0)) - float(obstacle.get("top", 0.0)))
-	if height_delta > 18.0:
-		return false
-	obstacle = front_scan
+	var obstacle := _get_front_obstacle_profile()
+
 	if obstacle.is_empty():
 		return false
 	if not _should_auto_vault(obstacle):
@@ -312,28 +277,29 @@ func _try_jump_triggered_air_parkour() -> bool:
 		return false
 	var obstacle := _get_front_obstacle_profile()
 	if obstacle.is_empty():
-		obstacle = _get_contact_obstacle_profile()
-		if obstacle.is_empty():
-			return false
+
+		return false
+
 
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if action_hint == "grapple":
 		if _should_auto_grapple(obstacle):
 			_start_auto_grapple()
 			_air_parkour_ready = false
-			_air_parkour_ready_time_left = 0.0
+
+
 			return true
 		return false
 
 	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 		_start_climb(obstacle)
 		_air_parkour_ready = false
-		_air_parkour_ready_time_left = 0.0
+
 		return true
 	if _should_auto_grapple(obstacle):
 		_start_auto_grapple()
 		_air_parkour_ready = false
-		_air_parkour_ready_time_left = 0.0
+
 		return true
 	return false
 
