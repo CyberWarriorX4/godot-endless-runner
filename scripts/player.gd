@@ -82,6 +82,7 @@ var _jump_cue_time_left := 0.0
 var _parkour_action_cooldown_left := 0.0
 var _parkour_collision_ignore_time_left := 0.0
 var _parkour_collision_override_active := false
+var _air_parkour_ready := false
 
 var control_mode: String = "touch"
 
@@ -131,11 +132,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_handle_input()
-	_check_auto_parkour()
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
-	_check_wall_stuck_parkour()
+	if is_on_floor():
+		_air_parkour_ready = false
 	_update_visuals(delta)
 
 
@@ -209,9 +210,16 @@ func _jump() -> void:
 		return
 
 	if is_on_floor():
+		if _try_jump_triggered_vault():
+			return
+		_air_parkour_ready = true
 		velocity.y = jump_velocity
 		_jump_cue_time_left = JUMP_CUE_DURATION
 		_play_jump_fx()
+		return
+
+	if _air_parkour_ready:
+		_try_jump_triggered_air_parkour()
 
 
 func _slide() -> void:
@@ -226,6 +234,56 @@ func _slide() -> void:
 	player_shape.position.y = _base_shape_size.y * 0.18
 
 	_play_slide_fx()
+
+
+func _get_front_obstacle_profile() -> Dictionary:
+	_update_front_ray_for_jump_state()
+	front_ray.force_raycast_update()
+	if not front_ray.is_colliding():
+		return {}
+
+	var collider := front_ray.get_collider()
+	if collider == null or not collider is CollisionObject2D:
+		return {}
+	return _get_obstacle_profile(collider as CollisionObject2D)
+
+
+func _try_jump_triggered_vault() -> bool:
+	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
+		return false
+	var obstacle := _get_front_obstacle_profile()
+	if obstacle.is_empty():
+		return false
+	if not _should_auto_vault(obstacle):
+		return false
+	_start_auto_vault()
+	return true
+
+
+func _try_jump_triggered_air_parkour() -> bool:
+	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
+		return false
+	var obstacle := _get_front_obstacle_profile()
+	if obstacle.is_empty():
+		return false
+
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "grapple":
+		if _should_auto_grapple(obstacle):
+			_start_auto_grapple()
+			_air_parkour_ready = false
+			return true
+		return false
+
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+		_start_climb(obstacle)
+		_air_parkour_ready = false
+		return true
+	if _should_auto_grapple(obstacle):
+		_start_auto_grapple()
+		_air_parkour_ready = false
+		return true
+	return false
 
 
 func _apply_gravity(delta: float) -> void:
