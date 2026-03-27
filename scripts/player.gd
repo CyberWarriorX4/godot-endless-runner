@@ -22,8 +22,11 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export var climb_speed := 520.0
 @export var stable_pose_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var stable_pose_jitter_multiplier: float = 0.18
-@export_range(1.0, 1.4, 0.01) var stickman_height_scale: float = 1.08
-@export_range(1.0, 1.25, 0.01) var limb_length_scale: float = 1.07
+@export_range(1.0, 1.4, 0.01) var stickman_height_scale: float = 1.2
+@export_range(1.0, 1.35, 0.01) var limb_length_scale: float = 1.18
+@export_range(1.0, 1.4, 0.01) var torso_length_scale: float = 1.16
+@export_range(0.0, 0.3, 0.01) var arm_curve_strength: float = 0.1
+@export_range(0.0, 0.35, 0.01) var leg_curve_strength: float = 0.14
 
 @onready var player_shape: CollisionShape2D = $CollisionShape2D
 @onready var sensor: Area2D = $Sensor
@@ -701,7 +704,10 @@ func _draw_head(center: Vector2, radius: float) -> void:
 
 
 func _apply_limb_length_adjustment() -> void:
+	body_line.points = _stretch_line_points(body_line.points, torso_length_scale)
+
 	if is_equal_approx(limb_length_scale, 1.0):
+		_apply_joint_curve_refinement()
 		return
 
 	arms_line.points = _stretch_line_points(arms_line.points, limb_length_scale)
@@ -709,6 +715,7 @@ func _apply_limb_length_adjustment() -> void:
 	left_leg_line.points = _stretch_line_points(left_leg_line.points, limb_length_scale)
 	right_leg_line.points = _stretch_line_points(right_leg_line.points, limb_length_scale)
 	back_leg_line.points = _stretch_line_points(back_leg_line.points, limb_length_scale)
+	_apply_joint_curve_refinement()
 
 
 func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> PackedVector2Array:
@@ -720,6 +727,45 @@ func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> Pa
 	for i in range(1, points.size()):
 		output.append(anchor + (points[i] - anchor) * scale_factor)
 	return output
+
+
+func _apply_joint_curve_refinement() -> void:
+	arms_line.points = _bend_limb_points(arms_line.points, arm_curve_strength)
+	back_arm_line.points = _bend_limb_points(back_arm_line.points, arm_curve_strength * 0.75)
+	left_leg_line.points = _bend_limb_points(left_leg_line.points, leg_curve_strength)
+	right_leg_line.points = _bend_limb_points(right_leg_line.points, leg_curve_strength)
+	back_leg_line.points = _bend_limb_points(back_leg_line.points, leg_curve_strength * 0.72)
+
+
+func _bend_limb_points(points: PackedVector2Array, curve_strength: float) -> PackedVector2Array:
+	if curve_strength <= 0.0 or points.size() <= 1:
+		return points
+
+	if points.size() == 2:
+		var root := points[0]
+		var tip := points[1]
+		var axis := tip - root
+		if axis.length() < 0.001:
+			return points
+		var normal := Vector2(-axis.y, axis.x).normalized()
+		var bend := root.lerp(tip, 0.5) + normal * axis.length() * curve_strength
+		return PackedVector2Array([root, bend, tip])
+
+	var bent := PackedVector2Array(points)
+	var root_to_tip := points[points.size() - 1] - points[0]
+	if root_to_tip.length() < 0.001:
+		return bent
+	var normal := Vector2(-root_to_tip.y, root_to_tip.x).normalized()
+	var length_factor := root_to_tip.length() * curve_strength
+	for i in range(1, points.size() - 1):
+		var t := float(i) / float(points.size() - 1)
+		var straight_point := points[0].lerp(points[points.size() - 1], t)
+		var side := signf((points[i] - straight_point).dot(normal))
+		if is_zero_approx(side):
+			side = 1.0
+		var center_weight := 1.0 - absf(0.5 - t) * 2.0
+		bent[i] = points[i] + normal * side * length_factor * center_weight
+	return bent
 
 
 func _update_eye(head_center: Vector2, intensity: float) -> void:
