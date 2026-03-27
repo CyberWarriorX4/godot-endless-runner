@@ -284,53 +284,59 @@ func _spawn_vault_hurdle() -> void:
 	var base_y := _resolve_spawn_center_y(local_bottom, obstacle_ground_clearance, obstacle_ground_clearance + 8.0)
 	var hurdle := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, base_y), &"vault")
 	hurdle.name = "VaultHurdle"
-	var bounds := Rect2(Vector2(-8.0, -54.0), Vector2(16.0, 52.0))
-	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(0.0, -52.0), Vector2(randf_range(118.0, 168.0), 12.0), OBSTACLE_WARNING_COLOR))
-	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(-52.0, -24.0), Vector2(16.0, 56.0)))
-	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(52.0, -24.0), Vector2(16.0, 56.0)))
+	var base_span := randf_range(142.0, 192.0)
+	var bounds := _add_obstacle_block(hurdle, Vector2(0.0, -14.0), Vector2(base_span, 32.0))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(-base_span * 0.22, -36.0), Vector2(base_span * 0.58, 16.0), OBSTACLE_ACCENT_COLOR))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(base_span * 0.2, -56.0), Vector2(base_span * 0.42, 12.0), OBSTACLE_WARNING_COLOR))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(base_span * 0.44, -40.0), Vector2(20.0, 42.0), OBSTACLE_WARNING_COLOR))
 	_finalize_obstacle_profile(hurdle, bounds)
 
 
 func _spawn_climb_wall() -> void:
-	var wall_height := randf_range(150.0, 220.0)
+	var wall_height := randf_range(206.0, 278.0)
 	var wall_bottom_y := ground_surface_y - randf_range(0.0, 18.0)
 	var wall := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, wall_bottom_y - wall_height * 0.5), &"climb")
 	wall.name = "ClimbWall"
-	var bounds := _add_obstacle_block(wall, Vector2.ZERO, Vector2(44.0, wall_height))
-	var ledge_count := randi_range(2, 4)
+	var wall_width := randf_range(76.0, 98.0)
+	var bounds := _add_obstacle_block(wall, Vector2.ZERO, Vector2(wall_width, wall_height))
+	bounds = bounds.merge(_add_obstacle_block(wall, Vector2(0.0, -wall_height * 0.5 + 10.0), Vector2(wall_width + 26.0, 14.0), OBSTACLE_WARNING_COLOR))
+	var ledge_count := randi_range(4, 6)
 	for i in range(ledge_count):
 		var dir := -1.0 if i % 2 == 0 else 1.0
 		var t := float(i + 1) / float(ledge_count + 1)
-		var ledge_y := lerpf(-wall_height * 0.42, wall_height * 0.32, t)
+		var ledge_y := lerpf(-wall_height * 0.42, wall_height * 0.34, t)
 		var ledge_rect := _add_obstacle_block(
 			wall,
-			Vector2(dir * 22.0, ledge_y),
+			Vector2(dir * (wall_width * 0.43), ledge_y),
 			Vector2(20.0, 10.0),
 			OBSTACLE_ACCENT_COLOR
 		)
 		bounds = bounds.merge(ledge_rect)
 
-	var rung_count := randi_range(3, 6)
+	var rung_count := randi_range(5, 8)
 	for i in range(rung_count):
 		var rung := Line2D.new()
 		rung.width = 3.0
 		rung.default_color = Color(0.78, 0.88, 1.0, 0.68)
 		var t := float(i + 1) / float(rung_count + 1)
 		var y := lerpf(-wall_height * 0.5 + 12.0, wall_height * 0.5 - 12.0, t)
-		rung.points = PackedVector2Array([Vector2(-13.0, y), Vector2(13.0, y)])
+		rung.points = PackedVector2Array([Vector2(-18.0, y), Vector2(18.0, y)])
 		wall.add_child(rung)
+	bounds = bounds.merge(_add_obstacle_block(wall, Vector2(0.0, wall_height * 0.18), Vector2(wall_width - 16.0, 12.0), OBSTACLE_WARNING_COLOR))
 	_finalize_obstacle_profile(wall, bounds)
 
 
 func _spawn_zipline_rig() -> void:
-	var rig_height := randf_range(170.0, 230.0)
+	var rig_height := randf_range(190.0, 252.0)
 	var rig_center_y := _resolve_spawn_center_y(rig_height * 0.5, elevated_obstacle_min_clearance + 22.0, elevated_obstacle_min_clearance + 76.0)
 	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_center_y), &"climb")
 	rig.name = "ZiplineRig"
-	var left_leg := _add_obstacle_block(rig, Vector2(-20.0, 0.0), Vector2(16.0, rig_height))
-	var right_leg := _add_obstacle_block(rig, Vector2(20.0, 0.0), Vector2(16.0, rig_height))
-	var top_mount := _add_obstacle_block(rig, Vector2(0.0, -rig_height * 0.5 + 12.0), Vector2(88.0, 20.0), OBSTACLE_ACCENT_COLOR)
-	var bounds := left_leg.merge(right_leg).merge(top_mount)
+	var mast_offset := randf_range(28.0, 44.0)
+	var rear_mast := _add_obstacle_block(rig, Vector2(-mast_offset, 0.0), Vector2(16.0, rig_height))
+	var front_mast := _add_obstacle_block(rig, Vector2(mast_offset * 0.25, -22.0), Vector2(12.0, rig_height - 42.0), OBSTACLE_ACCENT_COLOR)
+	var arm := _add_obstacle_block(rig, Vector2(44.0, -rig_height * 0.5 + 14.0), Vector2(136.0, 16.0), OBSTACLE_WARNING_COLOR)
+	var brace := _add_obstacle_block(rig, Vector2(4.0, -rig_height * 0.24), Vector2(78.0, 10.0))
+	var bounds := rear_mast.merge(front_mast).merge(arm).merge(brace)
 
 	var anchor := Node2D.new()
 	anchor.name = "ZiplineAnchor"
@@ -340,11 +346,14 @@ func _spawn_zipline_rig() -> void:
 	var cable := Line2D.new()
 	cable.width = 4.0
 	cable.default_color = Color(0.71, 0.89, 1.0, 0.96)
+	var cable_end_x := randf_range(360.0, 560.0)
+	var cable_end_y := randf_range(-74.0, -46.0)
 	cable.points = PackedVector2Array([
-		Vector2(0.0, -rig_height * 0.5 - 8.0),
-		Vector2(randf_range(110.0, 190.0), randf_range(-58.0, -34.0))
+		Vector2(46.0, -rig_height * 0.5 + 14.0),
+		Vector2(cable_end_x, cable_end_y)
 	])
 	rig.add_child(cable)
+	bounds = bounds.merge(Rect2(Vector2(0.0, -rig_height * 0.5 - 12.0), Vector2(cable_end_x, absf(cable_end_y) + rig_height * 0.5 + 20.0)))
 	_finalize_obstacle_profile(rig, bounds)
 
 
