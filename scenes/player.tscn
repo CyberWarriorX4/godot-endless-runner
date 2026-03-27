@@ -62,6 +62,9 @@ target_position = Vector2(40, 0)
 [node name="Visual" type="Node2D" parent="."]
 position = Vector2(0, 6)
 
+[node name="HeadFill" type="Polygon2D" parent="Visual"]
+color = Color(0, 0, 0, 1)
+
 [node name="Head" type="Line2D" parent="Visual"]
 default_color = Color(0, 0, 0, 1)
 width = 4.0
