@@ -8,6 +8,7 @@ const STICKMAN_COLOR := Color(0.02, 0.02, 0.02, 1.0)
 const STICKMAN_SHADOW_COLOR := Color(0.18, 0.18, 0.18, 0.82)
 const STICKMAN_WIDTH := 5.2
 const TRAIL_ALPHA := 0.2
+const STABLE_JITTER_BLEND_SPEED := 12.0
 
 
 @export var gravity: float = 2100.0
@@ -16,6 +17,8 @@ const TRAIL_ALPHA := 0.2
 @export var climb_height_min := 40.0
 @export var climb_height_max := 140.0
 @export var climb_speed := 520.0
+@export var stable_pose_enabled: bool = true
+@export_range(0.0, 1.0, 0.01) var stable_pose_jitter_multiplier: float = 0.18
 
 @onready var player_shape: CollisionShape2D = $CollisionShape2D
 @onready var sensor: Area2D = $Sensor
@@ -326,10 +329,14 @@ func _update_visuals(delta: float) -> void:
 	var jitter_strength := 0.7 + velocity_factor * 1.3
 	if not is_on_floor():
 		jitter_strength += 0.4
-	_visual_jitter = Vector2(
+	if stable_pose_enabled:
+		jitter_strength *= stable_pose_jitter_multiplier
+	var target_jitter := Vector2(
 		randf_range(-jitter_strength * 0.3, jitter_strength * 0.3),
 		randf_range(-jitter_strength * 0.2, jitter_strength * 0.2)
 	)
+	var jitter_lerp := clampf(delta * STABLE_JITTER_BLEND_SPEED, 0.0, 1.0)
+	_visual_jitter = _visual_jitter.lerp(target_jitter, jitter_lerp)
 
 	if _grapple_anim_time_left > 0.0:
 		_draw_grapple_pose()
@@ -349,19 +356,71 @@ func _update_visuals(delta: float) -> void:
 	if not is_on_floor():
 		_draw_jump_pose()
 		return
+	if stable_pose_enabled:
+		_draw_ready_run_pose()
+		return
 	_draw_run_pose(velocity_factor)
+
+
+func _draw_ready_run_pose() -> void:
+	var cycle := _run_cycle_time
+	var breathe := sin(cycle * 1.6) * 0.45
+	var shoulder := Vector2(-11.5, -18.8 + breathe)
+	var hip := Vector2(-6.0, 11.3 + breathe * 0.6)
+	var head_center := shoulder + Vector2(-4.0, -11.8)
+	_draw_head(head_center + _visual_jitter * 0.2, 8.0)
+	body_line.points = PackedVector2Array([
+		hip + _visual_jitter * 0.35,
+		shoulder + Vector2(0.2, -2.4) + _visual_jitter * 0.35
+	])
+
+	var front_knee := hip + Vector2(5.0, 19.0)
+	var front_foot := hip + Vector2(9.0, 34.0)
+	var back_knee := hip + Vector2(-4.0, 20.0)
+	var back_foot := hip + Vector2(-6.0, 34.5)
+	left_leg_line.points = PackedVector2Array([
+		hip + Vector2(-1.6, 0.0) + _visual_jitter * 0.25,
+		front_knee + _visual_jitter * 0.2,
+		front_foot + _visual_jitter * 0.15
+	])
+	right_leg_line.points = PackedVector2Array([
+		hip + Vector2(1.8, 0.8) + _visual_jitter * 0.25,
+		back_knee + _visual_jitter * 0.2,
+		back_foot + _visual_jitter * 0.15
+	])
+	back_leg_line.points = PackedVector2Array([
+		hip + Vector2(0.0, 0.9) + _visual_jitter * 0.15,
+		back_knee + Vector2(-0.8, 1.2) + _visual_jitter * 0.12,
+		back_foot + Vector2(-1.0, 1.4) + _visual_jitter * 0.1
+	])
+
+	var left_hand := shoulder + Vector2(-13.0, 12.0 + sin(cycle * 1.1) * 0.4)
+	var right_hand := shoulder + Vector2(18.0, 15.0 + sin(cycle * 1.2 + 0.35) * 0.5)
+	arms_line.points = PackedVector2Array([
+		left_hand + _visual_jitter * 0.25,
+		shoulder + Vector2(0.0, 2.2) + _visual_jitter * 0.25,
+		right_hand + _visual_jitter * 0.25
+	])
+	back_arm_line.points = PackedVector2Array([
+		shoulder + Vector2(-0.6, 2.0) + _visual_jitter * 0.15,
+		shoulder + Vector2(9.2, 12.0) + _visual_jitter * 0.12
+	])
+	_set_weapon_pose(right_hand + _visual_jitter * 0.2, Vector2(13.0, -18.0))
+	_update_trails(0.32)
+	_update_eye(head_center, 0.32)
+	visual.rotation = deg_to_rad(-6.2 + sin(cycle * 1.05) * 0.2)
 
 
 func _draw_run_pose(velocity_factor: float) -> void:
 	var cycle := _run_cycle_time
 
-	var stride := 20.0 + velocity_factor * 8.4
-	var leg_lift := 15.0 + velocity_factor * 4.6
+	var stride := 18.0 + velocity_factor * 6.2
+	var leg_lift := 13.0 + velocity_factor * 3.4
 	var hip := Vector2(-6.0, 11.5)
-	var shoulder := Vector2(-15.0, -18.0)
+	var shoulder := Vector2(-12.0, -18.0)
 	var head_center := shoulder + Vector2(-4.0, -12.0)
-	var panic := 0.7 + velocity_factor * 0.85
-	var bob := sin(cycle * 2.2) * (1.0 + velocity_factor * 1.1)
+	var panic := 0.4 + velocity_factor * 0.4
+	var bob := sin(cycle * 2.2) * (0.55 + velocity_factor * 0.55)
 
 	hip.y += bob
 	shoulder.y += bob * 1.2
@@ -403,7 +462,10 @@ func _draw_run_pose(velocity_factor: float) -> void:
 	_set_weapon_pose(right_hand + _visual_jitter * 0.7, Vector2(15.0, -20.0 + 3.0 * sin(cycle * 1.7)))
 	_update_trails(0.24)
 	_update_eye(head_center, panic)
-	visual.rotation = deg_to_rad(-21.5 - 3.3 * panic + 1.8 * sin(cycle * 1.9))
+	var run_lean_deg := -8.0 - 1.4 * panic + 0.7 * sin(cycle * 1.9)
+	if stable_pose_enabled:
+		run_lean_deg = -6.0 - 0.8 * panic + 0.35 * sin(cycle * 1.9)
+	visual.rotation = deg_to_rad(run_lean_deg)
 
 
 
