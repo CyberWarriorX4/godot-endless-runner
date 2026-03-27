@@ -23,6 +23,7 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export var auto_vault_height_max := 62.0
 @export var auto_vault_floor_tolerance := 22.0
 @export var auto_grapple_min_gap := 92.0
+@export var auto_jump_front_detection_boost := 24.0
 @export var auto_parkour_cooldown := 0.28
 @export var parkour_collision_ignore_duration := 0.22
 @export var stable_pose_enabled: bool = true
@@ -223,6 +224,7 @@ func _check_auto_parkour() -> void:
 	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
 		return
 
+	_update_front_ray_for_jump_state()
 	front_ray.force_raycast_update()
 	if not front_ray.is_colliding():
 		return
@@ -234,6 +236,11 @@ func _check_auto_parkour() -> void:
 	var obstacle := _get_obstacle_profile(collider as CollisionObject2D)
 	if obstacle.is_empty():
 		return
+
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if not action_hint.is_empty():
+		if _execute_hint_action(action_hint, obstacle):
+			return
 
 	if is_on_floor():
 		if _should_auto_vault(obstacle):
@@ -251,7 +258,41 @@ func _check_auto_parkour() -> void:
 		_start_auto_grapple()
 
 
+func _update_front_ray_for_jump_state() -> void:
+	var target := front_ray.target_position
+	target.x = 40.0
+	if not is_on_floor():
+		target.x += auto_jump_front_detection_boost
+	front_ray.target_position = target
+
+
+func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
+	match action_hint:
+		"vault":
+			if _should_auto_vault(obstacle):
+				_start_auto_vault()
+				return true
+		"climb", "zipline":
+			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+				_start_climb(float(obstacle["top"]) - _get_player_half_height())
+				return true
+		"grapple":
+			if _should_auto_grapple(obstacle):
+				_start_auto_grapple()
+				return true
+	return false
+
+
 func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
+	if collider.has_meta("is_parkour_obstacle"):
+		return {
+			"top": float(collider.get_meta("parkour_top_y", collider.global_position.y)),
+			"bottom": float(collider.get_meta("parkour_bottom_y", collider.global_position.y)),
+			"height": float(collider.get_meta("parkour_height", 0.0)),
+			"width": float(collider.get_meta("parkour_width", 0.0)),
+			"action_hint": str(collider.get_meta("parkour_action_hint", ""))
+		}
+
 	for child in collider.get_children():
 		if child is CollisionShape2D:
 			var collision_shape := child as CollisionShape2D
@@ -263,7 +304,8 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 					"top": top,
 					"bottom": bottom,
 					"height": rectangle.size.y,
-					"width": rectangle.size.x
+					"width": rectangle.size.x,
+					"action_hint": str(collider.get_meta("parkour_action_hint", ""))
 				}
 
 	return {}
@@ -292,7 +334,7 @@ func _should_airborne_climb(obstacle: Dictionary) -> bool:
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
-	if is_on_floor() or velocity.y < -80.0:
+	if is_on_floor() or velocity.y < -420.0:
 		return false
 	var player_head_y := global_position.y - _get_player_half_height()
 	var top_gap := player_head_y - float(obstacle["top"])

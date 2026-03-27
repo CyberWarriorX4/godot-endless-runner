@@ -4,7 +4,8 @@ class_name ProceduralCity
 enum ZoneType { ROOFTOP, INDUSTRIAL, CYBERPUNK }
 
 const OBSTACLE_COLOR := Color(0.05, 0.05, 0.06)
-const BARREL_SIZE := Vector2(30.0, 40.0)
+const OBSTACLE_ACCENT_COLOR := Color(0.32, 0.9, 1.0, 0.9)
+const OBSTACLE_WARNING_COLOR := Color(0.95, 0.58, 0.22, 0.9)
 const POWERUP_SIZE := Vector2(28.0, 28.0)
 const RUN_COIN_SIZE := Vector2(20.0, 20.0)
 const RUN_COIN_BASE_VALUE := 1
@@ -28,13 +29,13 @@ const OBSTACLE_LAYER := 1 << 1
 
 var zone_obstacles := {
 	ZoneType.ROOFTOP: [
-		&"_spawn_pipe", &"_spawn_low_barrier", &"_spawn_wall"
+		&"_spawn_vault_hurdle", &"_spawn_climb_wall", &"_spawn_zipline_rig"
 	],
 	ZoneType.INDUSTRIAL: [
-		&"_spawn_construction_ladder", &"_spawn_steel_beam", &"_spawn_crane", &"_spawn_platform"
+		&"_spawn_vault_hurdle", &"_spawn_zipline_rig", &"_spawn_climb_wall", &"_spawn_grapple_gate"
 	],
 	ZoneType.CYBERPUNK: [
-		&"_spawn_stacked_boxes", &"_spawn_barrel", &"_spawn_water_tank"
+		&"_spawn_grapple_gate", &"_spawn_vault_hurdle", &"_spawn_zipline_rig", &"_spawn_climb_wall"
 	]
 }
 
@@ -268,143 +269,109 @@ func _get_powerup_color(item_id: String) -> Color:
 			return Color(0.91, 0.91, 0.91, 1.0)
 
 
-func _spawn_construction_ladder() -> void:
-	var ladder_height: float = randf_range(100.0, 180.0)
-	var ladder_width: float = 26.0
-	var base_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var body := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, base_y - ladder_height * 0.5), Vector2(ladder_width, ladder_height))
-	body.name = "ConstructionLadder"
+func _spawn_vault_hurdle() -> void:
+	var base_y := randf_range(obstacle_max_height - 6.0, obstacle_max_height + 16.0)
+	var hurdle := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, base_y), &"vault")
+	hurdle.name = "VaultHurdle"
+	var bounds := Rect2(Vector2(-8.0, -54.0), Vector2(16.0, 52.0))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(0.0, -52.0), Vector2(randf_range(118.0, 168.0), 12.0), OBSTACLE_WARNING_COLOR))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(-52.0, -24.0), Vector2(16.0, 56.0)))
+	bounds = bounds.merge(_add_obstacle_block(hurdle, Vector2(52.0, -24.0), Vector2(16.0, 56.0)))
+	_finalize_obstacle_profile(hurdle, bounds)
 
-	var left_rail := Polygon2D.new()
-	left_rail.color = OBSTACLE_COLOR
-	left_rail.polygon = PackedVector2Array([
-		Vector2(-ladder_width * 0.5, -ladder_height * 0.5),
-		Vector2(-ladder_width * 0.25, -ladder_height * 0.5),
-		Vector2(-ladder_width * 0.25, ladder_height * 0.5),
-		Vector2(-ladder_width * 0.5, ladder_height * 0.5)
+
+func _spawn_climb_wall() -> void:
+	var wall_height := randf_range(150.0, 220.0)
+	var wall_top_y := randf_range(obstacle_min_height + 16.0, obstacle_max_height - 44.0)
+	var wall := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, wall_top_y + wall_height * 0.5), &"climb")
+	wall.name = "ClimbWall"
+	var bounds := _add_obstacle_block(wall, Vector2.ZERO, Vector2(44.0, wall_height))
+	var ledge_count := randi_range(2, 4)
+	for i in range(ledge_count):
+		var dir := -1.0 if i % 2 == 0 else 1.0
+		var t := float(i + 1) / float(ledge_count + 1)
+		var ledge_y := lerpf(-wall_height * 0.42, wall_height * 0.32, t)
+		var ledge_rect := _add_obstacle_block(
+			wall,
+			Vector2(dir * 22.0, ledge_y),
+			Vector2(20.0, 10.0),
+			OBSTACLE_ACCENT_COLOR
+		)
+		bounds = bounds.merge(ledge_rect)
+
+	var rung_count := randi_range(3, 6)
+	for i in range(rung_count):
+		var rung := Line2D.new()
+		rung.width = 3.0
+		rung.default_color = Color(0.78, 0.88, 1.0, 0.68)
+		var t := float(i + 1) / float(rung_count + 1)
+		var y := lerpf(-wall_height * 0.5 + 12.0, wall_height * 0.5 - 12.0, t)
+		rung.points = PackedVector2Array([Vector2(-13.0, y), Vector2(13.0, y)])
+		wall.add_child(rung)
+	_finalize_obstacle_profile(wall, bounds)
+
+
+func _spawn_zipline_rig() -> void:
+	var rig_height := randf_range(170.0, 230.0)
+	var rig_top_y := randf_range(obstacle_min_height - 48.0, obstacle_max_height - 150.0)
+	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_top_y + rig_height * 0.5), &"climb")
+	rig.name = "ZiplineRig"
+	var left_leg := _add_obstacle_block(rig, Vector2(-20.0, 0.0), Vector2(16.0, rig_height))
+	var right_leg := _add_obstacle_block(rig, Vector2(20.0, 0.0), Vector2(16.0, rig_height))
+	var top_mount := _add_obstacle_block(rig, Vector2(0.0, -rig_height * 0.5 + 12.0), Vector2(88.0, 20.0), OBSTACLE_ACCENT_COLOR)
+	var bounds := left_leg.merge(right_leg).merge(top_mount)
+
+	var anchor := Node2D.new()
+	anchor.name = "ZiplineAnchor"
+	anchor.position = Vector2(0.0, -rig_height * 0.5 - 8.0)
+	rig.add_child(anchor)
+
+	var cable := Line2D.new()
+	cable.width = 4.0
+	cable.default_color = Color(0.71, 0.89, 1.0, 0.96)
+	cable.points = PackedVector2Array([
+		Vector2(0.0, -rig_height * 0.5 - 8.0),
+		Vector2(randf_range(110.0, 190.0), randf_range(-58.0, -34.0))
 	])
-	body.add_child(left_rail)
-
-	var right_rail := Polygon2D.new()
-	right_rail.color = OBSTACLE_COLOR
-	right_rail.polygon = PackedVector2Array([
-		Vector2(ladder_width * 0.25, -ladder_height * 0.5),
-		Vector2(ladder_width * 0.5, -ladder_height * 0.5),
-		Vector2(ladder_width * 0.5, ladder_height * 0.5),
-		Vector2(ladder_width * 0.25, ladder_height * 0.5)
-	])
-	body.add_child(right_rail)
-
-	var step_count: int = int(clamp(floor(ladder_height / 24.0), 4, 8))
-	for i in step_count:
-		var step := Polygon2D.new()
-		step.color = OBSTACLE_COLOR
-		var t: float = float(i + 1) / float(step_count + 1)
-		var step_y: float = lerp(-ladder_height * 0.5, ladder_height * 0.5, t)
-		step.polygon = PackedVector2Array([
-			Vector2(-ladder_width * 0.3, step_y - 1.5),
-			Vector2(ladder_width * 0.3, step_y - 1.5),
-			Vector2(ladder_width * 0.3, step_y + 1.5),
-			Vector2(-ladder_width * 0.3, step_y + 1.5)
-		])
-		body.add_child(step)
+	rig.add_child(cable)
+	_finalize_obstacle_profile(rig, bounds)
 
 
-func _spawn_steel_beam() -> void:
-	var beam_length: float = randf_range(120.0, 260.0)
-	var beam_thickness: float = randf_range(14.0, 20.0)
-	var beam_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var body := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, beam_y), Vector2(beam_length, beam_thickness))
-	body.name = "SteelBeam"
+func _spawn_grapple_gate() -> void:
+	var gate_width := randf_range(150.0, 230.0)
+	var gate_height := randf_range(140.0, 210.0)
+	var gate_top_y := randf_range(obstacle_min_height - 10.0, obstacle_max_height - 90.0)
+	var gate := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, gate_top_y + gate_height * 0.5), &"grapple")
+	gate.name = "GrappleGate"
+	var bounds := _add_obstacle_block(gate, Vector2(-gate_width * 0.5, 0.0), Vector2(22.0, gate_height))
+	bounds = bounds.merge(_add_obstacle_block(gate, Vector2(gate_width * 0.5, 0.0), Vector2(22.0, gate_height)))
+	bounds = bounds.merge(_add_obstacle_block(gate, Vector2(0.0, -gate_height * 0.5 + 10.0), Vector2(gate_width + 22.0, 20.0), OBSTACLE_ACCENT_COLOR))
+	bounds = bounds.merge(_add_obstacle_block(gate, Vector2(0.0, -gate_height * 0.2), Vector2(16.0, 40.0), OBSTACLE_WARNING_COLOR))
+	_finalize_obstacle_profile(gate, bounds)
 
 
-func _spawn_crane() -> void:
-	var tower_height: float = randf_range(160.0, 300.0)
-	var tower_width: float = randf_range(24.0, 36.0)
-	var base_y: float = randf_range(obstacle_min_height + 20.0, obstacle_max_height)
-
-	var tower := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, base_y - tower_height * 0.5), Vector2(tower_width, tower_height))
-	tower.name = "CraneTower"
-
-	var arm_length: float = randf_range(160.0, 280.0)
-	var arm_thickness: float = randf_range(18.0, 26.0)
-	var arm_y: float = base_y - tower_height + 20.0
-	var arm := _create_obstacle_body(Vector2(_next_obstacle_spawn_x + arm_length * 0.4, arm_y), Vector2(arm_length, arm_thickness))
-	arm.name = "CraneArm"
-
-
-func _spawn_platform() -> void:
-	var platform_width: float = randf_range(160.0, 320.0)
-	var platform_height: float = randf_range(24.0, 48.0)
-	var platform_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var body := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, platform_y), Vector2(platform_width, platform_height))
-	body.name = "ConstructionPlatform"
-
-
-func _spawn_stacked_boxes() -> void:
-	var count := randi_range(2, 3)
-	var base_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	for index in range(count):
-		var size := Vector2(randf_range(40.0, 80.0), randf_range(40.0, 80.0))
-		var box_y: float = base_y - float(index) * size.y
-		var box := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, box_y - size.y * 0.5), size)
-		box.name = "StackedBox%d" % index
-
-
-func _spawn_pipe() -> void:
-	var pipe_size := Vector2(randf_range(120.0, 220.0), randf_range(30.0, 50.0))
-	var pipe_y: float = randf_range(obstacle_min_height - 12.0, obstacle_max_height - 18.0)
-	var pipe := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, pipe_y), pipe_size)
-	pipe.name = "Pipe"
-
-
-func _spawn_barrel() -> void:
-	var count := randi_range(1, 2)
-	var base_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var spacing: float = BARREL_SIZE.x + randf_range(12.0, 20.0)
-	for index in range(count):
-		var barrel_x := _next_obstacle_spawn_x + float(index) * spacing
-		var barrel := _create_obstacle_body(Vector2(barrel_x, base_y - BARREL_SIZE.y * 0.5), BARREL_SIZE)
-		barrel.name = "Barrel%d" % index
-
-
-func _spawn_water_tank() -> void:
-	var tank_size := Vector2(randf_range(90.0, 150.0), randf_range(80.0, 140.0))
-	var tank_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var tank := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, tank_y - tank_size.y * 0.5), tank_size)
-	tank.name = "WaterTank"
-
-
-func _spawn_low_barrier() -> void:
-	var barrier_size := Vector2(randf_range(140.0, 240.0), randf_range(22.0, 34.0))
-	var barrier_y: float = randf_range(obstacle_max_height - 10.0, obstacle_max_height + 6.0)
-	var barrier := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, barrier_y - barrier_size.y * 0.5), barrier_size)
-	barrier.name = "LowBarrier"
-
-
-func _spawn_wall() -> void:
-	var wall_size := Vector2(randf_range(40.0, 70.0), randf_range(130.0, 220.0))
-	var wall_y: float = randf_range(obstacle_min_height, obstacle_max_height)
-	var wall := _create_obstacle_body(Vector2(_next_obstacle_spawn_x, wall_y - wall_size.y * 0.5), wall_size)
-	wall.name = "Wall"
-
-
-func _create_obstacle_body(spawn_position: Vector2, size: Vector2) -> StaticBody2D:
+func _create_obstacle_root(spawn_position: Vector2, action_hint: StringName = &"") -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.position = spawn_position
 	body.collision_layer = OBSTACLE_LAYER
 	body.collision_mask = 0
+	body.set_meta("is_parkour_obstacle", true)
+	body.set_meta("parkour_action_hint", String(action_hint))
 	construction_objects.add_child(body)
+	return body
 
+
+func _add_obstacle_block(body: StaticBody2D, local_position: Vector2, size: Vector2, color: Color = OBSTACLE_COLOR) -> Rect2:
 	var collision := CollisionShape2D.new()
+	collision.position = local_position
 	var shape := RectangleShape2D.new()
 	shape.size = size
 	collision.shape = shape
 	body.add_child(collision)
 
 	var visual := Polygon2D.new()
-	visual.name = "Visual"
-	visual.color = OBSTACLE_COLOR
+	visual.color = color
+	visual.position = local_position
 	visual.polygon = PackedVector2Array([
 		Vector2(-size.x * 0.5, -size.y * 0.5),
 		Vector2(size.x * 0.5, -size.y * 0.5),
@@ -412,7 +379,20 @@ func _create_obstacle_body(spawn_position: Vector2, size: Vector2) -> StaticBody
 		Vector2(-size.x * 0.5, size.y * 0.5)
 	])
 	body.add_child(visual)
+	return Rect2(local_position - size * 0.5, size)
 
+
+func _finalize_obstacle_profile(body: StaticBody2D, bounds: Rect2) -> void:
+	body.set_meta("parkour_top_y", body.global_position.y + bounds.position.y)
+	body.set_meta("parkour_bottom_y", body.global_position.y + bounds.end.y)
+	body.set_meta("parkour_width", bounds.size.x)
+	body.set_meta("parkour_height", bounds.size.y)
+
+
+func _create_obstacle_body(spawn_position: Vector2, size: Vector2, action_hint: StringName = &"") -> StaticBody2D:
+	var body := _create_obstacle_root(spawn_position, action_hint)
+	var bounds := _add_obstacle_block(body, Vector2.ZERO, size)
+	_finalize_obstacle_profile(body, bounds)
 	return body
 
 
