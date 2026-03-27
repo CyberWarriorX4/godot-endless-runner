@@ -26,6 +26,7 @@ const JUMP_CUE_EYE_COLOR := Color(0.95, 0.98, 1.0, 1.0)
 @export var auto_jump_front_detection_boost := 24.0
 @export var auto_parkour_cooldown := 0.28
 @export var parkour_collision_ignore_duration := 0.22
+@export var climb_forward_clearance := 18.0
 @export var stable_pose_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var stable_pose_jitter_multiplier: float = 0.18
 @export_range(1.0, 1.4, 0.01) var stickman_height_scale: float = 1.2
@@ -61,6 +62,7 @@ var _is_sliding := false
 var _is_climbing := false
 var _slide_time_left := 0.0
 var _climb_target_y := 0.0
+var _climb_target_x := 0.0
 var _base_shape_size: Vector2
 var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
@@ -237,21 +239,17 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
+	if _should_auto_climb(obstacle):
+		_start_climb(obstacle)
+		return
+
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if not action_hint.is_empty():
 		if _execute_hint_action(action_hint, obstacle):
 			return
 
-	if is_on_floor():
-		if _should_auto_vault(obstacle):
-			_start_auto_vault()
-			return
-		if _should_auto_climb(obstacle):
-			_start_climb(float(obstacle["top"]) - _get_player_half_height())
-		return
-
-	if _should_airborne_climb(obstacle):
-		_start_climb(float(obstacle["top"]) - _get_player_half_height())
+	if is_on_floor() and _should_auto_vault(obstacle):
+		_start_auto_vault()
 		return
 
 	if _should_auto_grapple(obstacle):
@@ -274,7 +272,7 @@ func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
 				return true
 		"climb", "zipline":
 			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-				_start_climb(float(obstacle["top"]) - _get_player_half_height())
+				_start_climb(obstacle)
 				return true
 		"grapple":
 			if _should_auto_grapple(obstacle):
@@ -312,8 +310,15 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 
 
 func _should_auto_climb(obstacle: Dictionary) -> bool:
-	var height_diff := _get_player_feet_y() - float(obstacle["top"])
-	return height_diff > climb_height_min and height_diff < climb_height_max
+	if obstacle.is_empty():
+		return false
+	var obstacle_top := float(obstacle["top"])
+	var feet_y := _get_player_feet_y()
+	if obstacle_top >= feet_y:
+		return false
+	var climb_target := obstacle_top - _get_player_half_height()
+	var climb_distance := global_position.y - climb_target
+	return climb_distance > 6.0 and climb_distance <= climb_height_max * 1.7
 
 
 func _should_auto_vault(obstacle: Dictionary) -> bool:
@@ -325,12 +330,7 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
-	if is_on_floor():
-		return false
-	if velocity.y < -80.0:
-		return false
-	var height_diff := _get_player_feet_y() - float(obstacle["top"])
-	return height_diff > climb_height_min * 0.72 and height_diff < climb_height_max * 1.2
+	return _should_auto_climb(obstacle)
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
@@ -382,32 +382,46 @@ func _get_player_half_height() -> float:
 	return shape.size.y * 0.5
 
 
+func _get_player_half_width() -> float:
+	var shape := player_shape.shape as RectangleShape2D
+	return shape.size.x * 0.5
+
+
 func _get_player_feet_y() -> float:
 	return global_position.y + _get_player_half_height()
 
 
-func _start_climb(target_y: float) -> void:
+func _start_climb(obstacle: Dictionary) -> void:
 	_is_climbing = true
-	_climb_target_y = target_y
+	_climb_target_y = float(obstacle["top"]) - _get_player_half_height()
+	_climb_target_x = global_position.x
+	if obstacle.has("width"):
+		var target_offset_x := float(obstacle["width"]) * 0.5 + _get_player_half_width() + climb_forward_clearance
+		_climb_target_x += target_offset_x
 	velocity = Vector2.ZERO
 	trigger_vault_animation()
 
 
 func _process_climb(delta: float) -> void:
-	var direction: float = signf(_climb_target_y - global_position.y)
-	velocity = Vector2.ZERO
-	velocity.y = direction * climb_speed
+	var target_position := Vector2(_climb_target_x, _climb_target_y)
+	var to_target := target_position - global_position
+	if to_target.length_squared() <= 0.01:
+		_finish_climb()
+		return
 
+	velocity = to_target.normalized() * climb_speed
 	move_and_slide()
 
-	if absf(global_position.y - _climb_target_y) < maxf(6.0, climb_speed * delta):
-		global_position.y = _climb_target_y
+	if global_position.distance_to(target_position) < maxf(6.0, climb_speed * delta):
+		global_position = target_position
 		_finish_climb()
 
 
 func _finish_climb() -> void:
 	_is_climbing = false
 	velocity = Vector2.ZERO
+	_set_parkour_cooldown()
+	_set_parkour_collision_ignore(0.1)
 
 
 func _update_slide(delta: float) -> void:

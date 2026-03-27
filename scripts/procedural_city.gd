@@ -15,6 +15,9 @@ const OBSTACLE_LAYER := 1 << 1
 @export var obstacle_spawn_distance := 420.0
 @export var obstacle_min_height := 420.0
 @export var obstacle_max_height := 650.0
+@export var ground_surface_y := 590.0
+@export var obstacle_ground_clearance := 6.0
+@export var elevated_obstacle_min_clearance := 20.0
 @export var sky_textures: Array[Texture2D] = []
 @export var far_textures: Array[Texture2D] = []
 @export var mid_textures: Array[Texture2D] = []
@@ -269,8 +272,16 @@ func _get_powerup_color(item_id: String) -> Color:
 			return Color(0.91, 0.91, 0.91, 1.0)
 
 
+
+
+func _resolve_spawn_center_y(local_bottom: float, min_clearance: float, max_clearance: float) -> float:
+	var clearance := randf_range(min_clearance, maxf(min_clearance, max_clearance))
+	return ground_surface_y - clearance - local_bottom
+
+
 func _spawn_vault_hurdle() -> void:
-	var base_y := randf_range(obstacle_max_height - 6.0, obstacle_max_height + 16.0)
+	var local_bottom := 4.0
+	var base_y := _resolve_spawn_center_y(local_bottom, obstacle_ground_clearance, obstacle_ground_clearance + 8.0)
 	var hurdle := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, base_y), &"vault")
 	hurdle.name = "VaultHurdle"
 	var bounds := Rect2(Vector2(-8.0, -54.0), Vector2(16.0, 52.0))
@@ -282,8 +293,8 @@ func _spawn_vault_hurdle() -> void:
 
 func _spawn_climb_wall() -> void:
 	var wall_height := randf_range(150.0, 220.0)
-	var wall_top_y := randf_range(obstacle_min_height + 16.0, obstacle_max_height - 44.0)
-	var wall := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, wall_top_y + wall_height * 0.5), &"climb")
+	var wall_bottom_y := ground_surface_y - randf_range(0.0, 18.0)
+	var wall := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, wall_bottom_y - wall_height * 0.5), &"climb")
 	wall.name = "ClimbWall"
 	var bounds := _add_obstacle_block(wall, Vector2.ZERO, Vector2(44.0, wall_height))
 	var ledge_count := randi_range(2, 4)
@@ -313,8 +324,8 @@ func _spawn_climb_wall() -> void:
 
 func _spawn_zipline_rig() -> void:
 	var rig_height := randf_range(170.0, 230.0)
-	var rig_top_y := randf_range(obstacle_min_height - 48.0, obstacle_max_height - 150.0)
-	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_top_y + rig_height * 0.5), &"climb")
+	var rig_center_y := _resolve_spawn_center_y(rig_height * 0.5, elevated_obstacle_min_clearance + 22.0, elevated_obstacle_min_clearance + 76.0)
+	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_center_y), &"climb")
 	rig.name = "ZiplineRig"
 	var left_leg := _add_obstacle_block(rig, Vector2(-20.0, 0.0), Vector2(16.0, rig_height))
 	var right_leg := _add_obstacle_block(rig, Vector2(20.0, 0.0), Vector2(16.0, rig_height))
@@ -340,8 +351,8 @@ func _spawn_zipline_rig() -> void:
 func _spawn_grapple_gate() -> void:
 	var gate_width := randf_range(150.0, 230.0)
 	var gate_height := randf_range(140.0, 210.0)
-	var gate_top_y := randf_range(obstacle_min_height - 10.0, obstacle_max_height - 90.0)
-	var gate := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, gate_top_y + gate_height * 0.5), &"grapple")
+	var gate_center_y := _resolve_spawn_center_y(gate_height * 0.5, obstacle_ground_clearance, obstacle_ground_clearance + 20.0)
+	var gate := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, gate_center_y), &"grapple")
 	gate.name = "GrappleGate"
 	var bounds := _add_obstacle_block(gate, Vector2(-gate_width * 0.5, 0.0), Vector2(22.0, gate_height))
 	bounds = bounds.merge(_add_obstacle_block(gate, Vector2(gate_width * 0.5, 0.0), Vector2(22.0, gate_height)))
