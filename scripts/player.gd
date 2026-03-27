@@ -5,7 +5,7 @@ const SWIPE_THRESHOLD := 90.0
 const SETTINGS_PATH := "user://settings.cfg"
 
 const STICKMAN_COLOR := Color(0.01, 0.01, 0.01, 1.0)
-const STICKMAN_SHADOW_COLOR := Color(0.10, 0.10, 0.10, 0.95)
+const STICKMAN_SHADOW_COLOR := Color(0.04, 0.04, 0.04, 0.45)
 const STICKMAN_WIDTH := 11.0
 const STICKMAN_OUTLINE_WIDTH := 2.6
 const ACCENT_COLOR := Color(0.30, 0.95, 1.0, 1.0)
@@ -362,6 +362,8 @@ func _update_visuals(delta: float) -> void:
 
 
 func _draw_ready_run_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var cycle := _run_cycle_time
 	var breathe := sin(cycle * 1.5) * 0.4
 	var shoulder := Vector2(-13.5, -16.8 + breathe)
@@ -412,6 +414,8 @@ func _draw_ready_run_pose() -> void:
 
 
 func _draw_run_pose(velocity_factor: float) -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var cycle := _run_cycle_time
 
 	var stride := 18.0 + velocity_factor * 6.2
@@ -474,6 +478,9 @@ func _draw_jump_pose() -> void:
 	var upward := velocity.y < 0.0
 	var shoulder := Vector2(-13.0, -17.0 if upward else -13.0)
 	var hip := Vector2(-8.0, 9.0 if upward else 13.5)
+	var shadow_alpha := 0.22 if upward else 0.32
+	back_arm_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, shadow_alpha)
+	back_leg_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, shadow_alpha)
 	_draw_head(shoulder + Vector2(-7.0, -10.0) + _visual_jitter * 0.3, 7.2)
 	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
@@ -499,6 +506,8 @@ func _draw_jump_pose() -> void:
 
 
 func _draw_slide_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var center := Vector2(-3.0, 13.0)
 	_draw_head(center + Vector2(-15.0, -3.0) + _visual_jitter * 0.2, 6.5)
 	body_line.points = PackedVector2Array([center + Vector2(-9.0, 2.0) + _visual_jitter, center + Vector2(20.0, -3.0) + _visual_jitter])
@@ -525,6 +534,8 @@ func _draw_slide_pose() -> void:
 
 
 func _draw_climb_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var reach := sin(_run_cycle_time * 3.0)
 	var shoulder := Vector2(-9.0, -14.0)
 	var hip := Vector2(-8.0, 12.0)
@@ -553,6 +564,8 @@ func _draw_climb_pose() -> void:
 
 
 func _draw_vault_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var progress := _get_animation_progress(_vault_anim_time_left, _vault_anim_total_duration)
 	var shoulder := Vector2(-9.0 + 12.0 * progress, -10.0 + 7.0 * progress)
 	var hip := Vector2(-6.0 + 13.0 * progress, 10.0 + 2.0 * sin(progress * PI))
@@ -599,6 +612,8 @@ func _draw_vault_pose() -> void:
 
 
 func _draw_roll_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var progress := _get_animation_progress(_roll_anim_time_left, _roll_anim_total_duration)
 	var roll_spin := sin(progress * PI)
 	var recover := smoothstep(0.48, 1.0, progress)
@@ -637,6 +652,8 @@ func _draw_roll_pose() -> void:
 
 
 func _draw_grapple_pose() -> void:
+	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
+	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var progress := _get_animation_progress(_grapple_anim_time_left, _grapple_anim_total_duration)
 	var swing := sin(progress * PI * 1.35)
 	var delayed_swing := sin(maxf(progress - 0.18, 0.0) * PI * 1.35)
