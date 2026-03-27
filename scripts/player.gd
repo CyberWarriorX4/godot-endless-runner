@@ -517,8 +517,8 @@ func _draw_run_pose(velocity_factor: float) -> void:
 	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
 	var cycle := _run_cycle_time
 
-	var stride := 15.0 + velocity_factor * 3.4
-	var leg_lift := 7.5 + velocity_factor * 2.2
+	var stride := 15.5 + velocity_factor * 2.7
+	var leg_lift := 3.2 + velocity_factor * 1.2
 	var hip := Vector2(-5.8, 10.2)
 	var shoulder := Vector2(-11.6, -19.6)
 	var head_center := shoulder + Vector2(-4.0, -12.0)
@@ -534,18 +534,21 @@ func _draw_run_pose(velocity_factor: float) -> void:
 		shoulder + Vector2(body_curve, -2.0) + _visual_jitter
 	])
 
-	var leg_phase_a := sin(cycle * 1.48)
-	var leg_phase_b := sin(cycle * 1.48 + PI)
-	var front_knee := hip + Vector2(stride * 0.27 * leg_phase_a, 20.0 - leg_lift * maxf(leg_phase_a, 0.0) * 0.34)
-	var back_knee := hip + Vector2(-stride * 0.24 * leg_phase_a, 20.8 - leg_lift * maxf(leg_phase_b, 0.0) * 0.28)
-	var front_foot := hip + Vector2(stride * leg_phase_a, 35.0 - leg_lift * maxf(leg_phase_a, 0.0))
-	var back_foot := hip + Vector2(-stride * 0.86 * leg_phase_a, 35.6 - leg_lift * maxf(leg_phase_b, 0.0) * 0.85)
-	left_leg_line.points = PackedVector2Array([hip + Vector2(-2.3, 0.0) + _visual_jitter, front_knee + _visual_jitter * 0.6, front_foot + _visual_jitter * 0.35])
-	right_leg_line.points = PackedVector2Array([hip + Vector2(2.5, 1.1) + _visual_jitter, back_knee + _visual_jitter * 0.6, back_foot + _visual_jitter * 0.35])
+	var leg_phase := sin(cycle * 1.48)
+	var leg_phase_opposite := sin(cycle * 1.48 + PI)
+	var front_foot := hip + Vector2(stride * leg_phase, 34.5 - leg_lift * maxf(leg_phase, 0.0))
+	var back_foot := hip + Vector2(-stride * 0.88 * leg_phase, 35.2 - leg_lift * maxf(leg_phase_opposite, 0.0))
+	left_leg_line.points = PackedVector2Array([
+		hip + Vector2(-2.3, 0.0) + _visual_jitter * 0.5,
+		front_foot + _visual_jitter * 0.3
+	])
+	right_leg_line.points = PackedVector2Array([
+		hip + Vector2(2.5, 1.1) + _visual_jitter * 0.5,
+		back_foot + _visual_jitter * 0.3
+	])
 	back_leg_line.points = PackedVector2Array([
-		hip + Vector2(0.0, 0.8) + _visual_jitter * 0.4,
-		back_knee + Vector2(-0.2, 1.0) + _visual_jitter * 0.28,
-		back_foot + Vector2(-0.8, 1.2) + _visual_jitter * 0.2
+		hip + Vector2(0.0, 0.8) + _visual_jitter * 0.22,
+		back_foot + Vector2(-1.1, 0.8) + _visual_jitter * 0.16
 	])
 
 	var left_hand := shoulder + Vector2(-12.0 - stride * 0.46 * sin(cycle * 1.65 + _left_arm_swing_offset), 10.5 + 3.0 * sin(cycle * 1.05))
@@ -562,7 +565,7 @@ func _draw_run_pose(velocity_factor: float) -> void:
 		shoulder + Vector2(-1.0, 2.0) + _visual_jitter * 0.3,
 		shoulder + Vector2(11.0, 12.0 + 3.5 * sin(cycle * 0.95 + PI * 0.15)) + _visual_jitter * 0.2
 	])
-	_apply_limb_length_adjustment()
+	_apply_limb_length_adjustment(true, false)
 	_apply_ground_contact_to_legs()
 	_set_weapon_pose(Vector2.ZERO, Vector2.ZERO)
 	_update_trails(1.0)
@@ -613,42 +616,42 @@ func _draw_jump_pose(velocity_factor: float = 0.0) -> void:
 func _draw_slide_pose() -> void:
 	back_arm_line.default_color = STICKMAN_SHADOW_COLOR
 	back_leg_line.default_color = STICKMAN_SHADOW_COLOR
-	var center := Vector2(-4.0, 14.0)
-	_draw_head(center + Vector2(-10.8, -14.0) + _visual_jitter * 0.14, 7.0)
+	var center := Vector2(-2.0, 14.8)
+	_draw_head(center + Vector2(-12.8, -16.2) + _visual_jitter * 0.14, 7.2)
 	body_line.points = PackedVector2Array([
-		center + Vector2(-6.6, -5.4) + _visual_jitter,
-		center + Vector2(6.2, -8.8) + _visual_jitter,
-		center + Vector2(24.0, -4.6) + _visual_jitter
+		center + Vector2(-8.0, -4.8) + _visual_jitter * 0.65,
+		center + Vector2(7.6, -7.4) + _visual_jitter * 0.65,
+		center + Vector2(25.8, -5.8) + _visual_jitter * 0.65
 	])
 	arms_line.points = PackedVector2Array([
-		center + Vector2(-4.0, 0.0) + _visual_jitter * 0.8,
-		center + Vector2(6.6, -1.8) + _visual_jitter * 0.8,
-		center + Vector2(18.0, -0.2) + _visual_jitter * 0.8
+		center + Vector2(-5.0, -0.8) + _visual_jitter * 0.6,
+		center + Vector2(6.2, -1.8) + _visual_jitter * 0.6,
+		center + Vector2(19.0, -0.6) + _visual_jitter * 0.6
 	])
 	back_arm_line.points = PackedVector2Array([
-		center + Vector2(0.4, 0.4) + _visual_jitter * 0.2,
-		center + Vector2(11.8, 2.4) + _visual_jitter * 0.15
+		center + Vector2(-0.2, 0.8) + _visual_jitter * 0.18,
+		center + Vector2(11.0, 3.2) + _visual_jitter * 0.15
 	])
+	# Football-style slide: front leg extended, rear leg trailing and bent.
 	left_leg_line.points = PackedVector2Array([
-		center + Vector2(4.0, 1.6) + _visual_jitter * 0.9,
-		center + Vector2(22.0, 8.0) + _visual_jitter * 0.65,
-		center + Vector2(37.5, 13.8) + _visual_jitter * 0.55
+		center + Vector2(5.0, 1.8) + _visual_jitter * 0.45,
+		center + Vector2(42.0, 6.2) + _visual_jitter * 0.3
 	])
 	right_leg_line.points = PackedVector2Array([
-		center + Vector2(2.0, 2.4) + _visual_jitter * 0.88,
-		center + Vector2(11.0, 12.6) + _visual_jitter * 0.62,
-		center + Vector2(18.0, 18.6) + _visual_jitter * 0.52
+		center + Vector2(3.8, 2.8) + _visual_jitter * 0.38,
+		center + Vector2(15.2, 13.6) + _visual_jitter * 0.28,
+		center + Vector2(24.0, 19.2) + _visual_jitter * 0.22
 	])
 	back_leg_line.points = PackedVector2Array([
-		center + Vector2(2.4, 2.7) + _visual_jitter * 0.22,
-		center + Vector2(14.2, 13.0) + _visual_jitter * 0.17
+		center + Vector2(3.0, 3.0) + _visual_jitter * 0.2,
+		center + Vector2(14.4, 13.5) + _visual_jitter * 0.15
 	])
-	_apply_limb_length_adjustment()
+	_apply_limb_length_adjustment(true, false)
 	_apply_ground_contact_to_legs()
 	_set_weapon_pose(center + Vector2(18.0, -0.2), Vector2(11.0, -1.0))
 	_update_trails(0.1)
-	_update_eye(center + Vector2(-10.8, -14.0), 0.3)
-	visual.rotation = deg_to_rad(-6.0)
+	_update_eye(center + Vector2(-12.8, -16.2), 0.3)
+	visual.rotation = deg_to_rad(-4.0)
 
 
 func _draw_climb_pose() -> void:
@@ -821,11 +824,11 @@ func _draw_head(center: Vector2, radius: float) -> void:
 	head_fill.polygon = points
 
 
-func _apply_limb_length_adjustment() -> void:
+func _apply_limb_length_adjustment(apply_arm_curve: bool = true, apply_leg_curve: bool = true) -> void:
 	body_line.points = _stretch_line_points(body_line.points, torso_length_scale)
 
 	if is_equal_approx(limb_length_scale, 1.0):
-		_apply_joint_curve_refinement()
+		_apply_joint_curve_refinement(apply_arm_curve, apply_leg_curve)
 		return
 
 	arms_line.points = _stretch_line_points(arms_line.points, limb_length_scale)
@@ -833,7 +836,7 @@ func _apply_limb_length_adjustment() -> void:
 	left_leg_line.points = _stretch_line_points(left_leg_line.points, limb_length_scale)
 	right_leg_line.points = _stretch_line_points(right_leg_line.points, limb_length_scale)
 	back_leg_line.points = _stretch_line_points(back_leg_line.points, limb_length_scale)
-	_apply_joint_curve_refinement()
+	_apply_joint_curve_refinement(apply_arm_curve, apply_leg_curve)
 
 
 func _apply_ground_contact_to_legs() -> void:
@@ -878,12 +881,14 @@ func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> Pa
 	return output
 
 
-func _apply_joint_curve_refinement() -> void:
-	arms_line.points = _bend_limb_points(arms_line.points, arm_curve_strength)
-	back_arm_line.points = _bend_limb_points(back_arm_line.points, arm_curve_strength * 0.75)
-	left_leg_line.points = _bend_limb_points(left_leg_line.points, leg_curve_strength)
-	right_leg_line.points = _bend_limb_points(right_leg_line.points, leg_curve_strength)
-	back_leg_line.points = _bend_limb_points(back_leg_line.points, leg_curve_strength * 0.72)
+func _apply_joint_curve_refinement(apply_arm_curve: bool = true, apply_leg_curve: bool = true) -> void:
+	if apply_arm_curve:
+		arms_line.points = _bend_limb_points(arms_line.points, arm_curve_strength)
+		back_arm_line.points = _bend_limb_points(back_arm_line.points, arm_curve_strength * 0.75)
+	if apply_leg_curve:
+		left_leg_line.points = _bend_limb_points(left_leg_line.points, leg_curve_strength)
+		right_leg_line.points = _bend_limb_points(right_leg_line.points, leg_curve_strength)
+		back_leg_line.points = _bend_limb_points(back_leg_line.points, leg_curve_strength * 0.72)
 
 
 func _bend_limb_points(points: PackedVector2Array, curve_strength: float) -> PackedVector2Array:
