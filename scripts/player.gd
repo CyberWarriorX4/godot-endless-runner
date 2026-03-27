@@ -84,6 +84,8 @@ var _parkour_collision_ignore_time_left := 0.0
 var _parkour_collision_override_active := false
 var _air_parkour_ready := false
 
+
+
 var control_mode: String = "touch"
 
 var _touch_active := false
@@ -107,6 +109,7 @@ var _grapple_anim_total_duration := 0.42
 
 const CLIMB_PHASE_ASCEND := 0
 const CLIMB_PHASE_DESCEND := 1
+const AIR_PARKOUR_INPUT_WINDOW := 0.72
 
 
 func _ready() -> void:
@@ -137,6 +140,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		_air_parkour_ready = false
+
+
 	_update_visuals(delta)
 
 
@@ -213,13 +218,16 @@ func _jump() -> void:
 		if _try_jump_triggered_vault():
 			return
 		_air_parkour_ready = true
+
 		velocity.y = jump_velocity
 		_jump_cue_time_left = JUMP_CUE_DURATION
 		_play_jump_fx()
 		return
 
+
 	if _air_parkour_ready:
 		_try_jump_triggered_air_parkour()
+
 
 
 func _slide() -> void:
@@ -236,8 +244,10 @@ func _slide() -> void:
 	_play_slide_fx()
 
 
+
 func _get_front_obstacle_profile() -> Dictionary:
 	_update_front_ray_for_jump_state()
+
 	front_ray.force_raycast_update()
 	if not front_ray.is_colliding():
 		return {}
@@ -248,10 +258,12 @@ func _get_front_obstacle_profile() -> Dictionary:
 	return _get_obstacle_profile(collider as CollisionObject2D)
 
 
+
 func _try_jump_triggered_vault() -> bool:
 	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
 		return false
 	var obstacle := _get_front_obstacle_profile()
+
 	if obstacle.is_empty():
 		return false
 	if not _should_auto_vault(obstacle):
@@ -265,23 +277,29 @@ func _try_jump_triggered_air_parkour() -> bool:
 		return false
 	var obstacle := _get_front_obstacle_profile()
 	if obstacle.is_empty():
+
 		return false
+
 
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if action_hint == "grapple":
 		if _should_auto_grapple(obstacle):
 			_start_auto_grapple()
 			_air_parkour_ready = false
+
+
 			return true
 		return false
 
 	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 		_start_climb(obstacle)
 		_air_parkour_ready = false
+
 		return true
 	if _should_auto_grapple(obstacle):
 		_start_auto_grapple()
 		_air_parkour_ready = false
+
 		return true
 	return false
 
