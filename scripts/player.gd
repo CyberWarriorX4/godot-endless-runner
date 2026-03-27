@@ -237,21 +237,17 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
+	if _should_auto_climb(obstacle):
+		_start_climb(float(obstacle["top"]) - _get_player_half_height())
+		return
+
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if not action_hint.is_empty():
 		if _execute_hint_action(action_hint, obstacle):
 			return
 
-	if is_on_floor():
-		if _should_auto_vault(obstacle):
-			_start_auto_vault()
-			return
-		if _should_auto_climb(obstacle):
-			_start_climb(float(obstacle["top"]) - _get_player_half_height())
-		return
-
-	if _should_airborne_climb(obstacle):
-		_start_climb(float(obstacle["top"]) - _get_player_half_height())
+	if is_on_floor() and _should_auto_vault(obstacle):
+		_start_auto_vault()
 		return
 
 	if _should_auto_grapple(obstacle):
@@ -312,8 +308,15 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 
 
 func _should_auto_climb(obstacle: Dictionary) -> bool:
-	var height_diff := _get_player_feet_y() - float(obstacle["top"])
-	return height_diff > climb_height_min and height_diff < climb_height_max
+	if obstacle.is_empty():
+		return false
+	var obstacle_top := float(obstacle["top"])
+	var feet_y := _get_player_feet_y()
+	if obstacle_top >= feet_y:
+		return false
+	var climb_target := obstacle_top - _get_player_half_height()
+	var climb_distance := global_position.y - climb_target
+	return climb_distance > 6.0 and climb_distance <= climb_height_max * 1.7
 
 
 func _should_auto_vault(obstacle: Dictionary) -> bool:
@@ -325,12 +328,7 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
-	if is_on_floor():
-		return false
-	if velocity.y < -80.0:
-		return false
-	var height_diff := _get_player_feet_y() - float(obstacle["top"])
-	return height_diff > climb_height_min * 0.72 and height_diff < climb_height_max * 1.2
+	return _should_auto_climb(obstacle)
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
