@@ -65,6 +65,7 @@ var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
 var _run_cycle_time := 0.0
+var _movement_visual_speed := 300.0
 var _left_arm_swing_offset := 0.0
 var _right_arm_swing_offset := PI
 var _visual_jitter := Vector2.ZERO
@@ -417,7 +418,8 @@ func _setup_visual_mode() -> void:
 
 
 func _update_visuals(delta: float) -> void:
-	var velocity_factor := clampf(absf(velocity.x) / 240.0, 0.0, 1.4)
+	var reference_speed := maxf(_movement_visual_speed, absf(velocity.x))
+	var velocity_factor := clampf(reference_speed / 300.0, 0.0, 1.45)
 	var cycle_speed := 10.4 + velocity_factor * 4.8
 	_run_cycle_time += delta * cycle_speed
 
@@ -449,9 +451,9 @@ func _update_visuals(delta: float) -> void:
 		_draw_slide_pose()
 		return
 	if not is_on_floor():
-		_draw_jump_pose()
+		_draw_jump_pose(velocity_factor)
 		return
-	if stable_pose_enabled:
+	if stable_pose_enabled and reference_speed < 60.0:
 		_draw_ready_run_pose()
 		return
 	_draw_run_pose(velocity_factor)
@@ -503,6 +505,7 @@ func _draw_ready_run_pose() -> void:
 		shoulder + Vector2(9.2, 12.0) + _visual_jitter * 0.12
 	])
 	_apply_limb_length_adjustment()
+	_apply_ground_contact_to_legs()
 	_set_weapon_pose(Vector2.ZERO, Vector2.ZERO)
 	_update_trails(1.0)
 	_update_eye(head_center, 0.32)
@@ -560,6 +563,7 @@ func _draw_run_pose(velocity_factor: float) -> void:
 		shoulder + Vector2(11.0, 12.0 + 3.5 * sin(cycle * 0.95 + PI * 0.15)) + _visual_jitter * 0.2
 	])
 	_apply_limb_length_adjustment()
+	_apply_ground_contact_to_legs()
 	_set_weapon_pose(Vector2.ZERO, Vector2.ZERO)
 	_update_trails(1.0)
 	_update_eye(head_center, panic)
@@ -570,19 +574,22 @@ func _draw_run_pose(velocity_factor: float) -> void:
 
 
 
-func _draw_jump_pose() -> void:
+func _draw_jump_pose(velocity_factor: float = 0.0) -> void:
 	var upward := velocity.y < 0.0
 	var shoulder := Vector2(-13.0, -17.0 if upward else -13.0)
 	var hip := Vector2(-8.0, 9.0 if upward else 13.5)
+	var reach_mix := 0.0
+	if front_ray.is_colliding():
+		reach_mix = clampf(0.2 + velocity_factor * 0.55, 0.0, 1.0)
 	# Hide the gray back-limb shadows while airborne to avoid a double-image look.
 	back_arm_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, 0.0)
 	back_leg_line.default_color = Color(STICKMAN_SHADOW_COLOR.r, STICKMAN_SHADOW_COLOR.g, STICKMAN_SHADOW_COLOR.b, 0.0)
 	_draw_head(shoulder + Vector2(-7.0, -10.0) + _visual_jitter * 0.3, 7.2)
 	body_line.points = PackedVector2Array([hip + _visual_jitter, shoulder + _visual_jitter])
 	arms_line.points = PackedVector2Array([
-		shoulder + Vector2(-20.0, -7.0 if upward else 6.0) + _visual_jitter,
+		shoulder + Vector2(-20.0 - 5.0 * reach_mix, -7.0 - 18.0 * reach_mix if upward else 6.0 - 12.0 * reach_mix) + _visual_jitter,
 		shoulder + Vector2(-2.0, 1.0) + _visual_jitter,
-		shoulder + Vector2(15.0, 9.0 if upward else 3.0) + _visual_jitter
+		shoulder + Vector2(15.0 + 11.0 * reach_mix, 9.0 - 14.0 * reach_mix if upward else 3.0 - 10.0 * reach_mix) + _visual_jitter
 	])
 	back_arm_line.points = PackedVector2Array()
 	left_leg_line.points = PackedVector2Array([hip + _visual_jitter, hip + Vector2(-16.0, 23.0) + _visual_jitter * 0.45])
@@ -617,6 +624,7 @@ func _draw_slide_pose() -> void:
 		center + Vector2(12.0, 16.0) + _visual_jitter * 0.2
 	])
 	_apply_limb_length_adjustment()
+	_apply_ground_contact_to_legs()
 	_set_weapon_pose(center + Vector2(16.0, 8.0), Vector2(18.0, -4.0))
 	_update_trails(0.1)
 	_update_eye(center + Vector2(-15.0, -3.0), 0.4)
@@ -735,6 +743,7 @@ func _draw_roll_pose() -> void:
 		center + Vector2(7.0 + 9.0 * recover, 12.0 - 2.4 * roll_spin) + _visual_jitter * 0.15
 	])
 	_apply_limb_length_adjustment()
+	_apply_ground_contact_to_legs()
 	_set_weapon_pose(center + Vector2(8.0 + 12.0 * recover, 7.0 - 5.0 * recover), Vector2(12.0, -10.0))
 	_update_trails(0.1)
 	_update_eye(center + Vector2(3.0, -8.0), 0.35)
@@ -805,6 +814,37 @@ func _apply_limb_length_adjustment() -> void:
 	right_leg_line.points = _stretch_line_points(right_leg_line.points, limb_length_scale)
 	back_leg_line.points = _stretch_line_points(back_leg_line.points, limb_length_scale)
 	_apply_joint_curve_refinement()
+
+
+func _apply_ground_contact_to_legs() -> void:
+	if not is_on_floor():
+		return
+	var ground_y := _get_ground_contact_local_y()
+	left_leg_line.points = _clamp_limb_tip_to_ground(left_leg_line.points, ground_y)
+	right_leg_line.points = _clamp_limb_tip_to_ground(right_leg_line.points, ground_y)
+	back_leg_line.points = _clamp_limb_tip_to_ground(back_leg_line.points, ground_y + 0.8)
+
+
+func _get_ground_contact_local_y() -> float:
+	var visual_scale_y := visual.global_scale.y
+	if is_zero_approx(visual_scale_y):
+		visual_scale_y = 1.0
+	return (_get_player_feet_y() - visual.global_position.y) / visual_scale_y
+
+
+func _clamp_limb_tip_to_ground(points: PackedVector2Array, ground_y: float) -> PackedVector2Array:
+	if points.size() < 2:
+		return points
+	var output := PackedVector2Array(points)
+	var tip_index := output.size() - 1
+	var tip := output[tip_index]
+	if tip.y <= ground_y:
+		return output
+	var penetration := tip.y - ground_y
+	output[tip_index].y = ground_y
+	if output.size() >= 3:
+		output[tip_index - 1].y = maxf(output[tip_index - 1].y - penetration * 0.72, output[0].y + 2.0)
+	return output
 
 
 func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> PackedVector2Array:
@@ -999,3 +1039,7 @@ func trigger_roll_animation(duration: float = roll_animation_duration) -> void:
 func trigger_grapple_animation(duration: float = grapple_animation_duration) -> void:
 	_grapple_anim_total_duration = maxf(duration, 0.01)
 	_grapple_anim_time_left = _grapple_anim_total_duration
+
+
+func set_world_speed_reference(speed: float) -> void:
+	_movement_visual_speed = maxf(0.0, speed)

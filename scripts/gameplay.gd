@@ -83,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	_run_time_seconds += delta
 	_update_powerup_timers(delta)
 	_handle_powerup_activation_input()
+	player.set_world_speed_reference(_get_effective_world_speed())
 	_check_player_fail_bounds(delta)
 	if _magnet_time_left > 0.0:
 		procedural_city.apply_collection_magnet(player.global_position, ShopSystem.get_magnet_radius(), ShopSystem.get_magnet_pull_strength(), delta)
