@@ -78,6 +78,11 @@ width = 4.0
 default_color = Color(0, 0, 0, 1)
 width = 4.0
 
+[node name="BackArm" type="Line2D" parent="Visual"]
+z_index = -1
+default_color = Color(0.180392, 0.180392, 0.180392, 0.819608)
+width = 3.6
+
 [node name="ArmsTrail" type="Line2D" parent="Visual"]
 default_color = Color(0.94902, 0.219608, 0.219608, 0.239216)
 width = 3.0
@@ -94,9 +99,19 @@ width = 3.0
 default_color = Color(0, 0, 0, 1)
 width = 4.0
 
+[node name="BackLeg" type="Line2D" parent="Visual"]
+z_index = -1
+default_color = Color(0.180392, 0.180392, 0.180392, 0.819608)
+width = 3.6
+
 [node name="RightLegTrail" type="Line2D" parent="Visual"]
 default_color = Color(0.94902, 0.219608, 0.219608, 0.239216)
 width = 3.0
+
+[node name="Weapon" type="Line2D" parent="Visual"]
+z_index = 1
+default_color = Color(0.160784, 0.160784, 0.160784, 1)
+width = 3.3
 
 [node name="Effects" type="Node2D" parent="."]
 
