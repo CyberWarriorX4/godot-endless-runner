@@ -248,7 +248,7 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
-	if _should_auto_climb(obstacle):
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 		_start_climb(obstacle)
 		return
 
@@ -268,8 +268,10 @@ func _check_auto_parkour() -> void:
 func _update_front_ray_for_jump_state() -> void:
 	var target := front_ray.target_position
 	target.x = 40.0
+	target.y = 0.0
 	if not is_on_floor():
 		target.x += auto_jump_front_detection_boost
+		target.y = clampf(maxf(14.0, velocity.y * 0.045), -18.0, 38.0)
 	front_ray.target_position = target
 
 
@@ -339,7 +341,18 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
-	return _should_auto_climb(obstacle)
+	if is_on_floor() or obstacle.is_empty():
+		return false
+	var obstacle_top := float(obstacle["top"])
+	var feet_y := _get_player_feet_y()
+	var head_y := global_position.y - _get_player_half_height()
+	var reach_min_y := head_y - 28.0
+	var reach_max_y := feet_y + 18.0
+	if obstacle_top < reach_min_y or obstacle_top > reach_max_y:
+		return false
+	var climb_target := obstacle_top - _get_player_half_height()
+	var climb_distance := absf(global_position.y - climb_target)
+	return climb_distance <= climb_height_max * 2.1
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
