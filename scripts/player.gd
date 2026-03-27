@@ -20,6 +20,8 @@ const STABLE_JITTER_BLEND_SPEED := 12.0
 @export var climb_speed := 520.0
 @export var stable_pose_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var stable_pose_jitter_multiplier: float = 0.18
+@export_range(1.0, 1.4, 0.01) var stickman_height_scale: float = 1.08
+@export_range(1.0, 1.25, 0.01) var limb_length_scale: float = 1.07
 
 @onready var player_shape: CollisionShape2D = $CollisionShape2D
 @onready var sensor: Area2D = $Sensor
@@ -288,6 +290,7 @@ func _reset_slide() -> void:
 
 
 func _setup_visual_mode() -> void:
+	visual.scale = Vector2(1.0, stickman_height_scale)
 	head_fill.color = STICKMAN_COLOR
 	for line in [head_line, body_line, arms_line, left_leg_line, right_leg_line]:
 		line.default_color = STICKMAN_COLOR
@@ -401,6 +404,7 @@ func _draw_ready_run_pose() -> void:
 		shoulder + Vector2(-0.6, 2.0) + _visual_jitter * 0.15,
 		shoulder + Vector2(9.2, 12.0) + _visual_jitter * 0.12
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(Vector2.ZERO, Vector2.ZERO)
 	_update_trails(1.0)
 	_update_eye(head_center, 0.32)
@@ -455,6 +459,7 @@ func _draw_run_pose(velocity_factor: float) -> void:
 		shoulder + Vector2(-1.0, 2.0) + _visual_jitter * 0.3,
 		shoulder + Vector2(11.0, 12.0 + 3.5 * sin(cycle * 0.95 + PI * 0.15)) + _visual_jitter * 0.2
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(Vector2.ZERO, Vector2.ZERO)
 	_update_trails(1.0)
 	_update_eye(head_center, panic)
@@ -486,6 +491,7 @@ func _draw_jump_pose() -> void:
 		hip + Vector2(1.0, 1.0) + _visual_jitter * 0.3,
 		hip + Vector2(10.0, 19.0 if upward else 22.0) + _visual_jitter * 0.2
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(shoulder + Vector2(15.0, 8.0 if upward else 4.0), Vector2(12.0, -21.0 if upward else -8.0))
 	_update_trails(0.12)
 	_update_eye(shoulder + Vector2(-7.0, -10.0), 0.5)
@@ -511,6 +517,7 @@ func _draw_slide_pose() -> void:
 		center + Vector2(0.0, 3.0) + _visual_jitter * 0.3,
 		center + Vector2(12.0, 16.0) + _visual_jitter * 0.2
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(center + Vector2(16.0, 8.0), Vector2(18.0, -4.0))
 	_update_trails(0.1)
 	_update_eye(center + Vector2(-15.0, -3.0), 0.4)
@@ -538,6 +545,7 @@ func _draw_climb_pose() -> void:
 		hip + Vector2(0.0, 1.0) + _visual_jitter * 0.35,
 		hip + Vector2(9.0, 16.0) + _visual_jitter * 0.25
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(shoulder + Vector2(14.0, 15.0), Vector2(13.0, -18.0))
 	_update_trails(0.14)
 	_update_eye(shoulder + Vector2(-6.0, -10.0), 0.45)
@@ -583,6 +591,7 @@ func _draw_vault_pose() -> void:
 		hip + Vector2(0.0, 1.2) + _visual_jitter * 0.25,
 		hip + Vector2(8.0 + 14.0 * extend_phase, 16.0 - 5.0 * tuck_phase) + _visual_jitter * 0.15
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(right_hand, Vector2(11.0 + 8.0 * reach_phase, -18.0))
 	_update_trails(0.14)
 	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.6)
@@ -620,6 +629,7 @@ func _draw_roll_pose() -> void:
 		center + Vector2(-1.0, 2.0) + _visual_jitter * 0.2,
 		center + Vector2(7.0 + 9.0 * recover, 12.0 - 2.4 * roll_spin) + _visual_jitter * 0.15
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(center + Vector2(8.0 + 12.0 * recover, 7.0 - 5.0 * recover), Vector2(12.0, -10.0))
 	_update_trails(0.1)
 	_update_eye(center + Vector2(3.0, -8.0), 0.35)
@@ -658,6 +668,7 @@ func _draw_grapple_pose() -> void:
 		hip + Vector2(0.0, 1.0) + _visual_jitter * 0.3,
 		hip + Vector2(10.0 + 9.0 * delayed_swing, 20.0 - 2.5 * delayed_swing) + _visual_jitter * 0.2
 	])
+	_apply_limb_length_adjustment()
 	_set_weapon_pose(shoulder + Vector2(20.0 + 12.0 * swing, -6.0 + 9.0 * delayed_swing), Vector2(11.0, -16.0))
 	_update_trails(0.12)
 	_update_eye(shoulder + Vector2(-8.0, -9.0), 0.55)
@@ -672,6 +683,28 @@ func _draw_head(center: Vector2, radius: float) -> void:
 		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
 	head_line.points = points
 	head_fill.polygon = points
+
+
+func _apply_limb_length_adjustment() -> void:
+	if is_equal_approx(limb_length_scale, 1.0):
+		return
+
+	arms_line.points = _stretch_line_points(arms_line.points, limb_length_scale)
+	back_arm_line.points = _stretch_line_points(back_arm_line.points, limb_length_scale)
+	left_leg_line.points = _stretch_line_points(left_leg_line.points, limb_length_scale)
+	right_leg_line.points = _stretch_line_points(right_leg_line.points, limb_length_scale)
+	back_leg_line.points = _stretch_line_points(back_leg_line.points, limb_length_scale)
+
+
+func _stretch_line_points(points: PackedVector2Array, scale_factor: float) -> PackedVector2Array:
+	if points.size() <= 1:
+		return points
+	var output := PackedVector2Array()
+	var anchor := points[0]
+	output.append(anchor)
+	for i in range(1, points.size()):
+		output.append(anchor + (points[i] - anchor) * scale_factor)
+	return output
 
 
 func _update_eye(head_center: Vector2, intensity: float) -> void:
