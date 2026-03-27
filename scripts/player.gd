@@ -48,6 +48,8 @@ var _vault_anim_time_left := 0.0
 var _roll_anim_time_left := 0.0
 var _grapple_anim_time_left := 0.0
 var _run_cycle_time := 0.0
+var _left_arm_swing_offset := 0.0
+var _right_arm_swing_offset := PI
 var _visual_jitter := Vector2.ZERO
 
 var control_mode: String = "touch"
