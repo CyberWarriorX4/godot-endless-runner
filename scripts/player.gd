@@ -113,6 +113,7 @@ func _ready() -> void:
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
 	_default_collision_mask = collision_mask | OBSTACLE_COLLISION_MASK
 	collision_mask = _default_collision_mask
+	front_ray.hit_from_inside = true
 	_setup_visual_mode()
 
 	if not sensor.area_entered.is_connected(_on_hit):
@@ -134,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
+	_check_wall_stuck_parkour()
 	_update_visuals(delta)
 
 
@@ -272,7 +274,34 @@ func _update_front_ray_for_jump_state() -> void:
 	if not is_on_floor():
 		target.x += auto_jump_front_detection_boost
 		target.y = clampf(maxf(14.0, velocity.y * 0.045), -18.0, 38.0)
+
 	front_ray.target_position = target
+
+
+func _check_wall_stuck_parkour() -> void:
+	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
+		return
+	if is_on_floor():
+		return
+	if get_slide_collision_count() <= 0:
+		return
+
+	for i in range(get_slide_collision_count()):
+		var collision := get_slide_collision(i)
+		if collision == null:
+			continue
+		var wall_push := absf(collision.get_normal().x)
+		if wall_push < 0.45:
+			continue
+		var collider := collision.get_collider()
+		if collider == null or not collider is CollisionObject2D:
+			continue
+		var obstacle := _get_obstacle_profile(collider as CollisionObject2D)
+		if obstacle.is_empty():
+			continue
+		if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+			_start_climb(obstacle)
+			return
 
 
 func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
