@@ -432,7 +432,7 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 
 	var obstacle_height := float(obstacle["height"])
 	var player_height := _get_player_half_height() * 2.0
-	if obstacle_height > auto_vault_height_max or obstacle_height >= player_height:
+	if obstacle_height >= player_height:
 
 		return false
 	if not _is_obstacle_touching_player(obstacle):
