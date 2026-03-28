@@ -83,6 +83,8 @@ var _parkour_action_cooldown_left := 0.0
 var _parkour_collision_ignore_time_left := 0.0
 var _parkour_collision_override_active := false
 var _air_parkour_ready := false
+var _last_obstacle_contact_time_left := 0.0
+var _last_obstacle_contact_id := -1
 
 
 
@@ -110,6 +112,8 @@ var _grapple_anim_total_duration := 0.42
 const CLIMB_PHASE_ASCEND := 0
 const CLIMB_PHASE_DESCEND := 1
 const AIR_PARKOUR_INPUT_WINDOW := 0.72
+const PARKOUR_CONTACT_DISTANCE_BUFFER := 8.0
+const PARKOUR_CONTACT_GRACE_TIME := 0.18
 
 
 func _ready() -> void:
@@ -129,6 +133,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_animation_action_timers(delta)
+	_update_obstacle_contact_cache(delta)
 	if _is_climbing:
 		_process_climb(delta)
 		_update_visuals(delta)
@@ -138,6 +143,7 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	_update_slide(delta)
 	move_and_slide()
+	_capture_slide_contacts_for_parkour()
 	if is_on_floor():
 		_air_parkour_ready = false
 
@@ -266,6 +272,9 @@ func _try_jump_triggered_vault() -> bool:
 
 	if obstacle.is_empty():
 		return false
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint != "vault":
+		return false
 	if not _should_auto_vault(obstacle):
 		return false
 	_start_auto_vault()
@@ -282,7 +291,7 @@ func _try_jump_triggered_air_parkour() -> bool:
 
 
 	var action_hint := str(obstacle.get("action_hint", ""))
-	if action_hint == "grapple":
+	if action_hint == "grapple" or action_hint == "zipline":
 		if _should_auto_grapple(obstacle):
 			_start_auto_grapple()
 			_air_parkour_ready = false
@@ -291,16 +300,12 @@ func _try_jump_triggered_air_parkour() -> bool:
 			return true
 		return false
 
-	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+	if action_hint == "climb" and (_should_auto_climb(obstacle) or _should_airborne_climb(obstacle)):
 		_start_climb(obstacle)
 		_air_parkour_ready = false
 
 		return true
-	if _should_auto_grapple(obstacle):
-		_start_auto_grapple()
-		_air_parkour_ready = false
 
-		return true
 	return false
 
 
@@ -326,10 +331,6 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
-	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-		_start_climb(obstacle)
-		return
-
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if not action_hint.is_empty():
 		if _execute_hint_action(action_hint, obstacle):
@@ -337,6 +338,10 @@ func _check_auto_parkour() -> void:
 
 	if is_on_floor() and _should_auto_vault(obstacle):
 		_start_auto_vault()
+		return
+
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+		_start_climb(obstacle)
 		return
 
 	if _should_auto_grapple(obstacle):
@@ -386,11 +391,11 @@ func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
 			if _should_auto_vault(obstacle):
 				_start_auto_vault()
 				return true
-		"climb", "zipline":
+		"climb":
 			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 				_start_climb(obstacle)
 				return true
-		"grapple":
+		"grapple", "zipline":
 			if _should_auto_grapple(obstacle):
 				_start_auto_grapple()
 				return true
@@ -400,6 +405,7 @@ func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
 func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 	if collider.has_meta("is_parkour_obstacle"):
 		return {
+			"collider_id": collider.get_instance_id(),
 			"top": float(collider.get_meta("parkour_top_y", collider.global_position.y)),
 			"bottom": float(collider.get_meta("parkour_bottom_y", collider.global_position.y)),
 			"height": float(collider.get_meta("parkour_height", 0.0)),
@@ -415,6 +421,7 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 				var top := collision_shape.global_position.y - rectangle.size.y * 0.5
 				var bottom := collision_shape.global_position.y + rectangle.size.y * 0.5
 				return {
+					"collider_id": collider.get_instance_id(),
 					"top": top,
 					"bottom": bottom,
 					"height": rectangle.size.y,
@@ -428,6 +435,15 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 func _should_auto_climb(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "vault" or action_hint == "grapple" or action_hint == "zipline":
+		return false
+	if not _is_obstacle_touching_player(obstacle):
+		return false
+	var obstacle_height := float(obstacle["height"])
+	var player_height := _get_player_half_height() * 2.0
+	if obstacle_height <= player_height:
+		return false
 	var obstacle_top := float(obstacle["top"])
 	var feet_y := _get_player_feet_y()
 	if obstacle_top >= feet_y:
@@ -438,15 +454,28 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 
 
 func _should_auto_vault(obstacle: Dictionary) -> bool:
-	var obstacle_height := float(obstacle["height"])
-	if obstacle_height > auto_vault_height_max:
+	if obstacle.is_empty():
 		return false
-	var feet_to_top := absf(_get_player_feet_y() - float(obstacle["top"]))
-	return feet_to_top <= auto_vault_floor_tolerance
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
+		return false
+	var obstacle_height := float(obstacle["height"])
+	var player_height := _get_player_half_height() * 2.0
+	if obstacle_height >= player_height:
+		return false
+	if not _is_obstacle_touching_player(obstacle):
+		return false
+	return true
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
 	if is_on_floor() or obstacle.is_empty():
+		return false
+	if not _is_obstacle_touching_player(obstacle):
+		return false
+	var obstacle_height := float(obstacle["height"])
+	var player_height := _get_player_half_height() * 2.0
+	if obstacle_height <= player_height:
 		return false
 	var obstacle_top := float(obstacle["top"])
 	var feet_y := _get_player_feet_y()
@@ -461,11 +490,59 @@ func _should_airborne_climb(obstacle: Dictionary) -> bool:
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "zipline":
+		if not _is_obstacle_touching_player(obstacle):
+			return false
+		return true
 	if is_on_floor() or velocity.y < -420.0:
 		return false
 	var player_head_y := global_position.y - _get_player_half_height()
 	var top_gap := player_head_y - float(obstacle["top"])
 	return top_gap > auto_grapple_min_gap
+
+
+func _is_obstacle_touching_player(obstacle: Dictionary) -> bool:
+	var obstacle_id := int(obstacle.get("collider_id", -1))
+	if obstacle_id != -1 and obstacle_id == _last_obstacle_contact_id and _last_obstacle_contact_time_left > 0.0:
+		return true
+	_update_front_ray_for_jump_state()
+	front_ray.force_raycast_update()
+	if not front_ray.is_colliding():
+		return false
+	var collider := front_ray.get_collider()
+	if collider == null or not collider is CollisionObject2D:
+		return false
+	var collider_id := (collider as CollisionObject2D).get_instance_id()
+	if obstacle_id != -1 and collider_id != obstacle_id:
+		return false
+	var collision_distance := global_position.distance_to(front_ray.get_collision_point())
+	return collision_distance <= _get_player_half_width() + PARKOUR_CONTACT_DISTANCE_BUFFER
+
+
+func _update_obstacle_contact_cache(delta: float) -> void:
+	if _last_obstacle_contact_time_left > 0.0:
+		_last_obstacle_contact_time_left = maxf(0.0, _last_obstacle_contact_time_left - delta)
+		if _last_obstacle_contact_time_left <= 0.0:
+			_last_obstacle_contact_id = -1
+
+
+func _capture_slide_contacts_for_parkour() -> void:
+	if get_slide_collision_count() <= 0:
+		return
+	for i in range(get_slide_collision_count()):
+		var collision := get_slide_collision(i)
+		if collision == null:
+			continue
+		var collider := collision.get_collider()
+		if collider == null or not collider is CollisionObject2D:
+			continue
+		var collider_body := collider as CollisionObject2D
+		if not collider_body.has_meta("is_parkour_obstacle"):
+			continue
+		_last_obstacle_contact_id = collider_body.get_instance_id()
+		_last_obstacle_contact_time_left = PARKOUR_CONTACT_GRACE_TIME
+		return
 
 
 func _start_auto_vault() -> void:
