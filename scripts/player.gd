@@ -144,6 +144,10 @@ func _physics_process(delta: float) -> void:
 	_update_slide(delta)
 	move_and_slide()
 	_capture_slide_contacts_for_parkour()
+
+	_check_auto_parkour()
+	_check_wall_stuck_parkour()
+
 	if is_on_floor():
 		_air_parkour_ready = false
 
@@ -435,9 +439,10 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 func _should_auto_climb(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
-	var action_hint := str(obstacle.get("action_hint", ""))
-	if action_hint == "vault" or action_hint == "grapple" or action_hint == "zipline":
-		return false
+
+
+
+
 	if not _is_obstacle_touching_player(obstacle):
 		return false
 	var obstacle_height := float(obstacle["height"])
@@ -456,15 +461,21 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+
+
+    
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
 		return false
+
 	var obstacle_height := float(obstacle["height"])
 	var player_height := _get_player_half_height() * 2.0
-	if obstacle_height >= player_height:
+	if obstacle_height > auto_vault_height_max or obstacle_height >= player_height:
+
 		return false
 	if not _is_obstacle_touching_player(obstacle):
 		return false
+
 	return true
 
 
