@@ -284,9 +284,6 @@ func _try_jump_triggered_vault() -> bool:
 
 	if obstacle.is_empty():
 		return false
-	var action_hint := str(obstacle.get("action_hint", ""))
-	if action_hint != "vault":
-		return false
 	if not _should_auto_vault(obstacle):
 		return false
 	_start_auto_vault()
@@ -312,7 +309,7 @@ func _try_jump_triggered_air_parkour() -> bool:
 			return true
 		return false
 
-	if action_hint == "climb" and (_should_auto_climb(obstacle) or _should_airborne_climb(obstacle)):
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 		_start_climb(obstacle)
 		_air_parkour_ready = false
 
@@ -344,30 +341,10 @@ func _check_auto_parkour() -> void:
 		return
 
 	var action_hint := str(obstacle.get("action_hint", ""))
-	match action_hint:
-		"vault":
-			if is_on_floor() and _should_auto_vault(obstacle):
-				_start_auto_vault()
-				return
-		"climb":
-			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-				_start_climb(obstacle)
-				return
-		"grapple", "zipline":
-			if _should_auto_grapple(obstacle):
-				_start_auto_grapple()
-				return
-		_:
-			if _execute_hint_action(action_hint, obstacle):
-				return
-
-	if is_on_floor() and _should_auto_vault(obstacle):
-		_start_auto_vault()
-		return
-
-	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-		_start_climb(obstacle)
-		return
+	if action_hint == "grapple" or action_hint == "zipline":
+		if _should_auto_grapple(obstacle):
+			_start_auto_grapple()
+			return
 
 	if _should_auto_grapple(obstacle):
 		_start_auto_grapple()
@@ -388,44 +365,9 @@ func _update_front_ray_for_jump_state() -> void:
 func _check_wall_stuck_parkour() -> void:
 	if _is_climbing or _is_sliding or _parkour_action_cooldown_left > 0.0:
 		return
-	if is_on_floor():
-		return
-	if get_slide_collision_count() <= 0:
-		return
-
-	for i in range(get_slide_collision_count()):
-		var collision := get_slide_collision(i)
-		if collision == null:
-			continue
-		var wall_push := absf(collision.get_normal().x)
-		if wall_push < 0.45:
-			continue
-		var collider := collision.get_collider()
-		if collider == null or not collider is CollisionObject2D:
-			continue
-		var obstacle := _get_obstacle_profile(collider as CollisionObject2D)
-		if obstacle.is_empty():
-			continue
-		if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-			_start_climb(obstacle)
-			return
-
-
-func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
-	match action_hint:
-		"vault":
-			if _should_auto_vault(obstacle):
-				_start_auto_vault()
-				return true
-		"climb":
-			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-				_start_climb(obstacle)
-				return true
-		"grapple", "zipline":
-			if _should_auto_grapple(obstacle):
-				_start_auto_grapple()
-				return true
-	return false
+	# Climb now requires jump input while airborne (double-jump flow),
+	# so this stuck-wall helper no longer force-starts climb automatically.
+	return
 
 
 func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
@@ -488,17 +430,9 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
 
-
-
-
-    
-	var action_hint := str(obstacle.get("action_hint", ""))
-	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
-		return false
-
 	var obstacle_height := float(obstacle["height"])
 	var player_height := _get_player_half_height() * 2.0
-	if obstacle_height > auto_vault_height_max or obstacle_height >= player_height:
+	if obstacle_height >= player_height:
 
 		return false
 	if not _is_obstacle_touching_player(obstacle):
