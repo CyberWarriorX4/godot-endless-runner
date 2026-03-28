@@ -349,7 +349,7 @@ func _spawn_climb_wall() -> void:
 func _spawn_zipline_rig() -> void:
 	var rig_height := randf_range(190.0, 252.0)
 	var rig_center_y := _resolve_spawn_center_y(rig_height * 0.5, elevated_obstacle_min_clearance + 22.0, elevated_obstacle_min_clearance + 76.0)
-	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_center_y), &"climb")
+	var rig := _create_obstacle_root(Vector2(_next_obstacle_spawn_x, rig_center_y), &"zipline")
 	rig.name = "ZiplineRig"
 
 	var rig_span := randf_range(58.0, 74.0)
