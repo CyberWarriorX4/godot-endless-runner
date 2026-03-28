@@ -121,6 +121,10 @@ func _ready() -> void:
 	_base_shape_size = (player_shape.shape as RectangleShape2D).size
 	_default_collision_mask = collision_mask | OBSTACLE_COLLISION_MASK
 	collision_mask = _default_collision_mask
+	front_ray.enabled = true
+	front_ray.collision_mask = OBSTACLE_COLLISION_MASK
+	front_ray.collide_with_bodies = true
+	front_ray.collide_with_areas = false
 	front_ray.hit_from_inside = true
 	_setup_visual_mode()
 
@@ -145,8 +149,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_capture_slide_contacts_for_parkour()
 
+
 	_check_auto_parkour()
 	_check_wall_stuck_parkour()
+
 
 	if is_on_floor():
 		_air_parkour_ready = false
@@ -443,6 +449,8 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 
 
 
+
+
 	if not _is_obstacle_touching_player(obstacle):
 		return false
 	var obstacle_height := float(obstacle["height"])
@@ -461,6 +469,7 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+
 
 
     
