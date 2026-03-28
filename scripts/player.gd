@@ -290,7 +290,7 @@ func _try_jump_triggered_air_parkour() -> bool:
 
 
 	var action_hint := str(obstacle.get("action_hint", ""))
-	if action_hint == "grapple":
+	if action_hint == "grapple" or action_hint == "zipline":
 		if _should_auto_grapple(obstacle):
 			_start_auto_grapple()
 			_air_parkour_ready = false
@@ -334,10 +334,6 @@ func _check_auto_parkour() -> void:
 	if obstacle.is_empty():
 		return
 
-	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
-		_start_climb(obstacle)
-		return
-
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if not action_hint.is_empty():
 		if _execute_hint_action(action_hint, obstacle):
@@ -345,6 +341,10 @@ func _check_auto_parkour() -> void:
 
 	if is_on_floor() and _should_auto_vault(obstacle):
 		_start_auto_vault()
+		return
+
+	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+		_start_climb(obstacle)
 		return
 
 	if _should_auto_grapple(obstacle):
@@ -394,11 +394,11 @@ func _execute_hint_action(action_hint: String, obstacle: Dictionary) -> bool:
 			if _should_auto_vault(obstacle):
 				_start_auto_vault()
 				return true
-		"climb", "zipline":
+		"climb":
 			if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
 				_start_climb(obstacle)
 				return true
-		"grapple":
+		"grapple", "zipline":
 			if _should_auto_grapple(obstacle):
 				_start_auto_grapple()
 				return true
@@ -438,6 +438,7 @@ func _get_obstacle_profile(collider: CollisionObject2D) -> Dictionary:
 func _should_auto_climb(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+
 	if not _is_obstacle_touching_player(obstacle):
 		return false
 	var obstacle_height := float(obstacle["height"])
@@ -456,6 +457,11 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+    
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
+		return false
+
 	var obstacle_height := float(obstacle["height"])
 	var player_height := _get_player_half_height() * 2.0
 	if obstacle_height > auto_vault_height_max or obstacle_height >= player_height:
