@@ -439,6 +439,7 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
 
+
 	if not _is_obstacle_touching_player(obstacle):
 		return false
 	var obstacle_height := float(obstacle["height"])
@@ -457,6 +458,7 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
+
     
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
@@ -465,11 +467,11 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 	var obstacle_height := float(obstacle["height"])
 	var player_height := _get_player_half_height() * 2.0
 	if obstacle_height > auto_vault_height_max or obstacle_height >= player_height:
+
 		return false
 	if not _is_obstacle_touching_player(obstacle):
 		return false
-	var feet_to_top := absf(_get_player_feet_y() - float(obstacle["top"]))
-	return feet_to_top <= auto_vault_floor_tolerance
+	return true
 
 
 func _should_airborne_climb(obstacle: Dictionary) -> bool:
@@ -494,6 +496,11 @@ func _should_airborne_climb(obstacle: Dictionary) -> bool:
 
 
 func _should_auto_grapple(obstacle: Dictionary) -> bool:
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint == "zipline":
+		if not _is_obstacle_touching_player(obstacle):
+			return false
+		return true
 	if is_on_floor() or velocity.y < -420.0:
 		return false
 	var player_head_y := global_position.y - _get_player_half_height()
