@@ -144,8 +144,10 @@ func _physics_process(delta: float) -> void:
 	_update_slide(delta)
 	move_and_slide()
 	_capture_slide_contacts_for_parkour()
+
 	_check_auto_parkour()
 	_check_wall_stuck_parkour()
+
 	if is_on_floor():
 		_air_parkour_ready = false
 
@@ -274,6 +276,9 @@ func _try_jump_triggered_vault() -> bool:
 
 	if obstacle.is_empty():
 		return false
+	var action_hint := str(obstacle.get("action_hint", ""))
+	if action_hint != "vault":
+		return false
 	if not _should_auto_vault(obstacle):
 		return false
 	_start_auto_vault()
@@ -299,16 +304,12 @@ func _try_jump_triggered_air_parkour() -> bool:
 			return true
 		return false
 
-	if _should_auto_climb(obstacle) or _should_airborne_climb(obstacle):
+	if action_hint == "climb" and (_should_auto_climb(obstacle) or _should_airborne_climb(obstacle)):
 		_start_climb(obstacle)
 		_air_parkour_ready = false
 
 		return true
-	if _should_auto_grapple(obstacle):
-		_start_auto_grapple()
-		_air_parkour_ready = false
 
-		return true
 	return false
 
 
@@ -440,6 +441,8 @@ func _should_auto_climb(obstacle: Dictionary) -> bool:
 		return false
 
 
+
+
 	if not _is_obstacle_touching_player(obstacle):
 		return false
 	var obstacle_height := float(obstacle["height"])
@@ -459,6 +462,7 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 	if obstacle.is_empty():
 		return false
 
+
     
 	var action_hint := str(obstacle.get("action_hint", ""))
 	if action_hint == "climb" or action_hint == "grapple" or action_hint == "zipline":
@@ -471,6 +475,7 @@ func _should_auto_vault(obstacle: Dictionary) -> bool:
 		return false
 	if not _is_obstacle_touching_player(obstacle):
 		return false
+
 	return true
 
 
