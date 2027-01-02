@@ -1,4 +1,4 @@
-name: Build Godot Endless Runner EXE
+name: Shadow Running - Multi Platform Build
 
 on:
   workflow_dispatch:
@@ -10,9 +10,15 @@ permissions:
   contents: read
 
 jobs:
-  build-windows:
+  build:
+    name: Build ${{ matrix.platform }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [Windows, APK, AAB]
 
     env:
       GODOT_VERSION: 4.4.1
@@ -21,10 +27,33 @@ jobs:
       - name: Download project
         uses: actions/checkout@v4
 
-      - name: Install Godot
+      - name: Setup Java
+        if: matrix.platform != 'Windows'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        if: matrix.platform != 'Windows'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android dependencies
+        if: matrix.platform != 'Windows'
+        run: |
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0" \
+            "ndk;23.2.8568313" \
+            "cmake;3.10.2.4988404"
+
+      - name: Install Godot Engine
         run: |
           set -e
-          V="${GODOT_VERSION}"
+          V="$GODOT_VERSION"
           URL="https://github.com/godotengine/godot-builds/releases/download/${V}-stable"
 
           curl -fL --retry 3 \
@@ -32,6 +61,7 @@ jobs:
             -o /tmp/godot.zip
 
           unzip -q /tmp/godot.zip -d /tmp/godot
+
           chmod +x /tmp/godot/Godot*
           sudo mv /tmp/godot/Godot* /usr/local/bin/godot
 
@@ -40,7 +70,7 @@ jobs:
       - name: Install Export Templates
         run: |
           set -e
-          V="${GODOT_VERSION}"
+          V="$GODOT_VERSION"
           URL="https://github.com/godotengine/godot-builds/releases/download/${V}-stable"
 
           curl -fL --retry 3 \
@@ -50,34 +80,128 @@ jobs:
           unzip -q /tmp/templates.zip -d /tmp/export
 
           DEST="$HOME/.local/share/godot/export_templates/${V}.stable"
+
           mkdir -p "$DEST"
           cp -r /tmp/export/templates/. "$DEST/"
 
-      - name: Configure Windows Export
+      - name: Check Godot Project
         run: |
           test -f project.godot
+          mkdir -p "$RUNNER_TEMP/output"
 
+      - name: Configure Android
+        if: matrix.platform != 'Windows'
+        run: |
+          set -e
+
+          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.android"
+
+          keytool -genkeypair \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Install Android Gradle Template
+        if: matrix.platform == 'AAB'
+        run: |
+          set -e
+
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+
+          mkdir -p android/build
+
+          unzip -qo "$DEST/android_source.zip" \
+            -d android/build
+
+          echo "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+          chmod +x android/build/gradlew
+
+      - name: Configure Export Presets
+        run: |
           cat > export_presets.cfg <<'EOF'
           [preset.0]
 
           name="Windows Desktop"
           platform="Windows Desktop"
           runnable=true
-          dedicated_server=false
-          custom_features=""
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="build/ShadowRunning.exe"
 
           [preset.0.options]
 
-          custom_template/debug=""
-          custom_template/release=""
           binary_format/embed_pck=true
           binary_format/architecture="x86_64"
           codesign/enable=false
           application/modify_resources=false
+
+          [preset.1]
+
+          name="Android APK"
+          platform="Android"
+          runnable=true
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+
+          [preset.1.options]
+
+          gradle_build/use_gradle_build=false
+          gradle_build/export_format=0
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=true
+          package/unique_name="com.cyberwarriorx4.shadowrunning"
+          package/name="Shadow Running"
+          package/signed=true
+          version/code=1
+          version/name="1.0.0"
+          screen/immersive_mode=true
+          permissions/internet=true
+
+          [preset.2]
+
+          name="Android AAB"
+          platform="Android"
+          runnable=false
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+
+          [preset.2.options]
+
+          gradle_build/use_gradle_build=true
+          gradle_build/export_format=1
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=true
+          package/unique_name="com.cyberwarriorx4.shadowrunning"
+          package/name="Shadow Running"
+          package/signed=true
+          version/code=1
+          version/name="1.0.0"
+          screen/immersive_mode=true
+          permissions/internet=true
           EOF
 
       - name: Import Game Assets
@@ -85,18 +209,36 @@ jobs:
           godot --headless --path . --import
 
       - name: Build Windows EXE
+        if: matrix.platform == 'Windows'
         run: |
-          mkdir -p build
           godot --headless --path . \
             --export-release "Windows Desktop" \
-            "$GITHUB_WORKSPACE/build/ShadowRunning.exe"
+            "$RUNNER_TEMP/output/ShadowRunning.exe"
 
-          test -s build/ShadowRunning.exe
+          test -s "$RUNNER_TEMP/output/ShadowRunning.exe"
 
-      - name: Upload Windows Game
+      - name: Build Android APK
+        if: matrix.platform == 'APK'
+        run: |
+          godot --headless --path . \
+            --export-debug "Android APK" \
+            "$RUNNER_TEMP/output/ShadowRunning.apk"
+
+          test -s "$RUNNER_TEMP/output/ShadowRunning.apk"
+
+      - name: Build Android AAB
+        if: matrix.platform == 'AAB'
+        run: |
+          godot --headless --path . \
+            --export-debug "Android AAB" \
+            "$RUNNER_TEMP/output/ShadowRunning.aab"
+
+          test -s "$RUNNER_TEMP/output/ShadowRunning.aab"
+
+      - name: Upload Game
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowRunning-Windows
-          path: build/
+          name: ShadowRunning-${{ matrix.platform }}
+          path: ${{ runner.temp }}/output/
           if-no-files-found: error
           retention-days: 30
